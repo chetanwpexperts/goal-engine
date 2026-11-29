@@ -6,7 +6,7 @@ What the server keeps, and what it never keeps:
   the developer's own browser tab.
 * Kept while connected: the connection details, encrypted (app/privacy.py), so each query can open the database.
   They are wiped on Disconnect, after IDLE without typing or running anything, when the database area locks
-  (app/dbarea.py, 15 idle minutes), on log out, and by the scheduler even if nobody comes back.
+  (app/services/dbarea.py, 15 idle minutes), on log out, and by the scheduler even if nobody comes back.
 * Kept for security: the connection log (time, server, database, address, success), as for every connection.
 
 Same protections as every typed connection (app/agents/direct.py): only public addresses, ports above 1024, tries
@@ -166,7 +166,8 @@ def state(db: Session = Depends(get_db), visitor: str = Depends(_visitor)):
 
 @router.post("/connect")
 def connect(body: ConnectIn, request: Request, db: Session = Depends(get_db), visitor: str = Depends(_visitor)):
-    from app import accounts, dbarea
+    from app import accounts
+    from app.services import dbarea
     from app.products.dbaba import database as dbagent
     from app.products.shared import direct
 

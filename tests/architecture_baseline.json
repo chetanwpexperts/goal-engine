@@ -1,7 +1,7 @@
 {
   "_about": "Baseline for tests/test_layers.py and tests/test_route_permissions.py (scans in tests/arch_scan.py), taken from main on 2026-11-28 (routes keyed \"site|local METHOD /path\", wherever defined). Step 6 (2026-11-28) removed 3 import debts and made one hidden import visible (products.dbaba.local.server -> services: it used to go through a string import in app/engine/__init__.py). Step 7 declared a permission on every route (undeclared_routes is empty; tests/test_route_permissions.py also checks the running apps). These lists may only shrink: a test fails on any new entry and on any entry that no longer exists. Refresh with: python -m tests.arch_scan",
   "import_debts": [
-    "products.dbaba.database -> dbarea",
+    "products.dbaba.database -> services",
     "products.dbaba.local.server -> services"
   ],
   "db_session_debts": [
@@ -31,14 +31,6 @@
     "app/console.py:_mine",
     "app/console.py:connect",
     "app/console.py:maintain",
-    "app/dbarea.py:_who",
-    "app/dbarea.py:_wipe_passwords",
-    "app/dbarea.py:area_log",
-    "app/dbarea.py:before_connect",
-    "app/dbarea.py:check_queue",
-    "app/dbarea.py:guard",
-    "app/dbarea.py:lock",
-    "app/dbarea.py:maintain",
     "app/engine/ml/answers.py:find_work",
     "app/engine/ml/answers.py:no_customers",
     "app/engine/ml/answers.py:payments_collection",
@@ -134,6 +126,14 @@
     "app/services/db_reports.py:_after_db_job",
     "app/services/db_reports.py:_run_db_report",
     "app/services/db_reports.py:schedule_db_report",
+    "app/services/dbarea.py:_who",
+    "app/services/dbarea.py:_wipe_passwords",
+    "app/services/dbarea.py:area_log",
+    "app/services/dbarea.py:before_connect",
+    "app/services/dbarea.py:check_queue",
+    "app/services/dbarea.py:guard",
+    "app/services/dbarea.py:lock",
+    "app/services/dbarea.py:maintain",
     "app/services/office.py:office_start",
     "app/services/runtime.py:_scheduler",
     "app/usage.py:series"

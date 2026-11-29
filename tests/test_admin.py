@@ -1,4 +1,4 @@
-"""The admin panel (app/admin.py) and the enquiry form (app/enquiry.py).
+"""The admin panel (app/admin.py) and the enquiry form (app/services/enquiry.py).
 
 What must hold:
 * every admin endpoint is 404 for anyone without the admin cookie; the pages have strict rules (no framing, no other code)
@@ -150,7 +150,7 @@ def test_three_an_hour_from_one_address(client, mail):
 
 
 def test_delete_all_my_data_and_old_ones_expire(client, mail):
-    from app import enquiry
+    from app.services import enquiry
     from app.core.db import get_db
     from app.domain.models import Enquiry, utcnow
 

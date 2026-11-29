@@ -5,7 +5,8 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from app import accounts, console, dbarea, enquiry, privacy
+from app import accounts, console, dbarea, privacy
+from app.services import enquiry
 from app.ai.router import AIRouter
 from app.engine.ml.brain import Brain
 from app.core.config import get_settings

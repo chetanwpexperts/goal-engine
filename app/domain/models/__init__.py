@@ -455,7 +455,7 @@ class DbConnectLog(Base):
 
 class Enquiry(Base):
     """Someone interested in Goal Engine filled the enquiry form. Kept to reply to them; deleted on request or after
-    a year (app/enquiry.py)."""
+    a year (app/services/enquiry.py)."""
     __tablename__ = "enquiries"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

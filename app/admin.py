@@ -21,7 +21,8 @@ from app.domain.schemas.admin import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import enquiry, usage
+from app import usage
+from app.services import enquiry
 from app.core.db import get_db
 from app.security.audit import record
 from app.domain.models import (Agent, DbConnectLog, Enquiry, ExpertRequest, LearnedPhrase, LearnMiss, LearnRequest, Message,

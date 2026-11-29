@@ -24,7 +24,7 @@ def solved(code="ACE47"):
     import secrets
     import time
 
-    from app import captcha
+    from app.services import captcha
 
     nonce, expires = secrets.token_hex(8), int(time.time()) + 600
     return {"captcha_token": f"{nonce}.{expires}.{captcha._sign(nonce, expires, code)}", "captcha": code.lower()}
@@ -271,7 +271,7 @@ def test_captcha_wrong_answer_spends_the_picture(client, mail):
 def test_captcha_expires(client):
     import time
 
-    from app import captcha
+    from app.services import captcha
     from app.core.db import get_db
 
     c = captcha.new(now=time.time() - 3600)
@@ -283,7 +283,7 @@ def test_captcha_picture_never_gives_the_code_away(client):
     import base64
     import random
 
-    from app import captcha
+    from app.services import captcha
 
     d = client.get("/api/enquiry/captcha")
     assert d.headers["cache-control"] == "no-store"

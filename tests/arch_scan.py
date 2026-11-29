@@ -26,7 +26,7 @@ LAYERS = {"core": 1, "domain": 2, "data": 3, "security": 4, "engine": 5, "produc
 # today's top-level packages and modules -> their layer (new folders named like a layer map to themselves)
 LAYER_OF = {"learning": "engine", "ai": "engine", "local": "products", "accounts": "services", "admin": "services",
             "enquiry": "services", "expert": "services", "privacy": "services", "usage": "services", "limits": "services",
-            "captcha": "services", "console": "services", "dbarea": "services", "main": "main",
+            "console": "services", "dbarea": "services", "main": "main",
             **{k: k for k in LAYERS}}
 
 DB_ATTRS = {"query", "execute", "scalar", "scalars", "get"}

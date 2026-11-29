@@ -1,7 +1,7 @@
 """The admin panel's data: who is using Goal Engine and how much, the enquiries, and what DBaba knows.
 
 Every endpoint is the owner's only (the admin cookie, app/main.py); anyone else gets 404, as if nothing were here.
-Numbers are counted from what Goal Engine keeps anyway; the private DBaba workspace adds only per-day counts (app/usage.py).
+Numbers are counted from what Goal Engine keeps anyway; the private DBaba workspace adds only per-day counts (app/services/usage.py).
 """
 
 import glob
@@ -21,7 +21,8 @@ from app.domain.schemas.admin import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import enquiry, usage
+from app import enquiry
+from app.services import usage
 from app.core.db import get_db
 from app.security.audit import record
 from app.domain.models import (Agent, DbConnectLog, Enquiry, ExpertRequest, LearnedPhrase, LearnMiss, LearnRequest, Message,

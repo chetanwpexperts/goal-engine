@@ -82,7 +82,7 @@ def create(db: Session, body: EnquiryIn, visitor_id: str, user_id: int | None, i
                   source=_clean(body.source, 60), visitor_id=visitor_id or "", user_id=user_id)
     db.add(row)
     db.commit()
-    from app import usage
+    from app.services import usage
 
     usage.count(db, "enquiry")
     return row

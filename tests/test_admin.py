@@ -167,7 +167,7 @@ def test_delete_all_my_data_and_old_ones_expire(client, mail):
 
 def test_usage_counts_are_numbers_only(admin, mail):
     """A workspace question is counted per day; its words are stored nowhere."""
-    from app import usage
+    from app.services import usage
     from app.core.db import get_db, get_engine
 
     db = next(get_db())

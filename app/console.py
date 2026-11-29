@@ -201,7 +201,7 @@ def connect(body: ConnectIn, request: Request, db: Session = Depends(get_db), vi
     if user is not None:
         dbarea.record(db, user, form, client_ip, True)
         dbarea.tell_owner(user, c.host_label or "", c.db_name or "", client_ip)
-    from app import usage
+    from app.services import usage
 
     usage.count(db, "workspace_connect")
     return _reply({**_state(c), "user": details["user"], "tables": tables})
@@ -241,7 +241,7 @@ def run(body: SqlIn, db: Session = Depends(get_db), visitor: str = Depends(_visi
     finally:
         direct._slots.release()
     _touch(db, c)
-    from app import usage
+    from app.services import usage
 
     usage.count(db, "workspace_run")
     return _reply({"columns": out["columns"], "rows": [[_cell(v) for v in r] for r in out["rows"]],
@@ -535,7 +535,7 @@ class BusyError(RuntimeError):
 def ask(body: AskIn, db: Session = Depends(get_db), visitor: str = Depends(_visitor)):
     """DBaba answers a developer's issue. Nothing is kept: no conversation, no goal, no learning feed (this area is
     private); only a count of uses per day, without any content."""
-    from app import usage
+    from app.services import usage
 
     text = (body.text or "").strip()
     if not text:

@@ -5,14 +5,13 @@ import re
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
-from sqlalchemy import select
 from app import accounts, privacy
 from app.core.config import get_settings
 from app.services.goals import InvalidMessage, all_goals, handle_message
 from app.ai.router import AIUnavailable
 from app.limits import LimitReached, usage_today
 from app.products.shared.core import agent_dict, goal_agents
-from app.domain.models import Message
+from app.data import goals as goal_data
 from app.domain.schemas.chat import MessageIn, StatusIn
 from app.security.visitor import COOKIE
 from app.services.agents import _goal_hi
@@ -22,12 +21,7 @@ from app.services.visitor_history import PREV_COOKIE, _earlier_ids
 
 
 def _messages(db: Session, visitor: str, goal_id: int | None = None, limit: int = 100) -> list[dict]:
-    query = select(Message).where(Message.visitor_id == visitor)
-    if goal_id is not None:
-        query = query.where(Message.goal_id == goal_id)
-    rows = list(db.scalars(query.order_by(Message.id.desc()).limit(limit)))
-    return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id}
-            for m in reversed(rows)]
+    return goal_data.messages(db, visitor, goal_id, limit)
 
 
 def state(db: Session, visitor: str) -> dict:

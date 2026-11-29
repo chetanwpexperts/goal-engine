@@ -127,7 +127,6 @@
     "app/services/agents.py:pause_agent",
     "app/services/agents.py:preview_agent",
     "app/services/agents.py:start_agent",
-    "app/services/chat.py:_messages",
     "app/services/connector.py:connect_direct",
     "app/services/db_jobs.py:_own_job",
     "app/services/db_jobs.py:db_job_excel",

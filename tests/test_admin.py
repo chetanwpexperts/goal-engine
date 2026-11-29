@@ -1,4 +1,4 @@
-"""The admin panel (app/admin.py) and the enquiry form (app/enquiry.py).
+"""The admin panel (app/services/admin.py) and the enquiry form (app/enquiry.py).
 
 What must hold:
 * every admin endpoint is 404 for anyone without the admin cookie; the pages have strict rules (no framing, no other code)

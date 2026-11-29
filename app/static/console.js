@@ -1,4 +1,4 @@
-/* DBaba workspace (app/console.py): log in -> open the database area -> ask DBaba anything; connect a database to have
+/* DBaba workspace (app/services/console.py): log in -> open the database area -> ask DBaba anything; connect a database to have
    the answers checked on it and to run queries. What is asked, the queries and their rows are only ever on this screen;
    query history lives in this browser tab (sessionStorage), nowhere else. */
 (() => {

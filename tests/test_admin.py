@@ -226,7 +226,7 @@ def test_dbaba_knowledge_view(admin):
 
 
 def test_test_box_answers_like_the_workspace(admin):
-    from app import console
+    from app.services import console
 
     q = "left join aur inner join mein kya farak hai"
     r = admin.post("/api/admin/knowledge/try", json={"text": q}).json()

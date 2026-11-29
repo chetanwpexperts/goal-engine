@@ -273,7 +273,7 @@ def miss_update(mid: int, body: MissUpdate, request: Request, db: Session = Depe
 @router.post("/knowledge/try")
 def try_dbaba(body: TryIn, request: Request, db: Session = Depends(get_db)):
     """Test box: DBaba's answer to anything, exactly as the workspace would give it (no database connected). Not kept."""
-    from app import console
+    from app.services import console
 
     _admin(request)
     text = (body.text or "").strip()[:30000]

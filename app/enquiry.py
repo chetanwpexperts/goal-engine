@@ -126,7 +126,7 @@ def counts(db: Session) -> dict:
 
 @router.post("/api/enquiry")
 def send_enquiry(body: EnquiryIn, request: Request, db: Session = Depends(get_db)):
-    from app import accounts
+    from app.services import accounts
 
     me = accounts.current_user(request)
     try:

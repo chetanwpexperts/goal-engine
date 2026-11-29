@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from app import accounts
+from app.services import accounts
 
 
 class FakeMailer:

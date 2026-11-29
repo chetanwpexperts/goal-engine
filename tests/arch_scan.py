@@ -24,7 +24,7 @@ BASELINE = pathlib.Path(__file__).resolve().parent / "architecture_baseline.json
 LAYERS = {"core": 1, "domain": 2, "data": 3, "security": 4, "engine": 5, "products": 6, "services": 7, "api": 8, "main": 9}
 
 # today's top-level packages and modules -> their layer (new folders named like a layer map to themselves)
-LAYER_OF = {"learning": "engine", "ai": "engine", "local": "products", "accounts": "services", "admin": "services",
+LAYER_OF = {"learning": "engine", "ai": "engine", "local": "products", "admin": "services",
             "enquiry": "services", "expert": "services", "privacy": "services", "usage": "services", "limits": "services",
             "captcha": "services", "console": "services", "dbarea": "services", "main": "main",
             **{k: k for k in LAYERS}}

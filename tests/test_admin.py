@@ -45,7 +45,7 @@ class Mail:
 
 @pytest.fixture()
 def mail(monkeypatch):
-    from app import accounts
+    from app.services import accounts
 
     m = Mail()
     monkeypatch.setattr(accounts, "mailer", lambda: m)

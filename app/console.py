@@ -166,7 +166,8 @@ def state(db: Session = Depends(get_db), visitor: str = Depends(_visitor)):
 
 @router.post("/connect")
 def connect(body: ConnectIn, request: Request, db: Session = Depends(get_db), visitor: str = Depends(_visitor)):
-    from app import accounts, dbarea
+    from app import dbarea
+    from app.services import accounts
     from app.products.dbaba import database as dbagent
     from app.products.shared import direct
 

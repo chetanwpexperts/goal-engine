@@ -6,7 +6,8 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
-from app import accounts, dbarea
+from app import dbarea
+from app.services import accounts
 from app.core.db import get_db
 from contextlib import contextmanager
 from app.products.dbaba import database as dbagent

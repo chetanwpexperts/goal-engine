@@ -5,7 +5,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
-from app import accounts
+from app.services import accounts
 from app.domain.models import Agent
 from app.domain.schemas.office import OfficeStartIn, OfficeFixIn, OfficeCompareIn
 from app.services.goals import own_goal

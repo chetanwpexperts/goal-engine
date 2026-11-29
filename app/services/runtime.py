@@ -67,9 +67,9 @@ async def lifespan(application: FastAPI):
     # Legacy callers receive the same functions without an upward engine import.
     import sys
 
-    legacy = sys.modules.get("app.learning")
+    legacy = sys.modules.get("app.services.learning_rules")
     if legacy is None:
-        import app.learning as legacy
+        from app.services import learning_rules as legacy
     for name in ("vote", "set_status", "delete_voter", "overview", "feed", "maintain"):
         setattr(legacy, name, getattr(service, name))
     legacy.ask_to_learn = learn.ask_to_learn

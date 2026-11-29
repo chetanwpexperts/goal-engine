@@ -204,7 +204,7 @@ def test_overview_and_people_add_up(admin, mail, ml_mode):
 
 
 def test_dbaba_knowledge_view(admin):
-    from app import learning
+    from app.services import learning_rules as learning
     from app.core.db import get_db
 
     k = admin.get("/api/admin/knowledge").json()

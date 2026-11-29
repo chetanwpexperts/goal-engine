@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from app import learning
+from app.services import learning_rules as learning
 from app.products.dbaba.dbknow import brain
 from app.domain.models import LearnedPhrase, LearnRequest, LearnVote
 

@@ -15,7 +15,7 @@ NAMES = {"workspace_ask": "DBaba workspace: questions asked", "workspace_run": "
 
 
 def count(db: Session, name: str, n: int = 1) -> None:
-    from app.limits import _counter
+    from app.services.limits import _counter
 
     try:
         row = _counter(db, utcnow().strftime("%Y-%m-%d"), f"use:{name}"[:80])

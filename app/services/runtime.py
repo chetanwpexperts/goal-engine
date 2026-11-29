@@ -47,7 +47,7 @@ def _scheduler(stop: threading.Event) -> None:
                     log.info("Database area: %s", dbarea.maintain(db))
                     log.info("SQL console connections ended: %s", console.maintain(db))
                     log.info("Old enquiries deleted: %s", enquiry.maintain(db))
-                    from app.limits import prune_bursts
+                    from app.services.limits import prune_bursts
 
                     prune_bursts(db)
             finally:

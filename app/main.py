@@ -32,7 +32,7 @@ from app.domain.models import Agent, dumps, loads, utcnow
 from app.core.config import get_settings
 from app.core.db import get_db, init_db
 from app.services.goals import InvalidMessage, all_goals, handle_message
-from app.limits import LimitReached, usage_today
+from app.services.limits import LimitReached, usage_today
 from app.domain.models import Goal, Message
 from app.security.visitor import COOKIE, visitor_id
 from app.security.admin import ADMIN_COOKIE, _admin_token, _is_admin

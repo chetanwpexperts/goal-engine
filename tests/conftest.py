@@ -129,7 +129,7 @@ def _check_lengths(session, _ctx, _instances):
 @pytest.fixture(autouse=True)
 def _no_flood_limits_between_tests():
     """Every test request comes from one address within the same minute; the flood limits have their own test."""
-    from app import limits
+    from app.services import limits
 
     from app import accounts
 

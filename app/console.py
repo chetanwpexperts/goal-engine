@@ -4,7 +4,7 @@ What the server keeps, and what it never keeps:
 * Never kept: the queries typed and the rows they return. A query runs while the request is open and the rows go back
   in the same reply. Nothing is written to Goal Engine's database, files, logs or learning feed. History lives only in
   the developer's own browser tab.
-* Kept while connected: the connection details, encrypted (app/privacy.py), so each query can open the database.
+* Kept while connected: the connection details, encrypted (app/services/privacy_rules.py), so each query can open the database.
   They are wiped on Disconnect, after IDLE without typing or running anything, when the database area locks
   (app/dbarea.py, 15 idle minutes), on log out, and by the scheduler even if nobody comes back.
 * Kept for security: the connection log (time, server, database, address, success), as for every connection.

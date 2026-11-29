@@ -6,7 +6,8 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from app import accounts, privacy
+from app import accounts
+from app.services import privacy_rules as privacy
 from app.core.config import get_settings
 from app.services.goals import InvalidMessage, all_goals, handle_message
 from app.ai.router import AIUnavailable

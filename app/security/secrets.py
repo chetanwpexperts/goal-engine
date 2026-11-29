@@ -1,7 +1,7 @@
 """Keys, encryption and one-way fingerprints (rule 2 of app/services privacy, docs/architecture.md "Security").
 
 Lives in the security layer so products can encrypt what they keep (database passwords, pasted customer lists, undo
-records) without reaching up into services. app/privacy.py re-exports these names for its own callers.
+records) without reaching up into services. app/services/privacy_rules.py re-exports these names for its own callers.
 """
 
 import base64

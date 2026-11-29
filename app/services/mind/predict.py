@@ -1,5 +1,5 @@
 """Coordinate pattern persistence and prediction rules."""
-from app.privacy import fingerprint
+from app.services.privacy_rules import fingerprint
 from app.domain.models import utcnow
 from app.data.mind import predict as storage
 from app.engine.mind import predict as rules

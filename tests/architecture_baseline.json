@@ -55,8 +55,6 @@
     "app/limits.py:prune_bursts",
     "app/limits.py:release_ai_call",
     "app/limits.py:usage_today",
-    "app/privacy.py:delete_visitor",
-    "app/privacy.py:maintain",
     "app/products/dbaba/database.py:_answer_turn",
     "app/products/dbaba/database.py:_sql_agent",
     "app/products/dbaba/database.py:account_for",
@@ -135,6 +133,8 @@
     "app/services/db_reports.py:_run_db_report",
     "app/services/db_reports.py:schedule_db_report",
     "app/services/office.py:office_start",
+    "app/services/privacy_rules.py:delete_visitor",
+    "app/services/privacy_rules.py:maintain",
     "app/services/runtime.py:_scheduler",
     "app/usage.py:series"
   ],

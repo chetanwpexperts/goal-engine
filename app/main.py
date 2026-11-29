@@ -22,7 +22,8 @@ from sqlalchemy.orm import Session
 from app.ai.router import AIRouter, AIUnavailable
 from app.engine.ml.brain import Brain
 from app.products.shared import automation
-from app import accounts, admin, console, dbarea, enquiry, expert, privacy
+from app import accounts, admin, console, dbarea, enquiry, expert
+from app.services import privacy_rules as privacy
 from app.products.dbaba import database as dbagent
 from app.products.shared import direct as dbagent_direct
 from app.products.shared.core import AgentError, agent_dict, claim_due, goal_agents, run_agent

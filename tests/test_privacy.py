@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import func, select
 
 import app.main as main
-from app import privacy
+from app.services import privacy_rules as privacy
 from app.core.db import get_db
 from app.domain.models import (Agent, AgentRun, Connector, ConnectorJob, Goal, Message, OwnerContact, SentEmail, dumps, loads,
                         utcnow)

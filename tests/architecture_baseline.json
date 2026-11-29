@@ -103,7 +103,6 @@
     "app/products/shared/core.py:runs_today",
     "app/products/shared/direct.py:_write_job",
     "app/products/shared/direct.py:run_job",
-    "app/products/shared/website.py:mind_state",
     "app/products/sheetu/office/__init__.py:_key_column",
     "app/products/sheetu/office/__init__.py:_load",
     "app/products/sheetu/office/__init__.py:compare",

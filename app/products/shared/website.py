@@ -209,14 +209,13 @@ def _report(url: str, findings: list[Finding], page: Page | None, note: str = ""
 
 def mind_state(db, agent) -> dict:
     """What the shared mind may build next steps on: was a check done, which address."""
-    from sqlalchemy import select
+    from app.data.website import latest_run_done
+    from app.domain.models import loads
 
-    from app.domain.models import AgentRun, loads
-
-    run = db.scalars(select(AgentRun).where(AgentRun.agent_id == agent.id).order_by(AgentRun.id.desc()).limit(1)).first()
+    checked = latest_run_done(db, agent.id)
     inputs = loads(agent.inputs, {}) or {}
     url = inputs.get("website_url") or inputs.get("url") or ""
-    return {"checked": bool(run is not None and run.status == "done"), "url": url}
+    return {"checked": checked, "url": url}
 
 
 

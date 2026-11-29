@@ -28,9 +28,9 @@ from app.domain.models import (Agent, DbConnectLog, Enquiry, ExpertRequest, Lear
                         User, UserSession, utcnow)
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require("admin"))])
-ROOT = Path(__file__).resolve().parent.parent
-DBKNOW = Path(__file__).resolve().parent / "products" / "dbaba" / "dbknow"
-OFFICEKNOW = Path(__file__).resolve().parent / "products" / "sheetu" / "officeknow"
+ROOT = Path(__file__).resolve().parents[2]                    # the repository (this file is app/services/admin.py)
+DBKNOW = ROOT / "app" / "products" / "dbaba" / "dbknow"
+OFFICEKNOW = ROOT / "app" / "products" / "sheetu" / "officeknow"
 
 AREAS = {"dbaba": ("DBaba (databases)", {"database", "db_report", "sql_review", "db_automation"}),
          "sheetu": ("Sheetu (Excel and Word)", {"office"}),

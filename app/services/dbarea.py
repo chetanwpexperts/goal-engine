@@ -21,7 +21,7 @@ from app.domain.schemas.dbarea import (
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app import accounts
+from app.services import accounts
 from app.core.db import get_db
 from app.domain.models import Connector, ConnectorJob, DbConnectLog, User, UserSession, utcnow
 

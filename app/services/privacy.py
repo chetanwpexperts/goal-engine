@@ -2,7 +2,7 @@
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
-from app import accounts, privacy
+from app.services import accounts, privacy_rules as privacy
 from app.security.visitor import COOKIE
 from app.security.audit import record
 from app.services.visitor_history import PREV_COOKIE, _earlier_ids

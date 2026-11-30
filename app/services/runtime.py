@@ -5,7 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from app import accounts, console, dbarea, enquiry, privacy
+from app.services import accounts, console, dbarea, enquiry, privacy_rules as privacy
 from app.ai.router import AIRouter
 from app.engine.ml.brain import Brain
 from app.core.config import get_settings
@@ -47,7 +47,7 @@ def _scheduler(stop: threading.Event) -> None:
                     log.info("Database area: %s", dbarea.maintain(db))
                     log.info("SQL console connections ended: %s", console.maintain(db))
                     log.info("Old enquiries deleted: %s", enquiry.maintain(db))
-                    from app.limits import prune_bursts
+                    from app.services.limits import prune_bursts
 
                     prune_bursts(db)
             finally:
@@ -69,7 +69,7 @@ async def lifespan(application: FastAPI):
 
     legacy = sys.modules.get("app.learning")
     if legacy is None:
-        import app.learning as legacy
+        from app.services import learning_rules as legacy
     for name in ("vote", "set_status", "delete_voter", "overview", "feed", "maintain"):
         setattr(legacy, name, getattr(service, name))
     legacy.ask_to_learn = learn.ask_to_learn

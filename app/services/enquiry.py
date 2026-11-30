@@ -1,7 +1,7 @@
 """The enquiry form: people interested in Goal Engine (DBaba, Sheetu, the website checker, automation agents) tell us who
 they are and what they need. Each enquiry lands in the admin panel and emails the owner.
 
-Spam: our own picture captcha (app/captcha.py, no outside service), a hidden field bots fill, a minimum time on the
+Spam: our own picture captcha (app/services/captcha.py, no outside service), a hidden field bots fill, a minimum time on the
 form, and a few enquiries per address per hour (counted in auth_attempts, so every app process sees the same number).
 Privacy: only what the person typed in the form, plus the account it came from when logged in.
 """
@@ -62,7 +62,7 @@ def create(db: Session, body: EnquiryIn, visitor_id: str, user_id: int | None, i
     message = _clean(body.message, 4000)
     if len(message) < 5 and not body.interest:
         raise EnquiryError("Tell us a little about what you need, or pick what you're interested in.")
-    from app import captcha
+    from app.services import captcha
     from app.domain.models import AuthAttempt
 
     try:
@@ -82,7 +82,7 @@ def create(db: Session, body: EnquiryIn, visitor_id: str, user_id: int | None, i
                   source=_clean(body.source, 60), visitor_id=visitor_id or "", user_id=user_id)
     db.add(row)
     db.commit()
-    from app import usage
+    from app.services import usage
 
     usage.count(db, "enquiry")
     return row
@@ -126,7 +126,7 @@ def counts(db: Session) -> dict:
 
 @router.post("/api/enquiry")
 def send_enquiry(body: EnquiryIn, request: Request, db: Session = Depends(get_db)):
-    from app import accounts
+    from app.services import accounts
 
     me = accounts.current_user(request)
     try:
@@ -141,6 +141,6 @@ def send_enquiry(body: EnquiryIn, request: Request, db: Session = Depends(get_db
 
 @router.get("/api/enquiry/captcha")
 def new_captcha():
-    from app import captcha
+    from app.services import captcha
 
     return JSONResponse(captcha.new(), headers={"Cache-Control": "no-store"})

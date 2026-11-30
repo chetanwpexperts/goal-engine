@@ -4,7 +4,7 @@ only Chetan's private link sees the list."""
 import pytest
 
 import app.main as main
-from app import expert
+from app.services import expert_handoff as expert
 from tests.test_ml import say
 
 

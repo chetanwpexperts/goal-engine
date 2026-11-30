@@ -1,7 +1,7 @@
 """The admin panel's data: who is using Goal Engine and how much, the enquiries, and what DBaba knows.
 
 Every endpoint is the owner's only (the admin cookie, app/main.py); anyone else gets 404, as if nothing were here.
-Numbers are counted from what Goal Engine keeps anyway; the private DBaba workspace adds only per-day counts (app/usage.py).
+Numbers are counted from what Goal Engine keeps anyway; the private DBaba workspace adds only per-day counts (app/services/usage.py).
 """
 
 import glob
@@ -21,16 +21,16 @@ from app.domain.schemas.admin import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import enquiry, usage
+from app.services import enquiry, usage
 from app.core.db import get_db
 from app.security.audit import record
 from app.domain.models import (Agent, DbConnectLog, Enquiry, ExpertRequest, LearnedPhrase, LearnMiss, LearnRequest, Message,
                         User, UserSession, utcnow)
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require("admin"))])
-ROOT = Path(__file__).resolve().parent.parent
-DBKNOW = Path(__file__).resolve().parent / "products" / "dbaba" / "dbknow"
-OFFICEKNOW = Path(__file__).resolve().parent / "products" / "sheetu" / "officeknow"
+ROOT = Path(__file__).resolve().parents[2]                    # the repository (this file is app/services/admin.py)
+DBKNOW = ROOT / "app" / "products" / "dbaba" / "dbknow"
+OFFICEKNOW = ROOT / "app" / "products" / "sheetu" / "officeknow"
 
 AREAS = {"dbaba": ("DBaba (databases)", {"database", "db_report", "sql_review", "db_automation"}),
          "sheetu": ("Sheetu (Excel and Word)", {"office"}),
@@ -273,7 +273,7 @@ def miss_update(mid: int, body: MissUpdate, request: Request, db: Session = Depe
 @router.post("/knowledge/try")
 def try_dbaba(body: TryIn, request: Request, db: Session = Depends(get_db)):
     """Test box: DBaba's answer to anything, exactly as the workspace would give it (no database connected). Not kept."""
-    from app import console
+    from app.services import console
 
     _admin(request)
     text = (body.text or "").strip()[:30000]

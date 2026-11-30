@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from app import learning
+from app.services import learning_rules as learning
 from app.products.dbaba.dbknow import brain
 from app.domain.models import LearnedPhrase, LearnRequest, LearnVote
 
@@ -74,7 +74,7 @@ def test_delete_all_removes_votes(client):
     c = _client_as(client, 99)
     c.post("/api/learn/choice", json={"brain": "database", "text": "kuch bhi alag sa sawaal hai yeh", "label": "do:health"})
     from app.core.db import _SessionLocal
-    from app.privacy import fingerprint
+    from app.services.privacy_rules import fingerprint
 
     voter = fingerprint("learn:visitor-99-0000000000000000")
     c.post("/api/privacy/delete-all")

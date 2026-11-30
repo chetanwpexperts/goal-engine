@@ -66,7 +66,7 @@ def test_unverified_then_locked_then_open(client, locked):
 def test_connect_emails_the_owner_logs_it_and_idle_wipes_the_password(client, locked):
     from app.core.db import _SessionLocal
     from app.domain.models import Connector, DbConnectLog, UserSession, utcnow
-    from app import dbarea
+    from app.services import dbarea
 
     _verified(client, locked, 22)
     _open(client, locked, 22)

@@ -62,7 +62,7 @@ def garden_pack(tmp_path, monkeypatch):
 
 
 def test_a_new_agent_joins_without_changing_the_brain(client, ml_mode, garden_pack):
-    from app import learning
+    from app.services import learning_rules as learning
 
     r = say(client, "my tomato plant leaves are turning yellow, help")
     assert r["reply"].startswith("Garden agent here"), r["reply"]

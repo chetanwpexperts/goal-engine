@@ -163,7 +163,7 @@ def queue(db: Session, connector: Connector, kind: str, payload: dict | None = N
     if kind not in JOB_KINDS:
         raise DatabaseError("Unknown job")
     if connector.kind == "direct":
-        from app import dbarea
+        from app.services import dbarea
 
         if dbarea.enabled():
             dbarea.check_queue(db, connector.visitor_id)       # jobs run on our server: per-account and total limits
@@ -353,7 +353,7 @@ def own_connector(db: Session, connector_id: int, visitor_id: str) -> Connector:
 
 def visitor_connectors(db: Session, visitor_id: str) -> list[Connector]:
     return list(db.scalars(select(Connector).where(Connector.visitor_id == visitor_id, Connector.status != "disconnected",
-                                                   Connector.token_hint != "console")      # the SQL console's own (app/console.py)
+                                                   Connector.token_hint != "console")      # the SQL console's own (app/services/console.py)
                            .order_by(Connector.id.desc())))
 
 
@@ -408,7 +408,7 @@ def live_checks(db: Session, user, agent: Agent | None, visitor_id: str, result:
     """Read-only checks on the account's connected database (typed details), only while its database area is open."""
     from datetime import timedelta
 
-    from app import dbarea
+    from app.services import dbarea
     from app.products.shared import direct
     from app.products.dbaba.dbknow import reasoning
     from app.domain.models import UserSession
@@ -935,7 +935,7 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     goal.next_action = "Connect the database, then pick a table"
     db.commit()
     has = bool(visitor_connectors(db, visitor_id))
-    from app import dbarea
+    from app.services import dbarea
 
     reply = plan_reply(mode, turn.hi, has, later_parts(text), can_connect=dbarea.connect_open(account_for(db, visitor_id)))
     b = inputs.get("brain") or {}
@@ -1134,7 +1134,7 @@ def _error_turn(db: Session, goal: Goal, text: str, hi: bool, visitor_id: str):
     goal.intent = goal.intent or "db_error"
     goal.missing_info, goal.pending = "[]", None
     db.commit()
-    from app import dbarea
+    from app.services import dbarea
 
     reply = reasoning.report(result, hi, signed_in=user is not None, can_connect=dbarea.connect_open(user))
     from app.products.dbaba import sqllock

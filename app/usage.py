@@ -5,10 +5,10 @@ Stored in usage_counters as scope 'use:<name>' and day 'YYYY-MM-DD' (the flood c
 
 from datetime import timedelta
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.domain.models import UsageCounter, utcnow
+from app.domain.models import utcnow
+from app.data import usage as usage_data
 
 NAMES = {"workspace_ask": "DBaba workspace: questions asked", "workspace_run": "DBaba workspace: queries run",
          "workspace_connect": "DBaba workspace: databases connected", "enquiry": "Enquiries sent"}
@@ -29,6 +29,5 @@ def series(db: Session, name: str, days: int = 30) -> list[int]:
     """Counts for the last `days` days, oldest first (today last)."""
     today = utcnow().date()
     want = [(today - timedelta(days=k)).strftime("%Y-%m-%d") for k in range(days - 1, -1, -1)]
-    got = dict(db.execute(select(UsageCounter.day, UsageCounter.count).where(UsageCounter.scope == f"use:{name}",
-                                                                              UsageCounter.day.in_(want))).all())
+    got = usage_data.counts_by_day(db, name, want)
     return [int(got.get(d, 0)) for d in want]

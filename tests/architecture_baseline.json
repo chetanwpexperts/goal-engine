@@ -135,8 +135,7 @@
     "app/services/db_reports.py:_run_db_report",
     "app/services/db_reports.py:schedule_db_report",
     "app/services/office.py:office_start",
-    "app/services/runtime.py:_scheduler",
-    "app/usage.py:series"
+    "app/services/runtime.py:_scheduler"
   ],
   "undeclared_routes": []
 }

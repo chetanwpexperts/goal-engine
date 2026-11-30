@@ -70,8 +70,12 @@ def is_request(text: str) -> bool:
     """A request to WRITE a query (not a pasted query to check, not a concept question)."""
     from app.products.shared.core import query_in
 
+    from app.products.shared.core import _notes_about_sql
+
     t = text or ""
     if not t.strip() or query_in(t) or CODE_RE.search(t):
+        return False
+    if _notes_about_sql(t):                                     # notes about a query's pieces ('• SELECT *: still pulls ...')
         return False
     from app.products.dbaba import sqlpuzzle
 

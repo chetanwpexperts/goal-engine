@@ -298,7 +298,7 @@ RECIPE_FOR_INTENT = {
 }
 
 INPUT_SLOTS = {"website_check": ("website_url",), "website_watch": ("website_url",)}
-URL_RE = re.compile(r"\b((?:https?://)?(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|in|co\.in|net|org|co|io|biz|info|store|shop|online|co\.uk|com\.au|ae|dev|app|site|tech)(?:/[^\s]*)?)", re.I)
+URL_RE = re.compile(r"(?<![@\w.%-])((?:https?://)?(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|in|co\.in|net|org|co|io|biz|info|store|shop|online|co\.uk|com\.au|ae|dev|app|site|tech)(?:/[^\s]*)?)", re.I)
 SQL_RE = re.compile(r"\b(select\b[\s\S]+?\bfrom\b|update\s+[`\w.]+\s+set\b|delete\s+from\b|update\s+[`\w.]+(?:\s+(?:as\s+)?\w+)?\s+"
                     r"(?:inner\s+|left\s+)?join\b|delete\s+[`\w]+(?:\s*,\s*[`\w]+)*\s+from\b|"
                     r"(?:insert|replace)\s+(?:ignore\s+)?into\s+[`\"\w.]+[\s\S]*?\b(?:values?|select|set)\b|"
@@ -308,6 +308,17 @@ YES_RE = re.compile(r"^\s*(haan|ha|haa|han|yes|yep|ok|okay|theek hai|thik hai|ka
 
 RUNS_PER_VISITOR_PER_DAY = 30
 _running = threading.Lock()
+
+
+_BULLET = re.compile(r"^\s*[•●▪◦‣■□➤→]\s*\S", re.M)
+_LABEL_THEN_SENTENCE = re.compile(r"^\s*[•●▪◦‣■□➤→*-]?\s*(?:select|with|update|delete|insert)\b[^\n:'\"]{0,40}:\s+[A-Za-z]+\s+[a-z]+\s+[a-z]+",
+                                  re.I | re.M)
+
+
+def _notes_about_sql(text: str) -> bool:
+    """Written notes that name SQL pieces ('• SELECT *: still pulls every column ...', '• ORDER BY RAND(): forces a sort'), not
+    a statement: no query has bullet marks at the start of its lines, or a keyword followed by ': ' and a sentence."""
+    return len(_BULLET.findall(text or "")) >= 2 or bool(_LABEL_THEN_SENTENCE.search(text or ""))
 
 
 def pasted_query(text: str) -> bool:
@@ -332,7 +343,7 @@ def query_in(text: str) -> str | None:
             break
         q = _strip_comments(unwrap(rest)).strip()
         if re.match(r"^\(?\s*(select|with|update|delete|insert|replace|create|delimiter|do)\b", q, re.I) and SQL_RE.search(q):
-            return rest.strip()
+            return None if _notes_about_sql(q) else rest.strip()
     return None
 
 
@@ -416,6 +427,8 @@ def inputs_from_text(recipe: Recipe, text: str, slots: dict) -> dict:
                 found[inp.key] = m.group(1)
         elif inp.kind == "sql":
             m = SQL_RE.search(text)
+            if m and query_in(text) is None and _notes_about_sql(text[m.start():]):
+                m = None                           # notes ABOUT a query ('SELECT *: still pulls every column ...'), not a query
             if m:                                  # pasted from code: keep the code around it, the checker unwraps it
                 found[inp.key] = (query_in(text) or text[m.start():]).strip()[:20000]
                 found["said"] = text.replace(found[inp.key], " ").strip()[:300]   # 'this is a postgres query:' (rule A)

@@ -1893,7 +1893,17 @@
     return card;
   }
 
-  function renderAgents(agents) {
+  // every answer keeps the agents as they were for it (box._agents), so scrolling back to an older answer shows ITS
+  // checks, not the latest ones. liveBox is the newest answer; live updates (a check finishing) are kept for it and only
+  // drawn while no older answer is being read.
+  let liveBox = null;
+  let viewing = null;                               // the answer whose agents the panel shows, when picked by scrolling
+  function renderAgents(agents, fromScroll = false) {
+    if (!fromScroll) {
+      if (liveBox) liveBox._agents = agents;
+      if (viewing && viewing !== liveBox && viewing._agents && thread.contains(viewing)) return;
+      viewing = null;
+    }
     stopWatchers();
     const box = $("#agents");
     box.replaceChildren();
@@ -1944,7 +1954,6 @@
   // top has passed 45% of the screen). An answer without examples (a diagnosis, a plan) shows the agents instead.
   function followScroll() {
     if (Date.now() < quietUntil || !sideBySide()) return;
-    if (!thread.querySelector(".concept-answer")) return;
     const answers = [...thread.querySelectorAll(".turn-machine")];
     const line = window.innerHeight * 0.45;
     let pick = answers[0];
@@ -1953,10 +1962,21 @@
       while (q && !q.classList.contains("turn-user")) q = q.previousElementSibling;
       if ((q || a).getBoundingClientRect().top <= line) pick = a;
     }
+    // the agents (a query check's findings, a report) of the answer being read; an answer from before this page was
+    // opened has none kept, so the newest ones stay. Drawn first: drawing agents clears the panel, examples go on top.
+    const own = pick && pick._agents;
+    const want = own ? pick : liveBox;
+    let redrawn = false;
+    if (want && want._agents && want !== (viewing || liveBox)) {
+      viewing = want === liveBox ? null : want;
+      renderAgents(want._agents, true);
+      redrawn = true;
+    }
     const card = (pick && pick._card) || null;
-    if (card === shownCard) return;
-    if (card) renderConcept(card, pick);
-    else hideConcept();
+    if (card !== shownCard || (redrawn && card)) {
+      if (card) renderConcept(card, pick);
+      else hideConcept();
+    }
   }
   function hideConcept() {
     for (const old of $("#agents").querySelectorAll(".concept-card")) old.remove();
@@ -2117,6 +2137,8 @@
     try {
       const data = await api("/api/message", { method: "POST", body: JSON.stringify({ text, goal_id: currentGoalId }) });
       wait.remove();
+      liveBox = null;                               // the agents below belong to the answer about to be added
+      viewing = null;
       // an answer with worked examples is split even when the goal already has an agent from an earlier turn
       // (addConceptAnswer only splits a reply that starts with one of this goal's card titles)
       const concept = data.relation === "concept" && data.goal;
@@ -2128,6 +2150,7 @@
         renderAgents(data.agents || []);
       }
       const box = concept ? addConceptAnswer(data.reply, traceFor(data)) : addMachine(data.reply, traceFor(data));
+      if (data.goal) { box._agents = data.agents || []; liveBox = box; }
       if (box._card) {
         quietUntil = Date.now() + 1500;             // the new answer scrolls into view: it stays the one shown
         renderConcept(box._card, box);
@@ -2778,6 +2801,7 @@
     }
     renderUnderstood(data.goal);
     renderAgents(data.agents || []);
+    if (last) { last._agents = data.agents || []; liveBox = last; viewing = null; }
     if (last && last._card) renderConcept(last._card, last);
   }
 
@@ -2840,6 +2864,7 @@
           renderUnderstood(state.current);
         }
         renderAgents(state.agents || []);
+        if (last) { last._agents = state.agents || []; liveBox = last; viewing = null; }
         if (last && last._card) renderConcept(last._card, last);
         typeExamples();
       }

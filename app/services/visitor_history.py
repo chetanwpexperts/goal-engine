@@ -2,7 +2,7 @@
 import hmac
 import re
 from fastapi import Request
-from app import privacy
+from app.services import privacy_rules as privacy
 
 PREV_COOKIE = "ge_prev"
 VISITOR_RE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")

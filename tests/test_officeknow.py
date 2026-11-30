@@ -1,6 +1,6 @@
 """Microsoft brain: knowledge files are valid, and it understands NEW phrasings in English, Hinglish and Hindi script."""
 
-from app import learning
+from app.services import learning_rules as learning
 from app.products.sheetu import officeknow
 from app.products.sheetu.officeknow import brain
 

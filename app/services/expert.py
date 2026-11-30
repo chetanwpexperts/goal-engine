@@ -4,7 +4,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app import expert
+from app.services import expert_handoff as expert
 from app.domain.schemas.expert import ExpertIn, ExpertUpdate
 from app.security.admin import _is_admin
 from app.security.audit import record

@@ -408,7 +408,7 @@ def _new_guest_cookie(response: Response) -> None:
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     s = getattr(request.state, "user_session", None)
     if s is not None:
-        from app import dbarea
+        from app.services import dbarea
 
         sess = db.get(UserSession, s.id)
         if sess is not None:
@@ -423,7 +423,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/api/account/me")
 def me(request: Request):
-    from app import dbarea
+    from app.services import dbarea
 
     user = current_user(request)
     return {"user": as_dict(user) if user else None, "db_connect": dbarea.connect_open(user)}
@@ -457,7 +457,7 @@ def reset(body: ResetIn, request: Request, response: Response, db: Session = Dep
         user.email_verified = True        # the code proved they own the email
         db.execute(delete(UserSession).where(UserSession.user_id == user.id))   # every other device is logged out
         db.commit()
-        from app import dbarea
+        from app.services import dbarea
 
         dbarea._wipe_passwords(db, user)        # and typed database passwords go now, not at the next clean-up
         _start_session(db, user, request, response)

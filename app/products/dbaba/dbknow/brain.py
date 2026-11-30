@@ -51,7 +51,7 @@ def _examples():
 
 
 def _training():
-    """Knowledge files + what real users taught it (app/learning.py)."""
+    """Knowledge files + what real users taught it (app/services/learning_rules.py)."""
     from app.engine import learning
 
     texts, labels = _examples()

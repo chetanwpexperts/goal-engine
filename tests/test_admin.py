@@ -1,4 +1,4 @@
-"""The admin panel (app/admin.py) and the enquiry form (app/enquiry.py).
+"""The admin panel (app/services/admin.py) and the enquiry form (app/services/enquiry.py).
 
 What must hold:
 * every admin endpoint is 404 for anyone without the admin cookie; the pages have strict rules (no framing, no other code)
@@ -24,7 +24,7 @@ def solved(code="ACE47"):
     import secrets
     import time
 
-    from app import captcha
+    from app.services import captcha
 
     nonce, expires = secrets.token_hex(8), int(time.time()) + 600
     return {"captcha_token": f"{nonce}.{expires}.{captcha._sign(nonce, expires, code)}", "captcha": code.lower()}
@@ -45,7 +45,7 @@ class Mail:
 
 @pytest.fixture()
 def mail(monkeypatch):
-    from app import accounts
+    from app.services import accounts
 
     m = Mail()
     monkeypatch.setattr(accounts, "mailer", lambda: m)
@@ -150,7 +150,7 @@ def test_three_an_hour_from_one_address(client, mail):
 
 
 def test_delete_all_my_data_and_old_ones_expire(client, mail):
-    from app import enquiry
+    from app.services import enquiry
     from app.core.db import get_db
     from app.domain.models import Enquiry, utcnow
 
@@ -167,7 +167,7 @@ def test_delete_all_my_data_and_old_ones_expire(client, mail):
 
 def test_usage_counts_are_numbers_only(admin, mail):
     """A workspace question is counted per day; its words are stored nowhere."""
-    from app import usage
+    from app.services import usage
     from app.core.db import get_db, get_engine
 
     db = next(get_db())
@@ -204,7 +204,7 @@ def test_overview_and_people_add_up(admin, mail, ml_mode):
 
 
 def test_dbaba_knowledge_view(admin):
-    from app import learning
+    from app.services import learning_rules as learning
     from app.core.db import get_db
 
     k = admin.get("/api/admin/knowledge").json()
@@ -226,7 +226,7 @@ def test_dbaba_knowledge_view(admin):
 
 
 def test_test_box_answers_like_the_workspace(admin):
-    from app import console
+    from app.services import console
 
     q = "left join aur inner join mein kya farak hai"
     r = admin.post("/api/admin/knowledge/try", json={"text": q}).json()
@@ -271,7 +271,7 @@ def test_captcha_wrong_answer_spends_the_picture(client, mail):
 def test_captcha_expires(client):
     import time
 
-    from app import captcha
+    from app.services import captcha
     from app.core.db import get_db
 
     c = captcha.new(now=time.time() - 3600)
@@ -283,7 +283,7 @@ def test_captcha_picture_never_gives_the_code_away(client):
     import base64
     import random
 
-    from app import captcha
+    from app.services import captcha
 
     d = client.get("/api/enquiry/captcha")
     assert d.headers["cache-control"] == "no-store"

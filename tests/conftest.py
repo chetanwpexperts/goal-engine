@@ -129,9 +129,9 @@ def _check_lengths(session, _ctx, _instances):
 @pytest.fixture(autouse=True)
 def _no_flood_limits_between_tests():
     """Every test request comes from one address within the same minute; the flood limits have their own test."""
-    from app import limits
+    from app.services import limits
 
-    from app import accounts
+    from app.services import accounts
 
     old = dict(limits.BURST)
     limits.BURST.update(visitor=10**6, ip=10**6, all=10**6)

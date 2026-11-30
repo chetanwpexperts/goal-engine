@@ -57,3 +57,18 @@ def replace_last_reply(db, visitor_id, reply):
     if last is not None:
         last.text = reply
         db.commit()
+
+
+def messages(db: Session, visitor: str, goal_id: int | None = None, limit: int = 100) -> list[dict]:
+    query = select(Message).where(Message.visitor_id == visitor)
+    if goal_id is not None:
+        query = query.where(Message.goal_id == goal_id)
+    rows = list(db.scalars(query.order_by(Message.id.desc()).limit(limit)))
+    return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id}
+            for m in reversed(rows)]
+
+
+def is_hindi_goal(db: Session, goal_id: int) -> bool:
+    """Whether the goal uses Hindi or Hinglish."""
+    goal = db.get(Goal, goal_id)
+    return bool(goal and goal.detected_language in ("Hinglish", "Hindi"))

@@ -1,5 +1,5 @@
 """The Microsoft brain's ears: which Excel/Word/Office/Windows problem is this? No AI.
-Trained on the knowledge files plus what users taught it (app/learning.py)."""
+Trained on the knowledge files plus what users taught it (app/services/learning_rules.py)."""
 
 import hashlib
 import os

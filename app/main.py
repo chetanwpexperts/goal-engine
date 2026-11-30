@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.ai.router import AIRouter, AIUnavailable
 from app.engine.ml.brain import Brain
 from app.products.shared import automation
-from app import accounts, admin, console, dbarea, enquiry, expert, privacy
+from app.services import accounts, admin, console, dbarea, enquiry, expert_handoff as expert, privacy_rules as privacy
 from app.products.dbaba import database as dbagent
 from app.products.shared import direct as dbagent_direct
 from app.products.shared.core import AgentError, agent_dict, claim_due, goal_agents, run_agent
@@ -32,7 +32,7 @@ from app.domain.models import Agent, dumps, loads, utcnow
 from app.core.config import get_settings
 from app.core.db import get_db, init_db
 from app.services.goals import InvalidMessage, all_goals, handle_message
-from app.limits import LimitReached, usage_today
+from app.services.limits import LimitReached, usage_today
 from app.domain.models import Goal, Message
 from app.security.visitor import COOKIE, visitor_id
 from app.security.admin import ADMIN_COOKIE, _admin_token, _is_admin

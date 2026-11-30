@@ -1,4 +1,4 @@
-"""The SQL console (app/console.py): inside the locked database area, read-only, rows straight back, nothing kept.
+"""The SQL console (app/services/console.py): inside the locked database area, read-only, rows straight back, nothing kept.
 
 What must hold:
 * guests get 404 on every console endpoint; the page has its own strict rules (no framing, no other site's code, no cache)
@@ -33,7 +33,7 @@ def _up(port):
 def locked(monkeypatch, mail):
     monkeypatch.setenv("DB_AREA_LOCK", "on")
     monkeypatch.setenv("DIRECT_DB_ALLOW_PRIVATE", "1")
-    from app import console
+    from app.services import console
     from app.products.shared import direct
 
     direct._attempts.clear()
@@ -175,7 +175,7 @@ def test_only_one_read_only_statement_and_the_databases_own_error(client, locked
 
 @pytest.mark.skipif(not _up(3306), reason="needs local MySQL")
 def test_ten_idle_minutes_disconnect_and_typing_keeps_it(client, locked):
-    from app import console
+    from app.services import console
     from app.core.db import _SessionLocal
 
     _open_area(client, locked, 45)
@@ -267,7 +267,7 @@ def _titles(blocks):
 
 
 def test_sql_is_found_inside_code_of_any_language():
-    from app.console import injection_finding, sql_in_code
+    from app.services.console import injection_finding, sql_in_code
 
     assert sql_in_code(CODE["java"]) == "SELECT name FROM users WHERE email = NULL"
     assert sql_in_code(CODE["dotnet"]) == "SELECT id FROM Orders WHERE Status = @s AND Total = NULL"

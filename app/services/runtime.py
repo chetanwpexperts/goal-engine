@@ -5,14 +5,15 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from app import accounts, console, dbarea, enquiry, privacy
+from app.services import accounts, console, dbarea, enquiry, privacy_rules as privacy
 from app.ai.router import AIRouter
 from app.engine.ml.brain import Brain
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.products.shared import automation
 from app.products.shared.core import AgentError, claim_due, run_agent
-from app.domain.models import Goal, utcnow
+from app.domain.models import utcnow
+from app.data import goals as goal_data
 from app.services.db_reports import _run_db_report
 
 _last_maintenance = 0.0
@@ -28,8 +29,7 @@ def _scheduler(stop: threading.Event) -> None:
             db = next(_get_db())
             try:
                 for agent in claim_due(db, utcnow()):
-                    goal = db.get(Goal, agent.goal_id)
-                    hi = bool(goal and goal.detected_language in ("Hinglish", "Hindi"))
+                    hi = goal_data.is_hindi_goal(db, agent.goal_id)
                     try:
                         if agent.recipe == "automation":
                             automation.run(db, agent, hi, preview=False, scheduled=True)
@@ -47,7 +47,7 @@ def _scheduler(stop: threading.Event) -> None:
                     log.info("Database area: %s", dbarea.maintain(db))
                     log.info("SQL console connections ended: %s", console.maintain(db))
                     log.info("Old enquiries deleted: %s", enquiry.maintain(db))
-                    from app.limits import prune_bursts
+                    from app.services.limits import prune_bursts
 
                     prune_bursts(db)
             finally:
@@ -69,7 +69,7 @@ async def lifespan(application: FastAPI):
 
     legacy = sys.modules.get("app.learning")
     if legacy is None:
-        import app.learning as legacy
+        from app.services import learning_rules as legacy
     for name in ("vote", "set_status", "delete_voter", "overview", "feed", "maintain"):
         setattr(legacy, name, getattr(service, name))
     legacy.ask_to_learn = learn.ask_to_learn

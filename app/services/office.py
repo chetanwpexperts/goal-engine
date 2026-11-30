@@ -5,8 +5,8 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
-from app import accounts
-from app.domain.models import Agent
+from app.services import accounts
+from app.data import office_upload as office_data
 from app.domain.schemas.office import OfficeStartIn, OfficeFixIn, OfficeCompareIn
 from app.services.goals import own_goal
 
@@ -29,8 +29,7 @@ def office_start(body: OfficeStartIn, request: Request, db: Session, visitor: st
         return JSONResponse({"error": "Too many uploads from your network. Please try again in an hour."}, status_code=exc.status)
 
     if body.agent_id is not None:
-        agent = db.get(Agent, body.agent_id)
-        if not agent or agent.visitor_id != visitor or agent.recipe != "office":
+        if not office_data.is_upload_agent(db, body.agent_id, visitor):
             raise HTTPException(404, "Not found")
     return _office_call(lambda: oa.file_dict(oa.start_upload(db, visitor, body.agent_id, body.name, body.size)))
 

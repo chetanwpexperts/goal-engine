@@ -296,7 +296,7 @@ def main():
         logging.disable(logging.WARNING)
         from fastapi.testclient import TestClient
 
-        from app import limits
+        from app.services import limits
         from app.main import app
 
         limits.BURST.update(visitor=10**6, ip=10**6, all=10**6)

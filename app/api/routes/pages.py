@@ -62,7 +62,7 @@ def self_hosted_page() -> FileResponse:
 
 @router.get("/enquiry", include_in_schema=False, dependencies=[Depends(require("public"))])
 def enquiry_page() -> FileResponse:
-    """Talk to us: the enquiry form (app/enquiry.py)."""
+    """Talk to us: the enquiry form (app/services/enquiry.py)."""
     return FileResponse(STATIC / "enquiry.html", headers={"Content-Security-Policy": ENQUIRY_CSP, "X-Frame-Options": "DENY"})
 
 

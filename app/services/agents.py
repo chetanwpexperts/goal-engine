@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import privacy
+from app.services import privacy_rules as privacy
 from app.products.shared import automation
 from app.products.dbaba import database as dbagent
 from app.products.shared.core import AgentError, agent_dict, goal_agents, run_agent

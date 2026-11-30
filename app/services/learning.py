@@ -11,7 +11,7 @@ from app.engine import learning as rules
 from app.data import learning as storage
 from app.products.shared.learn import ask_to_learn, report_miss
 from app.domain.models import utcnow
-from app.privacy import fingerprint as voter_fingerprint
+from app.services.privacy_rules import fingerprint as voter_fingerprint
 from app.data.learning import overview, feed, maintain
 from app.domain.schemas.learning import LearnVoteIn, LearnAskIn, LearnStatusIn
 

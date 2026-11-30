@@ -57,3 +57,9 @@ def replace_last_reply(db, visitor_id, reply):
     if last is not None:
         last.text = reply
         db.commit()
+
+
+def is_hindi_goal(db: Session, goal_id: int) -> bool:
+    """Whether the goal uses Hindi or Hinglish."""
+    goal = db.get(Goal, goal_id)
+    return bool(goal and goal.detected_language in ("Hinglish", "Hindi"))

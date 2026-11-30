@@ -12,7 +12,8 @@ from app.core.config import get_settings
 from app.core.db import init_db
 from app.products.shared import automation
 from app.products.shared.core import AgentError, claim_due, run_agent
-from app.domain.models import Goal, utcnow
+from app.domain.models import utcnow
+from app.data import goals as goal_data
 from app.services.db_reports import _run_db_report
 
 _last_maintenance = 0.0
@@ -28,8 +29,7 @@ def _scheduler(stop: threading.Event) -> None:
             db = next(_get_db())
             try:
                 for agent in claim_due(db, utcnow()):
-                    goal = db.get(Goal, agent.goal_id)
-                    hi = bool(goal and goal.detected_language in ("Hinglish", "Hindi"))
+                    hi = goal_data.is_hindi_goal(db, agent.goal_id)
                     try:
                         if agent.recipe == "automation":
                             automation.run(db, agent, hi, preview=False, scheduled=True)

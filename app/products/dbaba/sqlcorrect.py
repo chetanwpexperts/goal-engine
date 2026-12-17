@@ -808,6 +808,169 @@ def _statement_slips(sql: str, s: str, is_select: bool, intent: str = "") -> tup
                                  f"MySQL ise error 1093 se mana karta hai; MariaDB 10.3+ aur PostgreSQL chala dete hain. MySQL pe subquery ko "
                                  f"ek aur baar lapeto: (SELECT x FROM (SELECT ... FROM {t} ...) AS t2), ya JOIN wala UPDATE/DELETE."))
                 break
+    sf, se = _shape_slips(sql, s, intent)
+    F += sf
+    edits += [e for e in se if not any(e[0] < x[1] and x[0] < e[1] for x in edits)]
+    return F, edits
+
+
+_DATEISH = re.compile(r"(?i)^(?:\w+_)?(?:date|time|at|on|day|ts|timestamp)$|^(?:created|updated|ordered|sold|posted)(?:_\w+)?$|_(?:date|time|at)$")
+
+
+def _flat_sql(t: str) -> str:
+    t = re.sub(r"\s+", " ", t).strip()
+    return t if len(t) <= 90 else t[:87] + "..."
+
+
+def _out_name(item: str) -> str:
+    """The name a SELECT item comes out under: its alias, else its column."""
+    m = re.search(r"(?:\bas\s+|\s)([A-Za-z_]\w*)\s*$", item.strip(), re.I)
+    if m and not re.search(r"[()]", item.strip()[m.start():]) and (" " in item.strip()):
+        return m.group(1)
+    return item.strip().split(".")[-1].strip('`"')
+
+
+def _shape_slips(sql: str, s: str, intent: str = "") -> tuple[list, list]:
+    """Clause-shape mistakes a database refuses or answers wrongly, each with the edit that fixes it (exam papers 2-3):
+    DISTINCT COUNT(x), ORDER BY before UNION, OVER (GROUP BY ...), WITH name (SELECT ...) without AS, and a 'running'
+    SUM(...) OVER (PARTITION BY ...) with no ORDER BY."""
+    F, edits = [], []
+    dep = _depths(s)
+
+    # 1. SELECT DISTINCT COUNT(x): DISTINCT works on the one result row, so it counts every row, repeats included
+    for m in re.finditer(r"\bselect\s+(distinct)\s+count\s*\(\s*(?!distinct\b|\*)([^()]+?)\s*\)", s, re.I):
+        arg = sql[m.start(2):m.end(2)]
+        b = s.index(")", m.end(2)) + 1
+        F.append(Finding("wrong", "aggregate", f"DISTINCT COUNT({arg}) counts every row, repeats included",
+                         f"DISTINCT COUNT({arg}) har row ginta hai, repeat bhi", _flat_sql(sql[m.start():b]),
+                         f"DISTINCT is applied to the result (one row), not inside the count. To count different values, put it "
+                         f"inside: COUNT(DISTINCT {arg}).",
+                         f"DISTINCT result (ek row) pe lagta hai, count ke andar nahi. Alag values ginni hain to andar likho: "
+                         f"COUNT(DISTINCT {arg})."))
+        edits.append((m.start(1), b, f"COUNT(DISTINCT {arg})"))
+
+    # 2. ORDER BY before UNION / INTERSECT / EXCEPT: one ORDER BY, at the very end, by the first SELECT's names
+    sets = [m for m in re.finditer(r"\b(union(?:\s+all)?|intersect|except)\b", s, re.I) if dep[m.start()] == 0]
+    if sets:
+        for m in re.finditer(r"\border\s+by\b", s, re.I):
+            if dep[m.start()] != 0 or m.start() > sets[-1].start():
+                continue
+            nxt = next(x for x in sets if x.start() > m.start())
+            F.append(Finding("error", "order", "ORDER BY before UNION: the database refuses it",
+                             "UNION se pehle ORDER BY: database mana karta hai", _flat_sql(sql[m.start():nxt.end()]),
+                             "A UNION has one ORDER BY, written after the last SELECT, and it sorts the combined rows by the first "
+                             "SELECT's column names. Sorting one part on its own isn't kept anyway.",
+                             "UNION ka ek hi ORDER BY hota hai, aakhri SELECT ke baad, aur wo pehle SELECT ke column naamon se "
+                             "poori list sort karta hai."))
+            edits.append((m.start(), nxt.start(), ""))
+        last = sets[-1]
+        om = next((x for x in re.finditer(r"\border\s+by\b", s, re.I) if dep[x.start()] == 0 and x.start() > last.start()), None)
+        first_sel = re.match(r"[\s(]*select\s+(?:distinct\s+)?(.*?)\bfrom\b", s, re.I | re.S)
+        last_sel = re.match(r"[\s(]*select\s+(?:distinct\s+)?(.*?)\bfrom\b", s[last.end():], re.I | re.S)
+        if om and first_sel and last_sel:
+            names_first = [_out_name(it) for _p, it in _split_top(first_sel.group(1))]
+            names_last = [_out_name(it) for _p, it in _split_top(last_sel.group(1))]
+            for w in re.finditer(r"[A-Za-z_]\w*", s[om.end():]):
+                word = w.group(0).lower()
+                k = next((i for i, n in enumerate(names_last) if n.lower() == word), None)
+                if k is None or k >= len(names_first) or word in {n.lower() for n in names_first}:
+                    continue
+                at = om.end() + w.start()
+                F.append(Finding("error", "order", f"ORDER BY {w.group(0)} after a UNION names a column of the last SELECT",
+                                 f"UNION ke baad ORDER BY {w.group(0)} aakhri SELECT ka column hai", _flat_sql(sql[om.start():]),
+                                 f"The combined rows take the first SELECT's column names, so sort by {names_first[k]} (or by its "
+                                 f"position, ORDER BY {k + 1}).",
+                                 f"Mile hue rows pehle SELECT ke naam lete hain: ORDER BY {names_first[k]} (ya ORDER BY {k + 1})."))
+                edits.append((at, at + len(w.group(0)), names_first[k]))
+
+    # 3. OVER (GROUP BY x): a window is split with PARTITION BY
+    for m in re.finditer(r"\bover\s*\(\s*(group\s+by)\b", s, re.I):
+        F.append(Finding("error", "window", "OVER (GROUP BY ...) is not SQL: a window is split with PARTITION BY",
+                         "OVER (GROUP BY ...) SQL nahi hai: window PARTITION BY se banti hai", _flat_sql(sql[m.start():_close(s, s.index("(", m.start()))+1]),
+                         "Inside OVER (...) the groups are written PARTITION BY; every row stays, and each gets its group's value.",
+                         "OVER (...) ke andar group PARTITION BY se likhte hain; har row rehti hai."))
+        edits.append((m.start(1), m.end(1), "PARTITION BY"))
+
+    # 4. WITH name (SELECT ...): AS is missing
+    if re.match(r"\s*with\b", s, re.I):
+        for m in re.finditer(r"(?:\bwith(?:\s+recursive)?|,)\s*([A-Za-z_]\w*)\s*(\()\s*select\b", s, re.I):
+            if dep[m.start()] != 0:
+                continue
+            F.append(Finding("error", "cte", f"WITH {m.group(1)} (SELECT ...) needs AS before the bracket",
+                             f"WITH {m.group(1)} (SELECT ...) mein bracket se pehle AS chahiye", _flat_sql(sql[m.start():m.end()]),
+                             f"A CTE is written WITH {m.group(1)} AS (SELECT ...). Brackets right after the name are read as its "
+                             f"column list, so a SELECT there is a syntax error.",
+                             f"CTE aise likhte hain: WITH {m.group(1)} AS (SELECT ...)."))
+            edits.append((m.start(2), m.start(2), "AS "))
+
+    # 5. a running total with no ORDER BY in its window: every row gets the whole group's total
+    for m in re.finditer(r"\bsum\s*\([^()]*\)\s*over\s*(\()", s, re.I):
+        b = _close(s, m.start(1))
+        if re.search(r"\border\s+by\b", s[m.start(1) + 1:b], re.I):
+            continue
+        alias = re.match(r"\s*(?:as\s+)?([A-Za-z_]\w*)", s[b + 1:])
+        named = alias and re.search(r"running|cumulative|cum_|balance", alias.group(1), re.I)
+        if not (named or re.search(r"\brunning\b|\bcumulative\b", intent or "", re.I)):
+            continue
+        sel = re.match(r"\s*select\s+(.*?)\bfrom\b", s, re.I | re.S)
+        cols = [it.strip().split(".")[-1] for _p, it in _split_top(sel.group(1))] if sel else []
+        order = next((c for c in cols if re.fullmatch(r"\w+", c) and _DATEISH.search(c)), None)
+        F.append(Finding("wrong", "window", "SUM(...) OVER (PARTITION BY ...) without ORDER BY gives the group's total, not a running total",
+                         "ORDER BY ke bina SUM(...) OVER (PARTITION BY ...) poora total deta hai, running total nahi",
+                         _flat_sql(sql[m.start():b + 1]),
+                         "A window adds up row by row only when it has an ORDER BY; without one every row gets the whole "
+                         f"group's total. Add ORDER BY {order or '<the date column>'} inside OVER (...).",
+                         f"Window tabhi row-by-row jodti hai jab usme ORDER BY ho. OVER (...) ke andar ORDER BY "
+                         f"{order or '<date column>'} lagao."))
+        if order:
+            edits.append((b, b, f" ORDER BY {order}"))
+    # 6. DELETE * FROM t: DELETE removes whole rows, it takes no column list
+    for m in re.finditer(r"\bdelete\s+(\*\s*)from\b", s, re.I):
+        F.append(Finding("error", "shape", "DELETE * FROM is not SQL: DELETE takes no column list",
+                         "DELETE * FROM SQL nahi hai: DELETE mein column list nahi hoti", _flat_sql(sql[m.start():m.end()]),
+                         "DELETE always removes whole rows, so it is written DELETE FROM table WHERE ...",
+                         "DELETE poori row hatata hai: DELETE FROM table WHERE ... likho."))
+        edits.append((m.start(1), m.end(1), ""))
+
+    # 7. date_col LIKE '2024%': a date isn't text (PostgreSQL refuses it, MySQL converts every row and skips the index)
+    for m in re.finditer(r"([`\"]?[A-Za-z_][\w.]*[`\"]?)\s+like\s+'(\d{4})(?:-(\d{2}))?%'", sql, re.I):
+        col = m.group(1).strip('`"').split(".")[-1]
+        if not _DATEISH.search(col) or s[m.start():m.end()].count("'") != 2:
+            continue
+        y, mo = int(m.group(2)), m.group(3)
+        if mo:
+            ny, nm = (y + 1, 1) if int(mo) == 12 else (y, int(mo) + 1)
+            lo, hi_ = f"{y:04d}-{mo}-01", f"{ny:04d}-{nm:02d}-01"
+        else:
+            lo, hi_ = f"{y:04d}-01-01", f"{y + 1:04d}-01-01"
+        c = m.group(1)
+        F.append(Finding("wrong", "sargable", f"{c} LIKE '{m.group(2)}{'-' + mo if mo else ''}%' treats a date as text",
+                         f"{c} LIKE '...%' date ko text maanta hai", _flat_sql(m.group(0)),
+                         f"PostgreSQL refuses LIKE on a date; MySQL and MariaDB turn every date into text first, so no index "
+                         f"helps. Ask for the range instead: {c} >= '{lo}' AND {c} < '{hi_}'.",
+                         f"PostgreSQL date pe LIKE nahi chalata; MySQL har date ko text banata hai. Range likho: "
+                         f"{c} >= '{lo}' AND {c} < '{hi_}'."))
+        edits.append((m.start(), m.end(), f"{c} >= '{lo}' AND {c} < '{hi_}'"))
+
+    # 8. PostgreSQL json: col->'key' = 'text' compares json with text (an error); ->> gives the text
+    for m in re.finditer(r"([A-Za-z_][\w.]*)\s*(->)\s*'([A-Za-z_]\w*)'\s*(?:=|<>|!=)\s*'", sql):
+        F.append(Finding("error", "json", f"{m.group(1)}->'{m.group(3)}' is json, so comparing it with text fails",
+                         f"{m.group(1)}->'{m.group(3)}' json hai, text se compare nahi hota", _flat_sql(m.group(0)),
+                         f"-> returns a json value and ->> returns its text. To compare with a word, use "
+                         f"{m.group(1)}->>'{m.group(3)}' (or {m.group(1)} @> '{{\"{m.group(3)}\": ...}}' to use a GIN index).",
+                         f"-> json deta hai, ->> text. Shabd se milana hai to {m.group(1)}->>'{m.group(3)}' likho."))
+        edits.append((m.start(2), m.end(2), "->>"))
+
+    # 9. PostgreSQL json: SET col['key'] = col['key'] + 1 adds a number to json (an error)
+    for m in re.finditer(r"\bset\s+([A-Za-z_]\w*)\s*\[\s*'(\w+)'\s*\]\s*=\s*\1\s*\[\s*'\2'\s*\]\s*([+-])\s*(\d+)", sql, re.I):
+        col, key, op, n = m.group(1), m.group(2), m.group(3), m.group(4)
+        new = f"SET {col} = jsonb_set({col}, '{{{key}}}', to_jsonb(({col}->>'{key}')::int {op} {n}))"
+        F.append(Finding("error", "json", f"{col}['{key}'] {op} {n} adds a number to a json value",
+                         f"{col}['{key}'] {op} {n} json mein number jodta hai", _flat_sql(m.group(0)),
+                         f"{col}['{key}'] is jsonb, and jsonb {op} integer doesn't exist. Read it as a number, change it and "
+                         f"write it back: {new}.",
+                         f"{col}['{key}'] jsonb hai. Number bana ke wapas likho: {new}."))
+        edits.append((m.start(), m.end(), new))
     return F, edits
 
 

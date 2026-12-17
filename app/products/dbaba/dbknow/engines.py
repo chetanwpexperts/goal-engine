@@ -97,6 +97,10 @@ def named(text: str) -> str | None:
     if not hits:
         return _misspelt(t)
     hits.sort()
+    for pos, eid in hits:                                 # 'written for MySQL so it runs in PostgreSQL': the target is the one
+        if re.search(r"\b(?:runs?|works?|running|cleanly|compatible|valid)\b"
+                     r"[^.:;\n]{0,25}\b(?:in|on|to|with|for)\s+$", t[max(0, pos - 40):pos], re.I) and len({e for _p, e in hits}) > 1:
+            return eid
     first = hits[0][1]
     if first == "mysql" and any(e == "mariadb" for _p, e in hits):
         return "mariadb"                                  # 'MariaDB (a MySQL fork)': the more specific name

@@ -348,6 +348,13 @@ def subqueries(sql: str, s: str, intent: str, F) -> list:
                     if head:
                         edits = [(o + head.end(), o + head.end(), " AS sub")]
                         edits += [(p, p + len(q), "sub") for q, _c, p in C._qrefs(sub, o) if _uq(q) == _uq(src.name) and p != side[0]]
+                elif len([x for x in blk["psrcs"] if x.name]) == 1:   # one outer table that rc links to: point there
+                    P = next(x for x in blk["psrcs"] if x.name)
+                    base = _uq(P.name.split(".")[-1]).lower()
+                    stems = {base, base[:-1], base[:-2] if base.endswith("es") else base, base[:-3] + "y" if base.endswith("ies") else base}
+                    if _uq(rc).lower() in {f"{x}_id" for x in stems}:
+                        twin = P
+                        edits = [(side[0], side[0] + len(side[1]), f"{P.alias or P.name}.{rc}")]
                 outer_name = (twin.alias or twin.name) if twin is not None else None
                 out.append((F("wrong", "corr_self", f"{_flat(m.group(0))} inside the subquery compares {src.name} with itself",
                               f"Subquery ke andar {_flat(m.group(0))} {src.name} ko khud se compare karta hai", ev,

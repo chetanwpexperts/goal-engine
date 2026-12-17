@@ -796,3 +796,10 @@ body[data-state="active"] #input:focus { border-color: var(--ink); }
   background: linear-gradient(90deg, #ea580c, #f59e0b); box-shadow: 0 6px 16px rgba(234, 88, 12, .22); }
 .drawer .panel-try:hover { filter: brightness(1.05); }
 .drawer .panel-try:focus-visible { outline: 2px solid #ea580c; outline-offset: 3px; }
+
+/* "Saved to Your goals" under the first answer of a new goal: tap to open the list */
+.saved-note { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px; border: 1px solid var(--line);
+  border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.saved-note::before { content: "\2713"; color: #16a34a; font-weight: 700; }
+.saved-note:hover { color: var(--ink); border-color: #f59e0b; }
+.saved-note:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }

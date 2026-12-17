@@ -59,7 +59,10 @@ def connect(engine: str):
 
 def load(engine: str, c):
     setup = (HERE / ("setup_postgres.sql" if engine == "postgres" else "setup_mysql.sql")).read_text()
-    setup += "\n" + (HERE / "extra_setup.sql").read_text()
+    extra = (HERE / "extra_setup.sql").read_text()
+    if engine == "postgres":
+        extra = re.sub(r"\bJSON\b(?=\s*[,;)])", "JSONB", extra)
+    setup += "\n" + extra
     if engine == "postgres":
         setup = setup.replace("DROP TABLE IF EXISTS projects;", "DROP TABLE IF EXISTS projects CASCADE;")
     cur = c.cursor()
@@ -88,6 +91,8 @@ def _statements(text: str) -> list[str]:
 def _norm(v):
     if isinstance(v, decimal.Decimal) or isinstance(v, float):
         return round(float(v), 2)
+    if isinstance(v, dt.datetime) and v.time() == dt.time(0):
+        return str(v.date())                     # a day is the same day whether it came back as DATE or TIMESTAMP
     if isinstance(v, (dt.date, dt.datetime)):
         return str(v)
     if isinstance(v, (bytes, bytearray)):
@@ -123,10 +128,11 @@ def changed_state(engine: str, c, stmt: str, state: str):
 
 
 # ------------------------------------------------------------------ comparing results
-def project(names, rows, cols):
+def project(names, rows, cols, tail=0):
+    """The named columns, then the last `tail` columns (a computed column's name is the writer's choice)."""
     idx = [names.index(x) for x in cols if x in names]
-    if len(idx) == len(cols):
-        return [tuple(r[i] for i in idx) for r in rows]
+    if len(idx) == len(cols) and len(names) >= len(idx) + tail:
+        return [tuple(r[i] for i in idx) + (tuple(r[len(r) - tail:]) if tail else ()) for r in rows]
     return None
 
 
@@ -139,6 +145,11 @@ def same(q: dict, ref, got) -> tuple[bool, str]:
         if gn and len(gn) < k:
             return False, f"{len(gn)} columns"
         a, b = [r[:k] for r in rr], [r[:k] for r in gr]
+        return Counter(a) == Counter(b), "rows differ"
+    if "tail" in q:
+        a, b = project(rn, rr, q.get("cols", []), q["tail"]), project(gn, gr, q.get("cols", []), q["tail"])
+        if b is None:
+            return False, f"columns {gn} lack {q.get('cols', [])}"
         return Counter(a) == Counter(b), "rows differ"
     cols = q.get("cols") or rn
     a, b = project(rn, rr, cols), project(gn, gr, cols)
@@ -237,20 +248,30 @@ def grade(q: dict, answer: str, conns: dict, refs: dict) -> tuple[bool, str]:
     if not cands:
         return False, "no SQL in the answer"
     why = "no candidate matched"
+    alts = refs if isinstance(refs, list) else [refs]
     for s in cands:
+        is_change = bool(re.match(r"(?i)\s*(update|delete|insert)\b", s)) or bool(
+            re.match(r"(?is)\s*with\b.*\b(insert|update|delete)\b", s))
         for eng, c in conns.items():
-            if eng not in refs:
+            if not any(eng in r for r in alts):
                 continue
             try:
                 if q["type"] == "change":
-                    if not re.match(r"(?i)\s*(update|delete)\b", s):
+                    if not is_change:
                         continue
-                    ok = changed_state(eng, c, s, q["state"]) == refs[eng]
+                    got = changed_state(eng, c, s, q["state"])
+                    ok = any(got == r.get(eng) for r in alts if eng in r)
                     why = "table after it differs"
                 else:
-                    if not re.match(r"(?i)\s*(with|select)\b", s):
+                    if is_change or not re.match(r"(?i)\s*(with|select)\b", s):
                         continue
-                    ok, why = same(q, refs[eng], run(c, s))
+                    res = run(c, s)
+                    ok = False
+                    for r in alts:
+                        if eng in r:
+                            ok, why = same(q, r[eng], res)
+                            if ok:
+                                break
             except Exception as exc:  # noqa: BLE001
                 ok, why = False, f"{eng}: {str(exc).splitlines()[0][:90]}"
             if ok:
@@ -258,7 +279,12 @@ def grade(q: dict, answer: str, conns: dict, refs: dict) -> tuple[bool, str]:
     return False, why
 
 
-def key_results(q: dict, conns: dict) -> dict:
+def key_results(q: dict, conns: dict):
+    """The key's result on each engine; with `alt` (other honest readings of the question) a list, one per reading."""
+    if q.get("alt"):
+        return [key_results({k: v for k, v in q.items() if k != "alt"}, conns)] + [
+            key_results({k: v for k, v in q.items() if k not in ("alt", "ref", "ref_mysql", "ref_postgres")} | a, conns)
+            for a in q["alt"]]
     out = {}
     for eng, c in conns.items():
         if q.get("engines") and eng not in q["engines"]:
@@ -314,8 +340,9 @@ def main():
             if args.verify_key:
                 if q.get("proof"):
                     print(f"P{p} Q{n} proof:", {e: run(c, q["proof"])[1] for e, c in conns.items()})
-                for e, r in refs.items():
-                    print(f"P{p} Q{n} {e}: {r if q['type'] == 'change' else r[1]}"[:200])
+                for i, alt in enumerate(refs if isinstance(refs, list) else [refs]):
+                    for e, r in alt.items():
+                        print(f"P{p} Q{n}{'' if not i else f' alt{i}'} {e}: {r if q['type'] == 'change' else r[1]}"[:300])
                 continue
             ans = ask_dbaba(client, qtext.get(n, ""))
             ok, why = grade(q, ans, conns, refs)

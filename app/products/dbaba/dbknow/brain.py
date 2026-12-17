@@ -11,6 +11,7 @@ import threading
 
 from app.products.dbaba import dbknow
 from app.core.text import normalize
+from app.engine.ml.retrain import Retrainer
 
 SQL_RE = re.compile(r"\b(select\b[\s\S]+?\bfrom\b|update\s+[`\"\w.]+\s+set\b|delete\s+from\b|insert\s+into\b)", re.I)
 
@@ -30,6 +31,7 @@ BUILTIN = {
 _lock = threading.Lock()
 _model = None
 _fingerprint = ""
+_retrainer = Retrainer("dbknow")
 
 
 def _examples():
@@ -63,12 +65,12 @@ def _training():
     return texts, labels
 
 
-def _train():
-    global _model, _fingerprint
-    texts, labels = _training()
-    fp = hashlib.sha256(repr((texts, labels)).encode()).hexdigest()
-    if _model is not None and fp == _fingerprint:
-        return _model
+def _fingerprint_of(texts, labels) -> str:
+    return hashlib.sha256(repr((texts, labels)).encode()).hexdigest()
+
+
+def _fit(texts, labels, fp):
+    """The model for these examples: the saved one when it matches, otherwise trained now."""
     from app.engine.ml.intent import DATA_DIR
     import joblib
 
@@ -76,8 +78,7 @@ def _train():
     try:                                       # trained before with the same examples: load it (a restart is instant)
         got = joblib.load(saved)
         if got.get("fingerprint") == fp:
-            _model, _fingerprint = got["pipeline"], fp
-            return _model
+            return got["pipeline"]
     except Exception:  # noqa: BLE001 - missing or old file: train
         pass
     from sklearn.feature_extraction.text import TfidfVectorizer
@@ -92,15 +93,48 @@ def _train():
         ("clf", LogisticRegression(C=10, max_iter=2000, class_weight="balanced")),
     ])
     pipe.fit(texts, labels)
-    _model, _fingerprint = pipe, fp
     try:
         saved.parent.mkdir(parents=True, exist_ok=True)
-        tmp = saved.with_suffix(f".{os.getpid()}.tmp")
+        tmp = saved.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
         joblib.dump({"fingerprint": fp, "pipeline": pipe}, tmp)
         os.replace(tmp, saved)                 # whole file or nothing, even with two workers
     except OSError:
         pass
     return pipe
+
+
+def _train():
+    """A ready model, trained in this call if needed: for start-up (before the first visitor) and the very first use."""
+    global _model, _fingerprint
+    texts, labels = _training()
+    fp = _fingerprint_of(texts, labels)
+    if _model is not None and fp == _fingerprint:
+        return _model
+    pipe = _fit(texts, labels, fp)
+    _model, _fingerprint = pipe, fp
+    return pipe
+
+
+def _refresh() -> None:
+    """Background job: train on what people have taught since, then swap the new model in."""
+    global _model, _fingerprint
+    texts, labels = _training()
+    fp = _fingerprint_of(texts, labels)
+    if fp == _fingerprint:
+        return
+    pipe = _fit(texts, labels, fp)
+    with _lock:
+        _model, _fingerprint = pipe, fp
+
+
+def _current():
+    """The model a request uses. Once a model exists a request never trains: new teachings train in the background."""
+    if _model is None:
+        return _train()
+    texts, labels = _training()
+    if _fingerprint_of(texts, labels) != _fingerprint:
+        _retrainer.start(_refresh)
+    return _model
 
 
 def recognize(text: str, engine: str = "") -> dict:
@@ -119,7 +153,7 @@ def recognize(text: str, engine: str = "") -> dict:
             if codes & set(issue.get("codes", [])):
                 return {"kind": "issue", "id": issue["id"], "confidence": 1.0, "alternatives": []}
     with _lock:
-        model = _train()
+        model = _current()
     probs = model.predict_proba([text])[0]
     ranked = sorted(zip(model.classes_, probs), key=lambda x: -x[1])
     label, conf = ranked[0]

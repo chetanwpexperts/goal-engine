@@ -32,6 +32,8 @@ def test_three_people_teach_the_database_brain(client):
     assert _client_as(client, 1).post("/api/learn/choice", json={"brain": "database", "text": PHRASE, "label": label}).json()["learned"] is False
     assert _client_as(client, 2).post("/api/learn/choice", json={"brain": "database", "text": PHRASE, "label": label}).json()["learned"] is True
     learning._version_cache.clear()
+    brain.recognize(PHRASE)                 # notices the new teaching and learns it in the background
+    brain._retrainer.wait(60)
     after = brain.recognize(PHRASE)
     assert f"{after['kind']}:{after['id']}" == label
     assert after["confidence"] > before["confidence"] or f"{before['kind']}:{before['id']}" != label

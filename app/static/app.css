@@ -788,3 +788,11 @@ body[data-state="active"] #input:focus { border-color: var(--ink); }
 .ans-bar .fill { background: var(--ink); }
 .ans-icon { background: var(--signal-soft); color: var(--signal-ink); }
 .trace li { background: var(--panel); border-color: var(--line); }
+
+/* Goals and Agents panels: a title, and an empty state that explains itself */
+.drawer .panel-title { margin: 0 0 14px; font-size: 20px; font-weight: 700; color: var(--ink); }
+.drawer .panel-empty { margin: 0 0 16px; color: var(--muted); line-height: 1.55; }
+.drawer .panel-try { justify-self: start; border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: 600; color: #fff; cursor: pointer;
+  background: linear-gradient(90deg, #ea580c, #f59e0b); box-shadow: 0 6px 16px rgba(234, 88, 12, .22); }
+.drawer .panel-try:hover { filter: brightness(1.05); }
+.drawer .panel-try:focus-visible { outline: 2px solid #ea580c; outline-offset: 3px; }

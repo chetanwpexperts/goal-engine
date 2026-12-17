@@ -2808,6 +2808,14 @@
     if (last && last._card) renderConcept(last._card, last);
   }
 
+  // an empty Goals or Agents panel says what it is for and offers one thing to try
+  function panelEmpty(text, label, act) {
+    const b = el("button", "panel-try", label);
+    b.type = "button";
+    b.addEventListener("click", () => { drawer.hidden = true; act(); });
+    return [el("p", "panel-empty", text), b];
+  }
+
   $("#open-goals").addEventListener("click", async () => {
     const state = await api("/api/state");
     const nodes = state.goals.length ? state.goals.map((g) => {
@@ -2817,8 +2825,9 @@
       b.append(el("span", "pick-title", g.title), meta);
       b.addEventListener("click", () => openGoal(g.id));
       return b;
-    }) : [el("p", "empty", "Nothing yet. Say what you need.")];
-    openDrawer(nodes);
+    }) : panelEmpty("Every problem you ask about is saved here, so you can come back to it later.",
+      "Try an example", () => sendMessage("ERROR 1062 Duplicate entry when saving the form"));
+    openDrawer([el("h2", "panel-title", "Your goals"), ...nodes]);
   });
 
   $("#my-agents").addEventListener("click", async () => {
@@ -2834,8 +2843,9 @@
       if (a.runs && a.runs[0]) b.append(el("span", "pick-meta", a.runs[0].summary || ""));
       b.addEventListener("click", () => openGoal(a.goal_id));
       return b;
-    }) : [el("p", "empty", "No agents yet. Say what you want done automatically.")];
-    openDrawer(nodes);
+    }) : panelEmpty("An agent keeps working for you on its own, like checking a website every day or sending your database a nightly health report.",
+      "See the health report", () => { window.location.href = "/product#report"; });
+    openDrawer([el("h2", "panel-title", "Your agents"), ...nodes]);
   });
 
   $("#new-chat").addEventListener("click", async () => {

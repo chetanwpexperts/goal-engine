@@ -211,7 +211,7 @@
    "title_hi": "Naam ek scope ke hote hain",
    "rule_en": "Once a table has an alias, only the alias works; a column with no table in front is ambiguous when two joined tables have it; a name made in SELECT exists only for ORDER BY (and HAVING in MySQL), never for WHERE. SELECT * over a join keeps every column of every table, so a name two tables share (id) comes out twice: MariaDB refuses that in a derived table or CTE (1060), PostgreSQL refuses only when the name is used (42702).",
    "rule_hi": "Table ko alias dene ke baad sirf alias chalta hai; do tables mein same column ho to bina table ke naam ambiguous hai; SELECT mein banaya naam WHERE mein nahi chalta. Join pe SELECT * har table ke saare columns rakhta hai, isliye do tables ka common naam (id) do baar aata hai: MariaDB derived table / CTE mein mana karta hai (1060), PostgreSQL naam use karne pe (42702).",
-   "topics": [
+   "topics": ["cte", 
     "alias",
     "column",
     "order",
@@ -308,7 +308,7 @@
    "title_hi": "Har database ka standard SQL ke alawa apna syntax hai",
    "rule_en": "SQL is the shared language, but each database adds its own words: MySQL/MariaDB have backtick names, LIMIT offset,count, IFNULL, GROUP_CONCAT, DATE_FORMAT; PostgreSQL has :: casts, ILIKE, DISTINCT ON, NULLS FIRST/LAST, string_agg; SQL Server has TOP n, [brackets], GETDATE(). A database refuses another one's words, so the answer depends on which database runs the query: name it, or DBaba reads it from the query.",
    "rule_hi": "SQL sabki common language hai, par har database apne shabd jodta hai: MySQL/MariaDB mein backtick naam, LIMIT offset,count, IFNULL, GROUP_CONCAT; PostgreSQL mein :: cast, ILIKE, DISTINCT ON, NULLS FIRST/LAST; SQL Server mein TOP n, [brackets], GETDATE(). Ek database doosre ke shabd mana kar deta hai, isliye jawab is baat pe tika hai ki query kaunsa database chalayega.",
-   "topics": [
+   "topics": ["json", 
     "dialect",
     "update_join_syntax",
     "delete_join_syntax",
@@ -341,7 +341,7 @@
    "title_hi": "Total sirf unhi rows aur values ko dekhta hai jo us tak pahunchti hain",
    "rule_en": "An aggregate works on the rows left after WHERE and the joins, and of those only on the values that are not NULL; COUNT(*) is the one that counts rows. So COUNT(x) counts filled values, not true ones (a 0 or a false is counted); SUM and AVG skip NULLs, so AVG is the average of the rows that have a value, and SUM of no rows or of only NULLs is NULL, not 0; DISTINCT inside a total works on values, so equal amounts of different rows count once. Totals are made once per group: a total can't hold another total at the same level (do it in two stages), and in a grouped query a window function sees one row per group, so its argument must itself be a total. An average of per-group averages weighs every group the same, and a share is only right when its total covers the same rows as its part.",
    "rule_hi": "Aggregate WHERE aur joins ke baad bachi rows par chalta hai, aur unme bhi sirf un values par jo NULL nahi; sirf COUNT(*) rows ginta hai. Isliye COUNT(x) bhari values ginta hai, true wali nahi (0 ya false bhi gina jaata hai); SUM aur AVG NULL chhod dete hain, to AVG sirf value wali rows ka average hai, aur khaali ya sirf-NULL ka SUM NULL hai, 0 nahi; total ke andar DISTINCT values par chalta hai, to alag rows ki barabar raqam ek baar gini jaati hai. Total har group ka ek baar banta hai: total ke andar total ek hi level par nahi chalta (do stage mein karo), aur grouped query mein window har group ki ek row dekhta hai, to uska argument bhi total hona chahiye. Group averages ka average har group ko barabar wazan deta hai, aur share tabhi sahi hai jab total un hi rows ka ho jinka hissa hai.",
-   "topics": [
+   "topics": ["aggregate", 
     "count_case",
     "count_bool",
     "sum_bool",
@@ -512,7 +512,7 @@
    "title_hi": "Window function sabse aakhir mein, partition, order aur frame par chalta hai",
    "rule_en": "A window function adds a value to each row without merging rows, and it is worked out after WHERE, GROUP BY and HAVING, on the rows left; so it can't be used in WHERE, HAVING or GROUP BY (number in a subquery, filter outside). PARTITION BY says which rows belong together (none = the whole result), ORDER BY says their order (none = any order, so LAG, LEAD, RANK and FIRST_VALUE mean nothing), and the frame says which of them the function sees. With ORDER BY and no frame, the frame is RANGE from the start to the current row and its ties: a running total gives tied rows the same value and LAST_VALUE returns the current row. ROW_NUMBER numbers tied rows in any order; RANK and DENSE_RANK give ties one number.",
    "rule_hi": "Window function rows ko milaye bina har row ko ek value deta hai, aur WHERE, GROUP BY, HAVING ke baad bachi rows par banta hai; isliye WHERE/HAVING/GROUP BY mein nahi chalta (subquery mein number karo, bahar filter). PARTITION BY batata hai kaunsi rows saath hain, ORDER BY unka kram (na ho to koi bhi kram), aur frame kaunsi rows dikhti hain. ORDER BY ho aur frame na ho to frame shuru se current row aur uske barabar wali rows tak: running total barabar rows ko ek hi value deta hai aur LAST_VALUE current row deta hai. ROW_NUMBER barabar rows ko kisi bhi kram mein number deta hai; RANK aur DENSE_RANK unhe ek number dete hain.",
-   "topics": [
+   "topics": ["window", 
     "win_where",
     "win_alias_where",
     "win_nested",
@@ -788,7 +788,7 @@
    "title_hi": "Statement ka ek tay dhancha hota hai, matlab baad mein",
    "rule_en": "The parser reads clauses in one order (SELECT: FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT; UPDATE: SET, WHERE, ORDER BY, LIMIT; DELETE: FROM, WHERE, ORDER BY, LIMIT) and knows only its own comparison operators (=, <>, !=, <, <=, >, >=). A clause out of place or an operator from another language (==, =<, =>) stops the statement before any row is read. Each clause keeps its own text, so putting it back in its place has exactly one meaning and that repair is sure; what the statement then means is checked next.",
    "rule_hi": "Parser clauses ek hi order mein padhta hai (SELECT: FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT) aur sirf apne operators jaanta hai (=, <>, <=, >=). Galat jagah ka clause ya doosri language ka operator (==, =<, =>) query ko pehli row padhne se pehle rok deta hai. Har clause apna text rakhta hai, isliye use sahi jagah rakhna pakka fix hai; matlab uske baad check hota hai.",
-   "topics": [
+   "topics": ["shape", 
     "clause_order",
     "operator"
    ],

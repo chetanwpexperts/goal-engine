@@ -299,7 +299,7 @@ RECIPE_FOR_INTENT = {
 
 INPUT_SLOTS = {"website_check": ("website_url",), "website_watch": ("website_url",)}
 URL_RE = re.compile(r"(?<![@\w.%-])((?:https?://)?(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|in|co\.in|net|org|co|io|biz|info|store|shop|online|co\.uk|com\.au|ae|dev|app|site|tech)(?:/[^\s]*)?)", re.I)
-SQL_RE = re.compile(r"\b(select\b[\s\S]+?\bfrom\b|update\s+[`\w.]+\s+set\b|delete\s+from\b|update\s+[`\w.]+(?:\s+(?:as\s+)?\w+)?\s+"
+SQL_RE = re.compile(r"\b(select\b[\s\S]+?\bfrom\b|update\s+[`\w.]+\s+(?:(?:as\s+)?\w+\s+)?set\b|delete\s+(?:\*\s+)?from\b|update\s+[`\w.]+(?:\s+(?:as\s+)?\w+)?\s+"
                     r"(?:inner\s+|left\s+)?join\b|delete\s+[`\w]+(?:\s*,\s*[`\w]+)*\s+from\b|"
                     r"(?:insert|replace)\s+(?:ignore\s+)?into\s+[`\"\w.]+[\s\S]*?\b(?:values?|select|set)\b|"
                     r"create\s+(?:or\s+replace\s+)?(?:definer\s*=\s*\S+\s+)?(?:procedure|function|trigger)\s+[`\"\w.]+|do\s+\$|"
@@ -333,13 +333,20 @@ def query_in(text: str) -> str | None:
 
     lines = (text or "").strip().splitlines()
     m = re.match(r"\s*([^\n:]{1,60}):[ \t]*(?=\(?\s*(?:select|with|update|delete|insert|replace)\b)", lines[0] if lines else "", re.I)
-    if m and len(m.group(1).split()) <= 8:          # 'MariaDB: UPDATE ...' / 'fix this: SELECT ...' on one line (night X1)
+    if not (m and len(m.group(1).split()) <= 8) and lines:   # 'Fix this query meant to delete all 'Cancelled' orders from 2024: DELETE ...'
+        m = re.match(r"\s*((?:fix|debug|correct|rewrite|repair|why|what'?s wrong|find the (?:bug|mistake|error))\b[^:;]{0,240}?)"
+                     r"\s*:\s*(?=\(?\s*(?:select|with|update|delete|insert|replace)\b)", text or "", re.I)
+        if m and len(m.group(1).split()) <= 40:     # the lead-in may wrap over lines: one line, then the query
+            text = re.sub(r"\s+", " ", m.group(1)) + "\n" + (text or "")[m.end():]
+            lines = text.splitlines()
+            m = None
+    if m and len(m.group(1).split()) <= 8:         # 'MariaDB: UPDATE ...' / 'fix this: SELECT ...' on one line (night X1)
         lines = [lines[0][m.end():]] + lines[1:]
         text = m.group(1) + "\n" + "\n".join(lines)
         lines = text.splitlines()
     for k in range(min(len(lines), 4)):
         lead, rest = " ".join(lines[:k]), "\n".join(lines[k:])
-        if len(lead.split()) > 15:
+        if len(lead.split()) > (40 if re.match(r"\s*(?:fix|debug|correct|rewrite|repair|why)\b", lead, re.I) else 15):
             break
         q = _strip_comments(unwrap(rest)).strip()
         if re.match(r"^\(?\s*(select|with|update|delete|insert|replace|create|delimiter|do)\b", q, re.I) and SQL_RE.search(q):

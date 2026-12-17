@@ -443,10 +443,84 @@ def build(text: str, schema: dict | None = None, engine: str | None = None) -> d
         sql = _build(r)
     except CantBuild as exc:
         return {"ok": False, "cant": str(exc), "guesses": r.spec.guesses}
+    left = _uncovered(r, sql)
+    if left:
+        names = [x[5:] for x in left if x.startswith("name:")]
+        why = ("the real table and column names (from your words I'd only be guessing: " + ", ".join(f"'{n}'" for n in names[:3]) + ")"
+               if names else "more detail on how to use " + ", ".join(left[:3]))
+        return {"ok": False, "cant": why, "guesses": r.spec.guesses}
     ok, why = _self_check(sql, engine, r.schema)
     if not ok:
         return {"ok": False, "cant": why, "guesses": r.spec.guesses}
     return {"ok": True, "sql": sql, "guesses": r.spec.guesses, "steps": r.spec.steps}
+
+
+# ------------------------------------------------------------------------------------------------ did it use everything
+# A query that leaves out part of the request is a wrong answer that looks right. So before anything is shown, every
+# value, number, named column, asked-for calculation and SQL word the person wrote must have a place in the query;
+# what has none makes it "can't build that one yet", never a guess.
+_NOT_NAMES = set("""a an the it its they them any all some each every both ones way ways point points case cases kind sort
+have has had having do does did done is are was were be been being ties tie series adds add same other""".split())
+_CALC = [   # (words in the request, evidence in the query, what to name)
+    (r"\b(?:total|sum)\b", r"\bsum\s*\(|\bcount\s*\(|\btotal\b", "the total"),
+    (r"\b(?:average|avg|mean)\b", r"\bavg\s*\(|\baverage\b|\bavg\b", "the average"),
+    (r"(?<!at )\b(?:minimum|lowest|smallest|cheapest|min)\b", r"\bmin\s*\(|\border by\b|<|\bmin\b", "the lowest value"),
+    (r"(?<!at )\b(?:maximum|highest|largest|biggest|max)\b", r"\bmax\s*\(|\border by\b|>|\bmax\b", "the highest value"),
+    (r"\bcount\b|\bhow many\b|\bnumber of\b", r"\bcount\s*\(|\bcount\b", "the count"),
+]
+_SQL_WORDS = r"\b(NOT EXISTS|NOT IN|LEFT JOIN|RIGHT JOIN|FULL JOIN|FULL OUTER JOIN|CROSS JOIN|DISTINCT ON|LATERAL|HAVING|UNION|INTERSECT|EXCEPT|RECURSIVE|PARTITION BY|ROLLUP|CUBE|GROUPING SETS)\b"
+_ENGINE_NUM = r"(?i)\b(?:mysql|mariadb|postgres(?:ql)?|pg|sqlite|sql server|oracle|version|v)\s*\d+(?:\.\d+)*\+?"
+
+
+def _uncovered(r: "Reader", sql: str) -> list:
+    raw = re.sub(r"\s+", " ", r.raw or "")
+    body = re.sub(r"\n-- check:.*$", "", sql)
+    q = body.lower()
+    out = []
+    quoted = r"(?<!\w)'([^']*)'(?!\w)|(?<!\w)\"([^\"]*)\"(?!\w)"         # 'Pro' (not the 's of manager's)
+    in_sql = " ".join(a or b for a, b in re.findall(r"'((?:[^']|'')*)'|\"([^\"]*)\"", q))
+    for a, b in re.findall(quoted, raw):                      # values the person typed: inside the query's own values
+        v = (a or b).strip().strip("%_").strip()
+        if v and v.lower() not in in_sql and not re.search(rf"\b{re.escape(v.lower())}\b", re.sub(r"'[^']*'", " ", q)):
+            out.append(f"'{v}'")
+    plain = re.sub(quoted, " ", raw)
+    plain = re.sub(_ENGINE_NUM, " ", plain)
+    plain = re.sub(r"(?<=\d),(?=\d{3}\b)", "", plain)         # 2,000 -> 2000
+    nums = set(re.findall(r"\b\d+(?:\.\d+)?\b", q))
+    def same(x: float) -> bool:
+        return any(abs(float(m) - x) < 1e-9 for m in nums)
+    for n, pct in re.findall(r"(?<![\w.:-])(\d+(?:\.\d+)?)(?![\w:-])(?!\.\d)(\s*%|\s*percent)?", plain):
+        x = float(n)                                          # numbers (not 1st, Q1, 8.0.14); 20% may be 0.2 / 1.2 / 0.8
+        if x == 0 and re.search(r"\bcount\s*\(|\bcoalesce\s*\(|\bnot exists\b|\bis null\b", q):
+            continue                                          # 'a count of 0' / 'zero orders': what COUNT / NOT EXISTS give
+        if not (same(x) or (pct and (same(x / 100) or same(1 + x / 100) or same(1 - x / 100)))):
+            out.append(n)
+    for ident in dict.fromkeys(re.findall(r"\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b", plain)):  # named columns
+        if ident.lower() not in q:
+            out.append(ident)
+    for name in dict.fromkeys(re.findall(r"\b([a-z][a-z0-9_]*)\s*\(\s*[a-z_][a-z0-9_]*\s*,", plain)):  # t(a, b, c)
+        if not re.search(rf"\b{re.escape(name)}\b", q):
+            out.append(name)
+    funcs = re.findall(r"\b([A-Z][A-Z_]{2,})\s*\(", plain) + re.findall(_SQL_WORDS, plain)
+    if funcs and not any(re.search(rf"\b{re.escape(f.lower())}\b", q) for f in funcs):
+        out.append(funcs[0])                                  # 'use NTILE(4)': at least one of the SQL it asked for
+    low = r.low
+    for words_, proof, what in _CALC:                          # calculations the words ask for
+        if re.search(words_, low) and not re.search(proof, q):
+            out.append(what)
+    for tb in r.schema.values():                               # names guessed from ordinary words
+        if (tb.guessed or r.inferred) and re.search(rf"\b{re.escape(tb.name.lower())}\b", q) and (
+                tb.name.lower() in _NOT_NAMES or len(tb.name) < 3):
+            out.append(f"name:{tb.name}")
+        for c in tb.cols.values():
+            n = c.name.lower()
+            if (c.guessed or r.inferred) and re.search(rf"\b{re.escape(n)}\b", q) and (
+                    n in _NOT_NAMES or (n.endswith("ed") and "_" not in n and c.kind != "date")):
+                out.append(f"name:{c.name}")
+    for _p, tb in _find_tables(r.low, {k: t for k, t in r.schema.items() if not t.guessed}):  # tables named
+        if not re.search(rf"\b{re.escape(tb.name.lower())}\b", q):
+            out.append(tb.name)
+    return list(dict.fromkeys(out))
 
 
 def _build(r: Reader) -> str:

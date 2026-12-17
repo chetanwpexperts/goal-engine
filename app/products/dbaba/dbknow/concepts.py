@@ -194,7 +194,15 @@ def shape(text: str) -> str | None:
     for name, rx in SHAPE_RE:
         if rx.search(t):
             return name
-    return None
+    if len(t) >= LONG and DB_MARK.search(t) and not SCENARIO_MINE.search(t) and not SCENARIO_JOB.search(t):
+        return "define"                         # 'In a query with both GROUP BY and a window function, which runs first': a
+    return None                                 # long docs/exam-style question with no question word up front
+
+
+SCENARIO_JOB = re.compile(r"^(check|review|fix|optimi[sz]e|improve|rewrite|write|make|create|build|design|convert|tune|audit|"
+                          r"analy[sz]e|run|show|list|find|get|give me)\b|\b(create|alter|drop)\s+(table|index|view)\b|"
+                          r"\bselect\b.*\bfrom\b|\b(insert into|delete from)\b|\bupdate\s+\w+\s+set\b", re.I)
+SCENARIO_MINE = re.compile(r"\b(i|we|my|our|me|us|mera|meri|mere|hamara|hamari|apna|apni)\b|मेरा|मेरी|हमारा", re.I)
 
 
 def engine_named(text: str) -> str | None:
@@ -227,7 +235,7 @@ def _score_long(c: dict, t: str, calls: str = "") -> float:
     return max(hit) + 0.2 * (len(hit) - 1) if hit else 0
 
 
-SQL_CALL = re.compile(r"\b([A-Za-z_][A-Za-z_0-9]*)\s*\(")
+SQL_CALL = re.compile(r"\b([A-Za-z_][A-Za-z_0-9]*)\(")          # 'LAG(x)', not prose like 'Index (Filtered Index)'
 NOT_CALLS = {"in", "values", "and", "or", "on", "as", "exists", "not", "from", "select", "where", "over", "using", "e", "eg", "ie",
              "a", "b", "c", "d", "and", "with"}
 

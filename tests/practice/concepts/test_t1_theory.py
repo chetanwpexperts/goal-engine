@@ -86,8 +86,9 @@ def test_a_long_docs_style_question_reaches_its_lesson(text, cid):
 
 
 def test_a_long_question_that_only_names_databases_is_not_a_lesson_yet():
-    m = K.match("Explain the main differences between MySQL and PostgreSQL storage engines and their licensing models for a "
-                "large company.")
+    # (storage engines are a lesson now, default_ports_engines; licensing and support contracts aren't)
+    m = K.match("Explain the main differences between MySQL and PostgreSQL licensing models and commercial support contracts "
+                "for a large company.")
     assert m is None or m["concept"] is None
 
 

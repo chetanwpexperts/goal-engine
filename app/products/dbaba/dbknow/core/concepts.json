@@ -2495,9 +2495,9 @@
     ]
    },
    "answer": {
-    "en": "DELETE removes the rows you pick (WHERE), one by one, fires triggers and can be rolled back. TRUNCATE empties the whole table at once, much faster, resets the auto-increment counter, takes no WHERE. DROP removes the table itself (structure, data, indexes).",
-    "hinglish": "DELETE chuni hui rows (WHERE) ek-ek karke hataata hai, triggers chalata hai aur rollback ho sakta hai. TRUNCATE poori table ek baar mein khaali karta hai, bahut tez, auto-increment counter reset karta hai, WHERE nahi leta. DROP table hi hata deta hai (dhaancha, data, indexes).",
-    "hindi": "DELETE चुनी हुई rows (WHERE) एक-एक करके हटाता है, triggers चलाता है और rollback हो सकता है। TRUNCATE पूरी table एक बार में खाली करता है, बहुत तेज़, auto-increment reset करता है। DROP table ही हटा देता है।"
+    "en": "DELETE removes the rows you pick (WHERE), one by one, fires triggers and can be rolled back. TRUNCATE empties the whole table at once, much faster, resets the auto-increment counter, takes no WHERE. DROP removes the table itself (structure, data, indexes). On MySQL and MariaDB, TRUNCATE and DROP are DDL: they commit at once and can't be rolled back; only DELETE can. On PostgreSQL all three can be rolled back inside BEGIN ... ROLLBACK, and TRUNCATE keeps the sequence unless you add RESTART IDENTITY.",
+    "hinglish": "DELETE chuni hui rows (WHERE) ek-ek karke hataata hai, triggers chalata hai aur rollback ho sakta hai. TRUNCATE poori table ek baar mein khaali karta hai, bahut tez, auto-increment counter reset karta hai, WHERE nahi leta. DROP table hi hata deta hai (dhaancha, data, indexes). MySQL/MariaDB pe TRUNCATE aur DROP DDL hain: turant commit, rollback nahi; sirf DELETE rollback hota hai. PostgreSQL pe teeno BEGIN ... ROLLBACK ke andar wapas ho sakte hain, aur TRUNCATE sequence tabhi reset karta hai jab RESTART IDENTITY likho.",
+    "hindi": "DELETE चुनी हुई rows (WHERE) एक-एक करके हटाता है, triggers चलाता है और rollback हो सकता है। TRUNCATE पूरी table एक बार में खाली करता है, बहुत तेज़, auto-increment reset करता है। DROP table ही हटा देता है। MySQL/MariaDB पर TRUNCATE और DROP DDL हैं: तुरंत commit, rollback नहीं; सिर्फ DELETE rollback होता है। PostgreSQL पर तीनों BEGIN ... ROLLBACK के अंदर वापस हो सकते हैं, और TRUNCATE sequence तभी reset करता है जब RESTART IDENTITY लिखें।"
    },
    "mistake": {
     "en": "Running DELETE without WHERE when you meant a few rows (always SELECT with the same WHERE first), or assuming TRUNCATE can be undone on MySQL (it commits immediately).",
@@ -5774,11 +5774,11 @@
    "examples": [
     {
      "sql": {
-      "mysql": "SELECT VERSION() LIKE '%MariaDB%' AS says_mariadb",
+      "mysql": "SELECT VERSION() REGEXP '^[0-9]+[.][0-9]+' AS version_starts_with_number",
       "postgresql": "SELECT version() LIKE 'PostgreSQL%' AS says_postgresql"
      },
      "columns": [
-      "says_mariadb"
+      "version_starts_with_number"
      ],
      "result": [
       [
@@ -7699,6 +7699,15 @@
     [
      "group\\w* by",
      "(window|over|partition)\\w*"
+    ],
+    [
+     "(logical|execution|evaluation) order",
+     "(window|group\\w* by)"
+    ],
+    [
+     "(window|over)\\w*",
+     "group\\w* by",
+     "(first|before|after|order)"
     ]
    ],
    "phrasings": {
@@ -7714,9 +7723,9 @@
     ]
    },
    "answer": {
-    "en": "GROUP BY folds each group into ONE row. A window function (SUM(x) OVER (PARTITION BY g)) keeps every row and puts the group's total next to it. In a grouped query a window runs after grouping, so its argument must itself be a total: SUM(SUM(x)) OVER ().",
-    "hinglish": "GROUP BY har group ko EK row bana deta hai. Window function (SUM(x) OVER (PARTITION BY g)) har row rakhta hai aur uske saath group ka total rakhta hai. Grouped query mein window grouping ke baad chalta hai, isliye uska argument bhi total ho: SUM(SUM(x)) OVER ().",
-    "hindi": "GROUP BY हर समूह को एक row बना देता है। Window function हर row रखता है और उसके साथ समूह का total रखता है।"
+    "en": "GROUP BY folds each group into ONE row. A window function (SUM(x) OVER (PARTITION BY g)) keeps every row and puts the group's total next to it. In a grouped query a window runs after grouping, so its argument must itself be a total: SUM(SUM(x)) OVER (). The logical order is FROM, WHERE, GROUP BY, HAVING, then window functions, then SELECT's DISTINCT, ORDER BY and LIMIT: so the window sees the grouped rows, and it can't be used in WHERE or HAVING.",
+    "hinglish": "GROUP BY har group ko EK row bana deta hai. Window function (SUM(x) OVER (PARTITION BY g)) har row rakhta hai aur uske saath group ka total rakhta hai. Grouped query mein window grouping ke baad chalta hai, isliye uska argument bhi total ho: SUM(SUM(x)) OVER (). Logical kram: FROM, WHERE, GROUP BY, HAVING, phir window functions, phir DISTINCT, ORDER BY, LIMIT: isliye window grouped rows dekhta hai aur WHERE ya HAVING mein nahi aa sakta.",
+    "hindi": "GROUP BY हर समूह को एक row बना देता है। Window function हर row रखता है और उसके साथ समूह का total रखता है। Logical क्रम: FROM, WHERE, GROUP BY, HAVING, फिर window functions, फिर DISTINCT, ORDER BY, LIMIT: इसलिए window grouped rows देखता है और WHERE या HAVING में नहीं आ सकता।"
    },
    "mistake": {
     "en": "SUM(amount) OVER () in a GROUP BY query: PostgreSQL refuses it, MariaDB takes amount from one row of each group.",
@@ -10123,9 +10132,9 @@
     ]
    },
    "answer": {
-    "en": "An upsert inserts a row, and when a row with the same PRIMARY KEY or UNIQUE value already exists, it updates that row instead, in one statement. MySQL/MariaDB: INSERT ... ON DUPLICATE KEY UPDATE col = VALUES(col). PostgreSQL: INSERT ... ON CONFLICT (key_col) DO UPDATE SET col = EXCLUDED.col, where EXCLUDED is the row you tried to insert; ON CONFLICT DO NOTHING just skips it. It needs a real PRIMARY KEY or UNIQUE constraint on the key.",
-    "hinglish": "Upsert row daalta hai, aur same PRIMARY KEY/UNIQUE value wali row pehle se ho to usi ko update karta hai, ek hi statement mein. MySQL/MariaDB: INSERT ... ON DUPLICATE KEY UPDATE col = VALUES(col). PostgreSQL: INSERT ... ON CONFLICT (key_col) DO UPDATE SET col = EXCLUDED.col (EXCLUDED = jo row daalni thi); DO NOTHING bas chhod deta hai. Key pe PRIMARY KEY ya UNIQUE hona zaroori.",
-    "hindi": "Upsert: row डालो, और वही key पहले से हो तो उसे update करो। MySQL: ON DUPLICATE KEY UPDATE; PostgreSQL: ON CONFLICT (key) DO UPDATE।"
+    "en": "An upsert inserts a row, and when a row with the same PRIMARY KEY or UNIQUE value already exists, it updates that row instead, in one statement. MySQL/MariaDB: INSERT ... ON DUPLICATE KEY UPDATE col = VALUES(col). PostgreSQL: INSERT ... ON CONFLICT (key_col) DO UPDATE SET col = EXCLUDED.col, where EXCLUDED is the row you tried to insert; ON CONFLICT DO NOTHING just skips it. It needs a real PRIMARY KEY or UNIQUE constraint on the key. MySQL 8.0.20 deprecated VALUES(col) inside ON DUPLICATE KEY UPDATE: use a row alias, INSERT INTO t (id, qty) VALUES (1, 5) AS new ON DUPLICATE KEY UPDATE qty = new.qty. MariaDB has no row alias and keeps VALUES() (also spelled VALUE()).",
+    "hinglish": "Upsert row daalta hai, aur same PRIMARY KEY/UNIQUE value wali row pehle se ho to usi ko update karta hai, ek hi statement mein. MySQL/MariaDB: INSERT ... ON DUPLICATE KEY UPDATE col = VALUES(col). PostgreSQL: INSERT ... ON CONFLICT (key_col) DO UPDATE SET col = EXCLUDED.col (EXCLUDED = jo row daalni thi); DO NOTHING bas chhod deta hai. Key pe PRIMARY KEY ya UNIQUE hona zaroori. MySQL 8.0.20 ne ON DUPLICATE KEY UPDATE ke andar VALUES(col) deprecated kar diya: row alias lo, INSERT INTO t (id, qty) VALUES (1, 5) AS new ON DUPLICATE KEY UPDATE qty = new.qty. MariaDB mein row alias nahi, wahan VALUES() (ya VALUE()) hi chalta hai.",
+    "hindi": "Upsert: row डालो, और वही key पहले से हो तो उसे update करो। MySQL: ON DUPLICATE KEY UPDATE; PostgreSQL: ON CONFLICT (key) DO UPDATE। MySQL 8.0.20 ने ON DUPLICATE KEY UPDATE के अंदर VALUES(col) deprecated कर दिया: row alias लें (AS new ... qty = new.qty)। MariaDB में row alias नहीं, वहाँ VALUES() (या VALUE()) ही चलता है।"
    },
    "mistake": {
     "en": "In PostgreSQL writing SET stock = stock + EXCLUDED.stock: the bare stock is ambiguous (42702), say products.stock. And an upsert on a column with no UNIQUE constraint never sees a conflict.",
@@ -10520,9 +10529,9 @@
     ]
    },
    "answer": {
-    "en": "The isolation level decides what one transaction sees of others running at the same time. READ COMMITTED: every statement sees only committed data, as of that statement (a second read can see new commits). REPEATABLE READ: the whole transaction sees one snapshot. SERIALIZABLE: as if transactions ran one after another (some fail and must be retried). READ UNCOMMITTED may see uncommitted changes (dirty reads). Defaults differ: MySQL/MariaDB REPEATABLE READ, PostgreSQL READ COMMITTED.",
-    "hinglish": "Isolation level tay karta hai ki ek transaction ko saath chal rahe doosre transactions ka kitna dikhta hai. READ COMMITTED: har statement sirf committed data dekhta hai (doosri baar padhne pe naye commits dikh sakte hain). REPEATABLE READ: poora transaction ek snapshot dekhta hai. SERIALIZABLE: jaise ek ke baad ek chale (kuch fail hote hain, dobara chalao). Default: MySQL/MariaDB REPEATABLE READ, PostgreSQL READ COMMITTED.",
-    "hindi": "Isolation level तय करता है कि एक transaction दूसरों का कितना देखता है। Default: MySQL REPEATABLE READ, PostgreSQL READ COMMITTED।"
+    "en": "The isolation level decides what one transaction sees of others running at the same time. READ COMMITTED: every statement sees only committed data, as of that statement (a second read can see new commits). REPEATABLE READ: the whole transaction sees one snapshot. SERIALIZABLE: as if transactions ran one after another (some fail and must be retried). READ UNCOMMITTED may see uncommitted changes (dirty reads). Defaults differ: MySQL/MariaDB REPEATABLE READ, PostgreSQL READ COMMITTED. A phantom read is when the same range query, run twice in one transaction, finds new rows another transaction inserted. In InnoDB's REPEATABLE READ a plain SELECT reads one snapshot, so it sees no phantoms; locking reads (SELECT ... FOR UPDATE, UPDATE, DELETE) take next-key locks, a record lock plus a gap lock on the gap before it, so nobody can insert into the range they scanned. PostgreSQL's REPEATABLE READ is a snapshot with no gap locks; its SERIALIZABLE detects conflicting transactions and cancels one.",
+    "hinglish": "Isolation level tay karta hai ki ek transaction ko saath chal rahe doosre transactions ka kitna dikhta hai. READ COMMITTED: har statement sirf committed data dekhta hai (doosri baar padhne pe naye commits dikh sakte hain). REPEATABLE READ: poora transaction ek snapshot dekhta hai. SERIALIZABLE: jaise ek ke baad ek chale (kuch fail hote hain, dobara chalao). Default: MySQL/MariaDB REPEATABLE READ, PostgreSQL READ COMMITTED. Phantom read: ek transaction mein wahi range query do baar chalao aur doosre transaction ki daali nayi rows dikh jaayein. InnoDB REPEATABLE READ mein plain SELECT ek snapshot padhta hai, isliye phantom nahi dikhta; locking reads (SELECT ... FOR UPDATE, UPDATE, DELETE) next-key locks lete hain: record lock plus usse pehle ke gap pe gap lock, taaki scan ki hui range mein koi insert na kar sake. PostgreSQL REPEATABLE READ sirf snapshot hai, gap lock nahi; SERIALIZABLE takraav pakad ke ek transaction cancel karta hai.",
+    "hindi": "Isolation level तय करता है कि एक transaction दूसरों का कितना देखता है। Default: MySQL REPEATABLE READ, PostgreSQL READ COMMITTED। Phantom read: एक transaction में वही range query दो बार चलाएँ और दूसरे transaction की डाली नई rows दिख जाएँ। InnoDB REPEATABLE READ में plain SELECT एक snapshot पढ़ता है; locking reads next-key locks लेते हैं: record lock और उससे पहले के gap पर gap lock। PostgreSQL REPEATABLE READ सिर्फ snapshot है, gap lock नहीं।"
    },
    "mistake": {
     "en": "Assuming the default is the same everywhere: code that relies on REPEATABLE READ behaves differently on PostgreSQL's READ COMMITTED.",
@@ -12947,9 +12956,9 @@
     ]
    },
    "answer": {
-    "en": "A UUID is a 128-bit random-looking id that any machine can make without asking the database, so ids can be created offline or merged from many servers and can't be guessed. An auto-increment id is short, ordered and cheap to index. Use UUIDs when ids are made outside one database or shown publicly; otherwise an integer is simpler. Time-ordered UUIDs (v7) index better than random ones (v4).",
-    "hinglish": "UUID 128-bit ka id hai jo koi bhi machine database se pooche bina bana sakti hai: offline ya kai servers se bane ids mil sakte hain aur guess nahi hote. Auto-increment id chhota, kram mein aur index ke liye sasta. Ids database ke bahar bante hon ya public dikhte hon to UUID; warna integer aasaan. Time-ordered UUID (v7) random (v4) se behtar index hote hain.",
-    "hindi": "UUID कोई भी machine बिना database के बना सकती है; auto-increment छोटा और क्रम में। बाहर बनें या public दिखें तो UUID।"
+    "en": "A UUID is a 128-bit random-looking id that any machine can make without asking the database, so ids can be created offline or merged from many servers and can't be guessed. An auto-increment id is short, ordered and cheap to index. Use UUIDs when ids are made outside one database or shown publicly; otherwise an integer is simpler. Time-ordered UUIDs (v7) index better than random ones (v4). As an InnoDB primary key a random UUID (v4) sends every insert to a random place in the clustered index: pages split, stay half full, and inserts need far more disk reads and writes than ordered ids; the 16-byte key is also copied into every secondary index. Prefer time-ordered ids (UUIDv7, or BINARY(16) with UUID_TO_BIN(uuid, 1) on MySQL).",
+    "hinglish": "UUID 128-bit ka id hai jo koi bhi machine database se pooche bina bana sakti hai: offline ya kai servers se bane ids mil sakte hain aur guess nahi hote. Auto-increment id chhota, kram mein aur index ke liye sasta. Ids database ke bahar bante hon ya public dikhte hon to UUID; warna integer aasaan. Time-ordered UUID (v7) random (v4) se behtar index hote hain. InnoDB primary key ke roop mein random UUID (v4) har insert ko clustered index mein random jagah bhejta hai: page split hote hain, pages aadhe khaali rehte hain, aur ordered ids se kahin zyada disk read/write lagta hai; 16-byte key har secondary index mein bhi copy hoti hai. Time-ordered ids lo (UUIDv7, ya MySQL pe BINARY(16) with UUID_TO_BIN(uuid, 1)).",
+    "hindi": "UUID कोई भी machine बिना database के बना सकती है; auto-increment छोटा और क्रम में। बाहर बनें या public दिखें तो UUID। InnoDB primary key के रूप में random UUID (v4) हर insert को clustered index में random जगह भेजता है: page split होते हैं, pages आधे खाली रहते हैं, और ज़्यादा disk read/write लगता है। Time-ordered ids लें (UUIDv7)।"
    },
    "mistake": {
     "en": "Storing UUIDs as VARCHAR(255): use the UUID type (PostgreSQL, MariaDB 10.7+) or BINARY(16) on MySQL.",
@@ -13026,9 +13035,9 @@
     ]
    },
    "answer": {
-    "en": "Yes, almost always. The link is read from the child's side: joining a parent to its children, and checking for children when a parent is deleted or its key changes. MySQL/MariaDB (InnoDB) make that index by themselves; PostgreSQL does not, so add CREATE INDEX on the child column yourself.",
-    "hinglish": "Haan, lagbhag hamesha. Link child ki taraf se padha jaata hai: parent ko children se jodna, aur parent delete hone pe children check karna. MySQL/MariaDB (InnoDB) ye index khud banate hain; PostgreSQL nahi, isliye child column pe CREATE INDEX khud karo.",
-    "hindi": "हाँ। MySQL/MariaDB यह index खुद बनाते हैं; PostgreSQL नहीं, इसलिए child column पर CREATE INDEX खुद करें।"
+    "en": "Yes, almost always. The link is read from the child's side: joining a parent to its children, and checking for children when a parent is deleted or its key changes. MySQL/MariaDB (InnoDB) create that index automatically; PostgreSQL does not, so add CREATE INDEX on the child column yourself. Without that index, deleting or updating a parent row makes the database scan the whole child table to look for children (and with ON DELETE CASCADE, to delete them), holding locks meanwhile. InnoDB creates the index automatically when none exists; PostgreSQL never does.",
+    "hinglish": "Haan, lagbhag hamesha. Link child ki taraf se padha jaata hai: parent ko children se jodna, aur parent delete hone pe children check karna. MySQL/MariaDB (InnoDB) ye index khud banate hain; PostgreSQL nahi, isliye child column pe CREATE INDEX khud karo. Ye index na ho to parent row delete/update karne pe database bachon ko dhoondhne ke liye poori child table scan karta hai (ON DELETE CASCADE mein unhe delete karne ke liye bhi), aur tab tak locks rakhta hai. InnoDB index na ho to khud bana deta hai; PostgreSQL kabhi nahi.",
+    "hindi": "हाँ। MySQL/MariaDB यह index खुद बनाते हैं; PostgreSQL नहीं, इसलिए child column पर CREATE INDEX खुद करें। यह index न हो तो parent row delete/update करने पर database बच्चों को ढूँढने के लिए पूरी child table scan करता है, और तब तक locks रखता है। InnoDB index न हो तो खुद बना देता है; PostgreSQL कभी नहीं।"
    },
    "mistake": {
     "en": "Assuming PostgreSQL indexed the foreign key: then every parent DELETE scans the whole child table.",
@@ -14107,9 +14116,9 @@
     ]
    },
    "answer": {
-    "en": "WITH RECURSIVE r AS (anchor UNION ALL recursive part) runs the anchor once, then runs the recursive part again and again on the rows the last round made, and stops when a round makes no rows. Use it for series (1 to 100, every date in a month) and for walking a tree (managers, categories). The recursive part needs something that runs out: a WHERE bound or a join that finds no more children.",
-    "hinglish": "WITH RECURSIVE r AS (anchor UNION ALL recursive hissa): anchor ek baar chalta hai, phir recursive hissa pichle round ki rows par baar baar chalta hai, aur jab koi nayi row nahi banti tab rukta hai. Series aur tree (manager, category) ke liye. Recursive hisse ko rukne ki shart chahiye.",
-    "hindi": "WITH RECURSIVE में anchor एक बार चलता है, फिर recursive हिस्सा पिछले round की rows पर बार-बार चलता है, जब तक नई row न बने।"
+    "en": "WITH RECURSIVE r AS (anchor UNION ALL recursive part) runs the anchor once, then runs the recursive part again and again on the rows the last round made, and stops when a round makes no rows. Use it for series (1 to 100, every date in a month) and for walking a tree (managers, categories). The recursive part needs something that runs out: a WHERE bound or a join that finds no more children. So it has two members: the anchor (non-recursive) member, run once, and the recursive member, which refers to the CTE itself; UNION ALL (or UNION, which also drops repeats) joins them.",
+    "hinglish": "WITH RECURSIVE r AS (anchor UNION ALL recursive hissa): anchor ek baar chalta hai, phir recursive hissa pichle round ki rows par baar baar chalta hai, aur jab koi nayi row nahi banti tab rukta hai. Series aur tree (manager, category) ke liye. Recursive hisse ko rukne ki shart chahiye. Isme do member hote hain: anchor (non-recursive), jo ek baar chalta hai, aur recursive member, jo CTE ko khud refer karta hai; UNION ALL (ya UNION) dono ko jodta hai.",
+    "hindi": "WITH RECURSIVE में anchor एक बार चलता है, फिर recursive हिस्सा पिछले round की rows पर बार-बार चलता है, जब तक नई row न बने। इसमें दो member होते हैं: anchor (non-recursive), जो एक बार चलता है, और recursive member, जो CTE को खुद refer करता है; UNION ALL (या UNION) दोनों को जोड़ता है।"
    },
    "mistake": {
     "en": "No stop: WITH RECURSIVE n AS (SELECT 1 UNION ALL SELECT x + 1 FROM n): PostgreSQL never ends, MariaDB silently stops after 1000 rounds, MySQL 8 errors (3636).",
@@ -14685,9 +14694,9 @@
     ]
    },
    "answer": {
-    "en": "All three number rows in the window's ORDER BY. ROW_NUMBER never repeats: tied rows get 1 and 2 in any order. RANK gives tied rows the same number and skips after them (1, 1, 3). DENSE_RANK gives ties the same number without gaps (1, 1, 2). Pick ROW_NUMBER for exactly one row per group (add a tie-breaker), RANK to keep all ties, DENSE_RANK for 'the 2nd highest value'.",
-    "hinglish": "Teeno window ke ORDER BY se number dete hain. ROW_NUMBER kabhi repeat nahi karta (barabar rows ko 1 aur 2, kisi bhi kram mein). RANK barabar ko same number aur phir gap (1, 1, 3). DENSE_RANK bina gap (1, 1, 2).",
-    "hindi": "ROW_NUMBER कभी दोहराता नहीं; RANK बराबर rows को एक नंबर और फिर gap (1, 1, 3); DENSE_RANK बिना gap (1, 1, 2)।"
+    "en": "All three number rows in the window's ORDER BY. ROW_NUMBER never repeats: tied rows get 1 and 2 in any order. RANK gives tied rows the same number and skips after them (1, 1, 3). DENSE_RANK gives ties the same number without gaps (1, 1, 2). Pick ROW_NUMBER for exactly one row per group (add a tie-breaker), RANK to keep all ties, DENSE_RANK for 'the 2nd highest value'. Example: scores 90, 90, 80 get ROW_NUMBER 1, 2, 3; RANK 1, 1, 3; DENSE_RANK 1, 1, 2.",
+    "hinglish": "Teeno window ke ORDER BY se number dete hain. ROW_NUMBER kabhi repeat nahi karta (barabar rows ko 1 aur 2, kisi bhi kram mein). RANK barabar ko same number aur phir gap (1, 1, 3). DENSE_RANK bina gap (1, 1, 2). Misaal: scores 90, 90, 80 ko ROW_NUMBER 1, 2, 3; RANK 1, 1, 3; DENSE_RANK 1, 1, 2 milte hain.",
+    "hindi": "ROW_NUMBER कभी दोहराता नहीं; RANK बराबर rows को एक नंबर और फिर gap (1, 1, 3); DENSE_RANK बिना gap (1, 1, 2)। उदाहरण: scores 90, 90, 80 को ROW_NUMBER 1, 2, 3; RANK 1, 1, 3; DENSE_RANK 1, 1, 2 मिलते हैं।"
    },
    "mistake": {
     "en": "ROW_NUMBER for 'the 3rd highest salary': with two equal salaries it picks one row and can land on the wrong value; DENSE_RANK is the one for values.",
@@ -15079,9 +15088,9 @@
     ]
    },
    "answer": {
-    "en": "LAG(x) gives x from the row before in the window's order, LEAD(x) from the row after; LAG(x, 2) goes two rows back and LAG(x, 1, 0) gives 0 instead of NULL when there is no row. Use them for change since last time (amount - LAG(amount)) and for gaps. They need an ORDER BY in the window.",
-    "hinglish": "LAG(x) window ke kram mein pichli row ka x deta hai, LEAD(x) agli row ka; LAG(x, 1, 0) row na ho to NULL ki jagah 0. Pichli baar se badlaav (amount - LAG(amount)) ke liye. Window mein ORDER BY chahiye.",
-    "hindi": "LAG(x) पिछली row का x देता है, LEAD(x) अगली row का। window में ORDER BY चाहिए।"
+    "en": "LAG(x) gives x from the row before in the window's order, LEAD(x) from the row after; LAG(x, 2) goes two rows back and LAG(x, 1, 0) gives 0 instead of NULL when there is no row. Use them for change since last time (amount - LAG(amount)) and for gaps. They need an ORDER BY in the window. The first row has no previous row, so LAG gives NULL there; the last row has no next row, so LEAD gives NULL there (unless you pass a default).",
+    "hinglish": "LAG(x) window ke kram mein pichli row ka x deta hai, LEAD(x) agli row ka; LAG(x, 1, 0) row na ho to NULL ki jagah 0. Pichli baar se badlaav (amount - LAG(amount)) ke liye. Window mein ORDER BY chahiye. Pehli row ki pichhli row nahi hoti, to wahan LAG NULL deta hai; aakhri row ki agli nahi, to LEAD NULL (default doge to wo).",
+    "hindi": "LAG(x) पिछली row का x देता है, LEAD(x) अगली row का। window में ORDER BY चाहिए। पहली row की पिछली row नहीं होती, इसलिए वहाँ LAG NULL देता है; आखिरी row की अगली नहीं, इसलिए LEAD NULL (default दें तो वह)।"
    },
    "mistake": {
     "en": "No ORDER BY in the window: MariaDB refuses it (4018) and PostgreSQL gives whatever row was read before (lab).",
@@ -16008,6 +16017,12 @@
     ],
     [
      "कम्पोजिट"
+    ],
+    [
+     "leftmost"
+    ],
+    [
+     "left.?prefix"
     ]
    ],
    "phrasings": {
@@ -16026,9 +16041,9 @@
     ]
    },
    "answer": {
-    "en": "An index on several columns, sorted by the first column, then by the second inside each value of the first, and so on (like a phone book: surname, then first name). It serves conditions on its leading columns: (status, order_date) helps WHERE status = 'paid', and WHERE status = 'paid' AND order_date >= '2024-07-01', and ORDER BY order_date after status = 'paid'. Put the columns compared with = first, then the one range or sort column.",
-    "hinglish": "Kai columns ka ek index: pehle column se sort, phir har value ke andar doosre se (phone book jaisa: surname, phir naam). Ye shuru wale columns ki conditions mein kaam aata hai: (status, order_date) WHERE status = 'paid' mein bhi aur status = 'paid' AND order_date >= ... mein bhi. '=' wale columns pehle, phir ek range ya sort wala column.",
-    "hindi": "कई columns का एक index: पहले column से sort, फिर हर value के अंदर दूसरे से (phone book जैसा)। यह शुरुआती columns की conditions में काम आता है। '=' वाले columns पहले, फिर range या sort वाला।"
+    "en": "An index on several columns, sorted by the first column, then by the second inside each value of the first, and so on (like a phone book: surname, then first name). It serves conditions on its leading columns: (status, order_date) helps WHERE status = 'paid', and WHERE status = 'paid' AND order_date >= '2024-07-01', and ORDER BY order_date after status = 'paid'. Put the columns compared with = first, then the one range or sort column. It is used from the leftmost column: an index on (a, b, c) helps filters on a, on a and b, or on all three, but not on b or c alone. A range (>, <, BETWEEN, LIKE 'x%') on one column stops the index from narrowing by the columns after it, which is why equality columns go first.",
+    "hinglish": "Kai columns ka ek index: pehle column se sort, phir har value ke andar doosre se (phone book jaisa: surname, phir naam). Ye shuru wale columns ki conditions mein kaam aata hai: (status, order_date) WHERE status = 'paid' mein bhi aur status = 'paid' AND order_date >= ... mein bhi. '=' wale columns pehle, phir ek range ya sort wala column. Ye leftmost column se kaam karta hai: (a, b, c) ka index a, a+b, ya teeno pe filter mein kaam aata hai, akele b ya c pe nahi. Kisi column pe range (>, <, BETWEEN, LIKE 'x%') ke baad wale columns se index aur nahi chhaant pata, isliye = wale columns pehle.",
+    "hindi": "कई columns का एक index: पहले column से sort, फिर हर value के अंदर दूसरे से (phone book जैसा)। यह शुरुआती columns की conditions में काम आता है। '=' वाले columns पहले, फिर range या sort वाला। यह leftmost column से काम करता है: (a, b, c) का index a, a+b, या तीनों पर filter में काम आता है, अकेले b या c पर नहीं। किसी column पर range के बाद वाले columns से index आगे नहीं छाँट पाता, इसलिए = वाले columns पहले।"
    },
    "mistake": {
     "en": "Putting the range column first: (order_date, status) with order_date >= ... AND status = 'paid' can only use order_date to search; status is checked entry by entry. And a filter on the second column alone can't jump into the index at all.",
@@ -17127,6 +17142,13 @@
     ],
     [
      "क्लस्टर्ड"
+    ],
+    [
+     "write amplification"
+    ],
+    [
+     "secondary index\\w*",
+     "primary key\\w*"
     ]
    ],
    "phrasings": {
@@ -17144,9 +17166,9 @@
     ]
    },
    "answer": {
-    "en": "In a clustered index the table's rows themselves are stored in the index's order. MySQL/MariaDB InnoDB always cluster by the primary key: the table is the primary-key B-tree, and every other (secondary) index stores the primary key to find the row. PostgreSQL keeps rows in a heap with no fixed order; every index, the primary key's included, points at row locations (CLUSTER reorders the table once, not for later rows).",
-    "hinglish": "Clustered index mein table ki rows khud index ke kram mein rakhi hoti hain. MySQL/MariaDB InnoDB hamesha primary key se cluster karta hai: table hi primary key ka B-tree hai, aur har doosra (secondary) index row tak pahunchne ke liye primary key rakhta hai. PostgreSQL rows ko heap mein bina kram rakhta hai; har index row ki jagah batata hai.",
-    "hindi": "Clustered index में rows ख़ुद index के क्रम में रखी होती हैं। InnoDB primary key से cluster करता है; PostgreSQL heap में रखता है।"
+    "en": "In a clustered index the table's rows themselves are stored in the index's order. MySQL/MariaDB InnoDB always cluster by the primary key: the table is the primary-key B-tree, and every other (secondary) index stores the primary key to find the row. PostgreSQL keeps rows in a heap with no fixed order; every index, the primary key's included, points at row locations (CLUSTER reorders the table once, not for later rows). In PostgreSQL each index entry points at the row's physical place, its ctid (page and position). In InnoDB a secondary index entry holds the primary key value, so a long primary key (a UUID) makes every secondary index bigger, and each insert writes the row into the clustered index plus one entry in every secondary index (write amplification).",
+    "hinglish": "Clustered index mein table ki rows khud index ke kram mein rakhi hoti hain. MySQL/MariaDB InnoDB hamesha primary key se cluster karta hai: table hi primary key ka B-tree hai, aur har doosra (secondary) index row tak pahunchne ke liye primary key rakhta hai. PostgreSQL rows ko heap mein bina kram rakhta hai; har index row ki jagah batata hai. PostgreSQL mein har index entry row ki physical jagah, uske ctid (page aur position), ko point karti hai. InnoDB mein secondary index entry primary key value rakhti hai, isliye lambi primary key (UUID) har secondary index ko bada karti hai, aur har insert clustered index plus har secondary index mein likhta hai (write amplification).",
+    "hindi": "Clustered index में rows ख़ुद index के क्रम में रखी होती हैं। InnoDB primary key से cluster करता है; PostgreSQL heap में रखता है। PostgreSQL में हर index entry row की physical जगह, उसके ctid (page और position), को point करती है। InnoDB में secondary index entry primary key value रखती है, इसलिए लंबी primary key (UUID) हर secondary index को बड़ा करती है (write amplification)।"
    },
    "mistake": {
     "en": "A long or random primary key on InnoDB (a UUID string): it is copied into every secondary index and random inserts split pages. Prefer a short, increasing key.",
@@ -18041,6 +18063,15 @@
     [
      "index",
      "प्रकार"
+    ],
+    [
+     "\\bgin\\b"
+    ],
+    [
+     "\\bbrin\\b"
+    ],
+    [
+     "\\bgist\\b"
     ]
    ],
    "phrasings": {
@@ -18056,9 +18087,9 @@
     ]
    },
    "answer": {
-    "en": "A B-tree (the default everywhere) keeps keys sorted, so it serves =, <, >, BETWEEN, LIKE 'abc%', ORDER BY and prefixes of composite indexes. A hash index serves only = (no ranges, no sorting); in MySQL it exists for MEMORY tables, in PostgreSQL as USING hash. PostgreSQL also has GIN (arrays, JSONB, full text, trigrams), GiST (geometry, ranges), BRIN (huge tables whose rows follow the column, like a log's time). MySQL/MariaDB add FULLTEXT and SPATIAL.",
-    "hinglish": "B-tree (har jagah default) keys ko sorted rakhta hai: =, <, >, BETWEEN, LIKE 'abc%', ORDER BY aur composite ke prefix mein kaam aata hai. Hash index sirf = (range nahi, sort nahi). PostgreSQL mein GIN (arrays, JSONB, full text, trigram), GiST (geometry, ranges), BRIN (badi tables jahan rows column ke kram mein hon) bhi. MySQL/MariaDB mein FULLTEXT aur SPATIAL.",
-    "hindi": "B-tree keys को sorted रखता है (=, <, >, ORDER BY); hash सिर्फ़ = के लिए।"
+    "en": "A B-tree (the default everywhere) keeps keys sorted, so it serves =, <, >, BETWEEN, LIKE 'abc%', ORDER BY and prefixes of composite indexes. A hash index serves only = (no ranges, no sorting); in MySQL it exists for MEMORY tables, in PostgreSQL as USING hash. PostgreSQL also has GIN (arrays, JSONB, full text, trigrams), GiST (geometry, ranges), BRIN (huge tables whose rows follow the column, like a log's time). MySQL/MariaDB add FULLTEXT and SPATIAL. BRIN keeps only the min and max of each block range, so it is tiny but only helps when the column follows the physical row order; GIN stores every element (each array item, JSONB key, word) pointing to its rows, so it answers @>, ? and full-text searches but is slower to update.",
+    "hinglish": "B-tree (har jagah default) keys ko sorted rakhta hai: =, <, >, BETWEEN, LIKE 'abc%', ORDER BY aur composite ke prefix mein kaam aata hai. Hash index sirf = (range nahi, sort nahi). PostgreSQL mein GIN (arrays, JSONB, full text, trigram), GiST (geometry, ranges), BRIN (badi tables jahan rows column ke kram mein hon) bhi. MySQL/MariaDB mein FULLTEXT aur SPATIAL. BRIN har block range ka sirf min aur max rakhta hai: bahut chhota, par tabhi kaam ka jab column rows ke physical kram ke saath chale. GIN har element (array item, JSONB key, word) aur uski rows rakhta hai: @>, ? aur full-text search ke liye, par update mein dheema.",
+    "hindi": "B-tree keys को sorted रखता है (=, <, >, ORDER BY); hash सिर्फ़ = के लिए। BRIN हर block range का सिर्फ min और max रखता है: बहुत छोटा, पर तभी काम का जब column rows के physical क्रम के साथ चले। GIN हर element (array item, JSONB key, word) रखता है: @> और full-text search के लिए।"
    },
    "mistake": {
     "en": "Choosing a hash index 'because it's faster': it can't serve a range, a sort or a LIKE prefix, and a B-tree's = lookup is already a few page reads.",
@@ -18914,9 +18945,9 @@
     ]
    },
    "answer": {
-    "en": "Multi-version concurrency control: a change writes a new version of the row and keeps the old one, so a plain SELECT reads the last committed version instead of waiting for the writer. Readers don't block writers and writers don't block plain readers; only writers (and SELECT ... FOR UPDATE / FOR SHARE) wait for each other. InnoDB keeps old versions in the undo log, PostgreSQL in the table itself (VACUUM removes them later).",
-    "hinglish": "Multi-version concurrency control: badlaav row ka naya version likhta hai aur purana rakhta hai, isliye plain SELECT writer ka intezaar kiye bina aakhri committed version padhta hai. Padhne wale likhne walon ko nahi rokte; sirf likhne wale (aur FOR UPDATE) ek doosre ka intezaar karte hain.",
-    "hindi": "MVCC: plain SELECT आख़िरी committed version पढ़ता है, writer का इंतज़ार नहीं करता।"
+    "en": "Multi-version concurrency control: a change writes a new version of the row and keeps the old one, so a plain SELECT reads the last committed version instead of waiting for the writer. Readers don't block writers and writers don't block plain readers; only writers (and SELECT ... FOR UPDATE / FOR SHARE) wait for each other. InnoDB keeps old versions in the undo log, PostgreSQL in the table itself (VACUUM removes them later). Old versions are cleaned up later: InnoDB's purge thread removes undo records no open transaction can still see (a long-open transaction makes the undo history grow); PostgreSQL's VACUUM (autovacuum) marks dead row versions as free space.",
+    "hinglish": "Multi-version concurrency control: badlaav row ka naya version likhta hai aur purana rakhta hai, isliye plain SELECT writer ka intezaar kiye bina aakhri committed version padhta hai. Padhne wale likhne walon ko nahi rokte; sirf likhne wale (aur FOR UPDATE) ek doosre ka intezaar karte hain. Purane versions baad mein saaf hote hain: InnoDB ka purge thread wo undo records hataata hai jo koi khula transaction nahi dekh sakta (lamba khula transaction undo history badhata hai); PostgreSQL ka VACUUM (autovacuum) dead row versions ki jagah free karta hai.",
+    "hindi": "MVCC: plain SELECT आख़िरी committed version पढ़ता है, writer का इंतज़ार नहीं करता। पुराने versions बाद में साफ होते हैं: InnoDB का purge thread वे undo records हटाता है जिन्हें कोई खुला transaction नहीं देख सकता; PostgreSQL का VACUUM (autovacuum) dead row versions की जगह खाली करता है।"
    },
    "mistake": {
     "en": "Expecting a plain SELECT to see another session's uncommitted change, or to wait for it: it sees the old committed value (lab: 100 while the other session had set 999).",
@@ -21205,9 +21236,9 @@
     ]
    },
    "answer": {
-    "en": "A name that is a reserved word or has spaces must be quoted, in each database's own way: `backticks` on MySQL/MariaDB, \"double quotes\" on PostgreSQL, Oracle and SQLite (the SQL standard), [brackets] on SQL Server. Text VALUES always use 'single quotes'. On PostgreSQL a quoted name keeps its exact case (\"Name\" is not name), while unquoted names are folded to lower case; on MySQL double quotes make a TEXT value unless ANSI_QUOTES is on.",
-    "hinglish": "Reserved word ya space wala naam quote karna padta hai, har database ke tareeke se: MySQL/MariaDB pe `backticks`, PostgreSQL/Oracle/SQLite pe \"double quotes\", SQL Server pe [brackets]. Text VALUES hamesha 'single quotes' mein. PostgreSQL pe quote wala naam apna case rakhta hai; MySQL pe double quotes text value ban jaate hain.",
-    "hindi": "MySQL: `backticks`, PostgreSQL: \"double quotes\", SQL Server: [brackets]; values हमेशा 'single quotes' में।"
+    "en": "A name that is a reserved word or has spaces must be quoted, in each database's own way: `backticks` on MySQL/MariaDB, \"double quotes\" on PostgreSQL, Oracle and SQLite (the SQL standard), [brackets] on SQL Server. Text VALUES always use 'single quotes'. On PostgreSQL a quoted name keeps its exact case (\"Name\" is not name), while unquoted names are folded to lower case; on MySQL double quotes make a TEXT value unless ANSI_QUOTES is on. Joining text differs too: || in PostgreSQL, Oracle and SQLite (standard SQL); CONCAT() in MySQL and MariaDB, where || means OR unless sql_mode has PIPES_AS_CONCAT.",
+    "hinglish": "Reserved word ya space wala naam quote karna padta hai, har database ke tareeke se: MySQL/MariaDB pe `backticks`, PostgreSQL/Oracle/SQLite pe \"double quotes\", SQL Server pe [brackets]. Text VALUES hamesha 'single quotes' mein. PostgreSQL pe quote wala naam apna case rakhta hai; MySQL pe double quotes text value ban jaate hain. Text jodna bhi alag hai: PostgreSQL, Oracle, SQLite mein || (standard SQL); MySQL/MariaDB mein CONCAT(), wahan || ka matlab OR hai jab tak sql_mode mein PIPES_AS_CONCAT na ho.",
+    "hindi": "MySQL: `backticks`, PostgreSQL: \"double quotes\", SQL Server: [brackets]; values हमेशा 'single quotes' में। Text जोड़ना भी अलग है: PostgreSQL, Oracle, SQLite में || ; MySQL/MariaDB में CONCAT(), वहाँ || का मतलब OR है जब तक sql_mode में PIPES_AS_CONCAT न हो।"
    },
    "mistake": {
     "en": "Writing WHERE status = \"paid\" on PostgreSQL (it looks for a COLUMN named paid), or SELECT \"id\" on MySQL (it returns the text 'id').",
@@ -25858,9 +25889,9 @@
     ]
    },
    "answer": {
-    "en": "By rule: information_schema.columns has IS_NULLABLE (YES/NO) on MySQL, MariaDB and PostgreSQL alike: SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name = 't'. YES means the table accepts NULL there, whether or not any row has one yet. In today's data: SELECT COUNT(*) FROM t WHERE col IS NULL. It matters because NOT IN, arithmetic, CONCAT, SUM/AVG and anti-joins all behave differently when a NULL can appear; a query can't tell, so DBaba marks those findings 'needs your table structure'.",
-    "hinglish": "Niyam se: information_schema.columns mein IS_NULLABLE (YES/NO) hota hai, MySQL, MariaDB aur PostgreSQL teeno pe: SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name = 't'. YES matlab table wahan NULL leti hai, chahe abhi koi row mein ho ya nahi. Aaj ke data mein: SELECT COUNT(*) FROM t WHERE col IS NULL. Ye zaroori hai kyunki NOT IN, hisaab, CONCAT, SUM/AVG aur anti-join NULL aane pe alag chalte hain; query se pata nahi chalta, isliye DBaba aise findings ko 'table structure chahiye' kehta hai.",
-    "hindi": "information_schema.columns का IS_NULLABLE देखें (YES/NO); आज के data में COUNT(*) WHERE col IS NULL।"
+    "en": "By rule: information_schema.columns has IS_NULLABLE (YES/NO) on MySQL, MariaDB and PostgreSQL alike: SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name = 't'. YES means the table accepts NULL there, whether or not any row has one yet. In today's data: SELECT COUNT(*) FROM t WHERE col IS NULL. It matters because NOT IN, arithmetic, CONCAT, SUM/AVG and anti-joins all behave differently when a NULL can appear; a query can't tell, so DBaba marks those findings 'needs your table structure'. On MySQL 8 information_schema gives its column headers in capitals (COLUMN_NAME, IS_NULLABLE), so if your code reads them by name, alias them: SELECT column_name AS column_name.",
+    "hinglish": "Niyam se: information_schema.columns mein IS_NULLABLE (YES/NO) hota hai, MySQL, MariaDB aur PostgreSQL teeno pe: SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name = 't'. YES matlab table wahan NULL leti hai, chahe abhi koi row mein ho ya nahi. Aaj ke data mein: SELECT COUNT(*) FROM t WHERE col IS NULL. Ye zaroori hai kyunki NOT IN, hisaab, CONCAT, SUM/AVG aur anti-join NULL aane pe alag chalte hain; query se pata nahi chalta, isliye DBaba aise findings ko 'table structure chahiye' kehta hai. MySQL 8 pe information_schema headers capital mein deta hai (COLUMN_NAME), isliye code naam se padhta hai to alias do: SELECT column_name AS column_name.",
+    "hindi": "information_schema.columns का IS_NULLABLE देखें (YES/NO); आज के data में COUNT(*) WHERE col IS NULL। MySQL 8 पर information_schema headers capital में देता है (COLUMN_NAME), इसलिए code नाम से पढ़ता है तो alias दें: SELECT column_name AS column_name।"
    },
    "mistake": {
     "en": "Concluding 'never NULL' because no row has a NULL today: IS_NULLABLE = YES means the next insert may add one, and a NOT IN over that column then returns nothing.",
@@ -25870,7 +25901,7 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name = 'demo_child' ORDER BY ordinal_position"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); SELECT column_name AS column_name, is_nullable AS is_nullable FROM information_schema.columns WHERE table_name = 'demo_child' ORDER BY ordinal_position"
      },
      "columns": [
       "column_name",
@@ -25960,9 +25991,9 @@
     ]
    },
    "answer": {
-    "en": "information_schema.columns.data_type works on MySQL, MariaDB and PostgreSQL: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 't'. The names differ by engine: MySQL/MariaDB say int, varchar, datetime; PostgreSQL says integer, character varying, timestamp without time zone. SHOW CREATE TABLE t (MySQL/MariaDB) or \\d t (psql) show the full definition. A query only hints at a type (a column compared with 100 is probably a number); DBaba writes such hints as 'probably', never as the real type.",
-    "hinglish": "information_schema.columns.data_type MySQL, MariaDB aur PostgreSQL pe chalta hai: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 't'. Naam alag hote hain: MySQL/MariaDB int, varchar, datetime; PostgreSQL integer, character varying, timestamp without time zone. Poori definition SHOW CREATE TABLE t (MySQL/MariaDB) ya \\d t (psql). Query sirf ishara deti hai (100 se compare = shayad number); DBaba use 'shayad' likhta hai, asli type nahi.",
-    "hindi": "information_schema.columns का data_type देखें; MySQL और PostgreSQL में type के नाम अलग हैं।"
+    "en": "information_schema.columns.data_type works on MySQL, MariaDB and PostgreSQL: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 't'. The names differ by engine: MySQL/MariaDB say int, varchar, datetime; PostgreSQL says integer, character varying, timestamp without time zone. SHOW CREATE TABLE t (MySQL/MariaDB) or \\d t (psql) show the full definition. A query only hints at a type (a column compared with 100 is probably a number); DBaba writes such hints as 'probably', never as the real type. On MySQL 8 information_schema gives its column headers in capitals (COLUMN_NAME, IS_NULLABLE), so if your code reads them by name, alias them: SELECT column_name AS column_name.",
+    "hinglish": "information_schema.columns.data_type MySQL, MariaDB aur PostgreSQL pe chalta hai: SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 't'. Naam alag hote hain: MySQL/MariaDB int, varchar, datetime; PostgreSQL integer, character varying, timestamp without time zone. Poori definition SHOW CREATE TABLE t (MySQL/MariaDB) ya \\d t (psql). Query sirf ishara deti hai (100 se compare = shayad number); DBaba use 'shayad' likhta hai, asli type nahi. MySQL 8 pe information_schema headers capital mein deta hai (COLUMN_NAME), isliye code naam se padhta hai to alias do: SELECT column_name AS column_name.",
+    "hindi": "information_schema.columns का data_type देखें; MySQL और PostgreSQL में type के नाम अलग हैं। MySQL 8 पर information_schema headers capital में देता है (COLUMN_NAME), इसलिए code नाम से पढ़ता है तो alias दें: SELECT column_name AS column_name।"
    },
    "mistake": {
     "en": "Guessing the type from the column name or from one value (a phone or a code compared with a number): text compared with a number is converted, rows are read one by one and '0123' = 123 matches.",
@@ -25972,7 +26003,7 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); SELECT column_name FROM information_schema.columns WHERE table_name = 'demo_child' AND data_type IN ('int', 'integer') ORDER BY ordinal_position"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); SELECT column_name AS column_name FROM information_schema.columns WHERE table_name = 'demo_child' AND data_type IN ('int', 'integer') ORDER BY ordinal_position"
      },
      "columns": [
       "column_name"
@@ -28726,9 +28757,9 @@
     ]
    },
    "answer": {
-    "en": "Primary key: the column(s) that name each row, unique and never NULL, one per table. Foreign key: a column that points at another table's primary key (orders.customer_id -> customers.id) and stops orphans. Unique key: no two rows share it, but NULL is allowed (email). Composite key: a key made of several columns together (order_id + product_id). Candidate keys: every column set that could be the primary key; the one you pick is the primary, the rest are alternate keys (often UNIQUE). Super key: any set of columns that contains a key. Surrogate key: a made-up id (AUTO_INCREMENT / identity); natural key: a real-world value (an email, a PAN). Only primary, foreign and unique keys are things you create; the others are names for ideas.",
-    "hinglish": "Primary key: wo column(s) jo har row ko pehchaante hain, unique aur kabhi NULL nahi, har table mein ek. Foreign key: doosri table ki primary key ko point karne wala column (orders.customer_id -> customers.id), orphan rows rokta hai. Unique key: do rows mein same nahi, par NULL chalta hai (email). Composite key: kai columns mil ke key (order_id + product_id). Candidate keys: jo bhi primary key ban sakte the; chuni hui primary, baaki alternate (aksar UNIQUE). Super key: koi bhi column set jisme key ho. Surrogate key: banaya hua id (AUTO_INCREMENT); natural key: asli duniya ki value (email, PAN). Banate sirf primary, foreign aur unique hain; baaki naam hain.",
-    "hindi": "Primary, foreign, unique, composite, candidate/alternate, super, surrogate/natural keys।"
+    "en": "Primary key: the column(s) that name each row, unique and never NULL, one per table. Foreign key: a column that points at another table's primary key (orders.customer_id -> customers.id) and stops orphans. Unique key: no two rows share it, but NULL is allowed (email). Composite key: a key made of several columns together (order_id + product_id). Candidate keys: every column set that could be the primary key; the one you pick is the primary, the rest are alternate keys (often UNIQUE). Super key: any set of columns that contains a key. Surrogate key: a made-up id (AUTO_INCREMENT / identity); natural key: a real-world value (an email, a PAN). Only primary, foreign and unique keys are things you create; the others are names for ideas. On MySQL 8 information_schema gives its column headers in capitals (COLUMN_NAME, IS_NULLABLE), so if your code reads them by name, alias them: SELECT column_name AS column_name.",
+    "hinglish": "Primary key: wo column(s) jo har row ko pehchaante hain, unique aur kabhi NULL nahi, har table mein ek. Foreign key: doosri table ki primary key ko point karne wala column (orders.customer_id -> customers.id), orphan rows rokta hai. Unique key: do rows mein same nahi, par NULL chalta hai (email). Composite key: kai columns mil ke key (order_id + product_id). Candidate keys: jo bhi primary key ban sakte the; chuni hui primary, baaki alternate (aksar UNIQUE). Super key: koi bhi column set jisme key ho. Surrogate key: banaya hua id (AUTO_INCREMENT); natural key: asli duniya ki value (email, PAN). Banate sirf primary, foreign aur unique hain; baaki naam hain. MySQL 8 pe information_schema headers capital mein deta hai (COLUMN_NAME), isliye code naam se padhta hai to alias do: SELECT column_name AS column_name.",
+    "hindi": "Primary, foreign, unique, composite, candidate/alternate, super, surrogate/natural keys। MySQL 8 पर information_schema headers capital में देता है (COLUMN_NAME), इसलिए code नाम से पढ़ता है तो alias दें: SELECT column_name AS column_name।"
    },
    "mistake": {
     "en": "Using a natural key that can change (an email, a phone) as the primary key: every foreign key pointing at it must change too.",
@@ -28738,7 +28769,7 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40) UNIQUE, FOREIGN KEY (parent_id) REFERENCES demo_parent (id)); SELECT constraint_type, COUNT(*) AS n FROM information_schema.table_constraints WHERE table_name = 'demo_child' AND constraint_type IN ('PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY') GROUP BY constraint_type ORDER BY constraint_type"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40) UNIQUE, FOREIGN KEY (parent_id) REFERENCES demo_parent (id)); SELECT constraint_type AS constraint_type, COUNT(*) AS n FROM information_schema.table_constraints WHERE table_name = 'demo_child' AND constraint_type IN ('PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY') GROUP BY constraint_type ORDER BY constraint_type"
      },
      "columns": [
       "constraint_type",
@@ -31676,9 +31707,9 @@
     ]
    },
    "answer": {
-    "en": "RAND() (random() on PostgreSQL) is worked out again every time it appears, so the value shown in SELECT and the one WHERE tests are two different draws. To use one value per row, compute it once in a derived table or CTE and filter on its name. Lab: 'r < 0.5 AND r >= 0.5' with two draws kept 10 and 23 rows; with one value per row, 0 on both engines.",
-    "hinglish": "RAND() (PostgreSQL pe random()) har jagah dobara nikalta hai, isliye SELECT wali value aur WHERE wali do alag draw hain. Ek row ki ek value chahiye to derived table / CTE mein ek baar nikalo aur naam pe filter karo. Lab: do draw pe 10 / 23 rows, ek value pe 0.",
-    "hindi": "RAND() हर बार नई value देता है; derived table में एक बार निकालें।"
+    "en": "RAND() (random() on PostgreSQL) is worked out again every time it appears, so the value shown in SELECT and the one WHERE tests are two different draws. To use one value per row, compute it once in a derived table or CTE and filter on its name. Lab: 'r < 0.5 AND r >= 0.5' with two draws kept 10 and 23 rows; with one value per row, 0 on MariaDB and PostgreSQL. On MySQL 8 that isn't enough by itself: the optimizer merges a derived table or CTE into the outer query, so RAND() is drawn twice again (lab, MySQL 8.4: 19 rows). Keep it as one value with the hint SELECT /*+ NO_MERGE(x) */ ... FROM (SELECT RAND() AS r ...) x; MariaDB and PostgreSQL already keep the derived value.",
+    "hinglish": "RAND() (PostgreSQL pe random()) har jagah dobara nikalta hai, isliye SELECT wali value aur WHERE wali do alag draw hain. Ek row ki ek value chahiye to derived table / CTE mein ek baar nikalo aur naam pe filter karo. Lab: do draw pe 10 / 23 rows, ek value pe 0. MySQL 8 pe itna kaafi nahi: optimizer derived table / CTE ko bahar wali query mein mila deta hai, to RAND() phir do baar chalta hai (lab, MySQL 8.4: 19 rows). Hint lagao: SELECT /*+ NO_MERGE(x) */ ... FROM (SELECT RAND() AS r ...) x. MariaDB aur PostgreSQL value ek hi rakhte hain.",
+    "hindi": "RAND() हर बार नई value देता है; derived table में एक बार निकालें। MySQL 8 पर इतना काफी नहीं: optimizer derived table / CTE को बाहर वाली query में मिला देता है, तो RAND() फिर दो बार चलता है। Hint लगाएँ: SELECT /*+ NO_MERGE(x) */ ... FROM (SELECT RAND() AS r ...) x।"
    },
    "mistake": {
     "en": "Expecting WHERE RAND() < 0.5 to test the same number SELECT showed.",
@@ -31688,7 +31719,7 @@
    "examples": [
     {
      "sql": {
-      "mysql": "SELECT COUNT(*) AS both_sides FROM (SELECT RAND() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5",
+      "mysql": "SELECT /*+ NO_MERGE(x) */ COUNT(*) AS both_sides FROM (SELECT RAND() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5",
       "postgresql": "SELECT COUNT(*) AS both_sides FROM (SELECT random() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5"
      },
      "columns": [
@@ -31705,7 +31736,7 @@
     "sqlserver": "Notes only (not lab-tested here): RAND() is worked out once per query unless seeded per row; NEWID() per row.",
     "oracle": "Notes only (not lab-tested here): DBMS_RANDOM.VALUE.",
     "sqlite": "Notes only (not lab-tested here): random().",
-    "mysql": "RAND().",
+    "mysql": "RAND(). MySQL 8 merges the derived table, so RAND() is drawn twice unless /*+ NO_MERGE(x) */ (lab, 8.4: 19 rows without, 0 with).",
     "mariadb": "RAND(). Lab: 0 with one value per row.",
     "postgresql": "random(). Lab: 0."
    },
@@ -41347,7 +41378,7 @@
     ],
     [
      "index.only scan\\w*",
-     "(still|phir bhi|फिर भी|heap)"
+     "(still|phir bhi|फिर भी)"
     ]
    ],
    "phrasings": {
@@ -43172,6 +43203,280 @@
     "locking"
    ],
    "source": "https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "window_nesting",
+   "kind": "concept",
+   "title": {
+    "en": "Why window functions can't be nested",
+    "hinglish": "Why window functions can't be nested",
+    "hindi": "Why window functions can't be nested"
+   },
+   "terms": [
+    [
+     "nest\\w*",
+     "(window|over|lag|lead|rank|row.?number)\\w*"
+    ],
+    [
+     "window function\\w*",
+     "(inside|within) (another|a window)"
+    ],
+    [
+     "window function\\w*",
+     "(andar|अंदर|inside|within)"
+    ],
+    [
+     "(lag|lead|rank|row.?number)\\w*",
+     "(andar|अंदर|inside|within)",
+     "(sum|avg|count|over)\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "why can't a window function be nested inside another",
+     "can i use lag inside sum over"
+    ],
+    "hinglish": [
+     "window function ke andar window function kyun nahi",
+     "sum over ke andar lag kaise lagaye"
+    ],
+    "hindi": [
+     "window function के अंदर window function क्यों नहीं",
+     "SUM OVER के अंदर LAG कैसे लगाएँ"
+    ]
+   },
+   "answer": {
+    "en": "A window function is worked out after the rows are filtered and grouped, all in one step for the whole SELECT, so one window function can't take another one's result as its input: SUM(LAG(x) OVER (...)) OVER (...) is refused by MySQL, MariaDB and PostgreSQL. Compute the inner one in a subquery or CTE, then apply the outer one: WITH d AS (SELECT day, revenue - LAG(revenue) OVER (ORDER BY day) AS change FROM sales) SELECT day, SUM(change) OVER (ORDER BY day) FROM d. A window function may take a normal aggregate inside it (SUM(SUM(x)) OVER ()) in a grouped query, because GROUP BY runs first.",
+    "hinglish": "Window function rows filter aur group hone ke baad, poore SELECT ke liye ek hi step mein bante hain, isliye ek window function doosre ka result input nahi le sakta: SUM(LAG(x) OVER (...)) OVER (...) MySQL, MariaDB, PostgreSQL teeno mana karte hain. Andar wala subquery ya CTE mein nikalo, phir bahar wala lagao. Grouped query mein window ke andar normal aggregate chal jaata hai (SUM(SUM(x)) OVER ()), kyunki GROUP BY pehle chalta hai.",
+    "hindi": "Window functions rows filter और group होने के बाद एक ही step में बनते हैं, इसलिए एक window function दूसरे का result input नहीं ले सकता: SUM(LAG(x) OVER (...)) OVER (...) तीनों databases मना करते हैं। अंदर वाला subquery या CTE में निकालें, फिर बाहर वाला लगाएँ।"
+   },
+   "mistake": {
+    "en": "Nesting LAG/LEAD or ROW_NUMBER inside SUM(...) OVER and expecting it to work: it fails with an error; compute the inner window in a CTE first.",
+    "hinglish": "LAG/ROW_NUMBER ko SUM(...) OVER ke andar daalna: error aata hai; andar wala window pehle CTE mein nikalo.",
+    "hindi": "LAG/ROW_NUMBER को SUM(...) OVER के अंदर डालना: error आता है; अंदर वाला window पहले CTE में निकालें।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "WITH d AS (SELECT id, amount - LAG(amount) OVER (ORDER BY id) AS change_amt FROM orders) SELECT id, SUM(change_amt) OVER (ORDER BY id) AS running_change FROM d ORDER BY id LIMIT 3"
+     },
+     "columns": [
+      "id",
+      "running_change"
+     ],
+     "result": [
+      [
+       "1",
+       "NULL"
+      ],
+      [
+       "2",
+       "-25000"
+      ],
+      [
+       "3",
+       "54500"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "8.0+: error 3593 'You cannot use the window function ... in this context'.",
+    "mariadb": "10.2+: refused the same way.",
+    "postgresql": "ERROR: window function calls cannot be nested.",
+    "sqlserver": "Notes only: refused: windowed functions cannot be used in the context of another windowed function.",
+    "oracle": "Notes only: refused (ORA-30483).",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "window_function",
+    "lag_lead",
+    "group_by_vs_window"
+   ],
+   "fundamentals": [
+    "window_frames"
+   ],
+   "source": "https://www.postgresql.org/docs/current/tutorial-window.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "json_vs_jsonb",
+   "kind": "compare",
+   "title": {
+    "en": "JSON vs JSONB (PostgreSQL)",
+    "hinglish": "JSON vs JSONB (PostgreSQL)",
+    "hindi": "JSON vs JSONB (PostgreSQL)"
+   },
+   "terms": [
+    [
+     "jsonb",
+     "\\bjson\\b"
+    ],
+    [
+     "json",
+     "binary"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is the difference between json and jsonb in postgres",
+     "should i use json or jsonb"
+    ],
+    "hinglish": [
+     "json aur jsonb mein farak",
+     "json ya jsonb kab use kare"
+    ],
+    "hindi": [
+     "json और jsonb में अंतर"
+    ]
+   },
+   "answer": {
+    "en": "PostgreSQL has two JSON types. json stores the text exactly as given: spacing, key order and duplicate keys are kept, and it is parsed again every time you read a value. jsonb stores a parsed binary form: a little slower to write, much faster to query; it drops spacing, does not keep key order and keeps only the last of duplicate keys. Only jsonb has the containment and existence operators (@>, ?, ?|, ?&) and can be indexed with GIN. Use jsonb unless you must keep the exact original text. MySQL has one JSON type, stored in a binary form like jsonb; MariaDB's JSON is an alias for LONGTEXT with a JSON_VALID check.",
+    "hinglish": "PostgreSQL mein do JSON types hain. json text ko waise hi rakhta hai (spacing, key ka kram, duplicate keys) aur har read pe dobara parse karta hai. jsonb parsed binary roop rakhta hai: likhne mein thoda dheema, query mein bahut tez; spacing hata deta hai, key order nahi rakhta, duplicate keys mein aakhri wali rakhta hai. Sirf jsonb ke paas @>, ? operators aur GIN index hain. Jab tak original text jaisa ka taisa na chahiye, jsonb lo. MySQL ka JSON binary hai; MariaDB ka JSON LONGTEXT ka alias hai JSON_VALID check ke saath.",
+    "hindi": "PostgreSQL में दो JSON types हैं। json text को वैसे ही रखता है और हर read पर दोबारा parse करता है। jsonb parsed binary रूप रखता है: query में बहुत तेज़, key order नहीं रखता, duplicate keys में आखिरी वाली रखता है। सिर्फ jsonb के पास @>, ? operators और GIN index हैं। ज़्यादातर jsonb लें।"
+   },
+   "mistake": {
+    "en": "Picking json for data you search inside: every read re-parses the text and no GIN index or @> is available.",
+    "hinglish": "Jis data ke andar search karna hai uske liye json lena: har read pe parse, aur GIN index ya @> nahi.",
+    "hindi": "जिस data के अंदर search करना है उसके लिए json लेना: हर read पर parse, और GIN index या @> नहीं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "postgresql": "SELECT '{\"b\": 1, \"a\": 2, \"a\": 3}'::jsonb ->> 'a' AS a_value",
+      "mysql": "SELECT JSON_UNQUOTE(JSON_EXTRACT('{\"b\": 1, \"a\": 3}', '$.a')) AS a_value"
+     },
+     "columns": [
+      "a_value"
+     ],
+     "result": [
+      [
+       "3"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "one JSON type, binary storage, keys sorted; JSON_CONTAINS and multi-valued indexes (8.0.17+).",
+    "mariadb": "JSON = LONGTEXT + JSON_VALID check; text kept as given.",
+    "postgresql": "json keeps the text; jsonb is binary, GIN-indexable, has @> and ?.",
+    "sqlserver": "Notes only: no JSON type before 2025: NVARCHAR with ISJSON; SQL Server 2025 adds a native json type.",
+    "oracle": "Notes only: 21c+ native JSON type (binary OSON).",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "json_access",
+    "data_types",
+    "btree_vs_hash"
+   ],
+   "fundamentals": [
+    "engine_syntax"
+   ],
+   "source": "https://www.postgresql.org/docs/current/datatype-json.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "default_ports_engines",
+   "kind": "concept",
+   "title": {
+    "en": "Default ports and storage engines",
+    "hinglish": "Default ports and storage engines",
+    "hindi": "Default ports and storage engines"
+   },
+   "terms": [
+    [
+     "(default )?ports?",
+     "(mysql|maria\\s?db|postgre\\w*|database|db|sql server|oracle)"
+    ],
+    [
+     "\\b3306\\b"
+    ],
+    [
+     "\\b5432\\b"
+    ],
+    [
+     "(default )?storage engines?"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what port does mysql use by default",
+     "what is the default port of postgresql",
+     "what is the default storage engine in mysql"
+    ],
+    "hinglish": [
+     "mysql ka default port kya hai",
+     "postgres ka default port kya hai"
+    ],
+    "hindi": [
+     "mysql का default port क्या है"
+    ]
+   },
+   "answer": {
+    "en": "Default ports: MySQL and MariaDB listen on 3306, PostgreSQL on 5432, SQL Server on 1433, Oracle on 1521, MongoDB on 27017. Storage: MySQL and MariaDB have pluggable storage engines and the default is InnoDB (transactional, row locks, crash-safe; MyISAM was the default before MySQL 5.5 and has no transactions). MariaDB also ships Aria (crash-safe, used for its system tables) and others. PostgreSQL has one built-in table storage, the heap (table access method 'heap'), with MVCC and WAL; it has no per-table engine choice like InnoDB/MyISAM. Check the port with SHOW VARIABLES LIKE 'port' (MySQL/MariaDB) or SHOW port (PostgreSQL).",
+    "hinglish": "Default ports: MySQL aur MariaDB 3306, PostgreSQL 5432, SQL Server 1433, Oracle 1521, MongoDB 27017. MySQL/MariaDB ke storage engines badle ja sakte hain, default InnoDB hai (transactions, row locks, crash-safe; MySQL 5.5 se pehle MyISAM default tha, jisme transactions nahi). MariaDB mein Aria bhi hai. PostgreSQL mein ek hi table storage hai, heap, MVCC aur WAL ke saath. Port dekho: SHOW VARIABLES LIKE 'port' (MySQL/MariaDB), SHOW port (PostgreSQL).",
+    "hindi": "Default ports: MySQL और MariaDB 3306, PostgreSQL 5432, SQL Server 1433, Oracle 1521, MongoDB 27017। MySQL/MariaDB का default storage engine InnoDB है (transactions, row locks)। PostgreSQL में एक ही table storage है, heap, MVCC और WAL के साथ।"
+   },
+   "mistake": {
+    "en": "Assuming a MySQL table supports transactions without checking its engine: an old MyISAM table ignores ROLLBACK.",
+    "hinglish": "Engine dekhe bina maan lena ki MySQL table transactions support karti hai: purani MyISAM table ROLLBACK ko nazarandaaz karti hai.",
+    "hindi": "Engine देखे बिना मान लेना कि MySQL table transactions support करती है: पुरानी MyISAM table ROLLBACK को अनदेखा करती है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT CASE WHEN @@port = 3306 THEN 'default port' ELSE 'changed' END AS port_setting",
+      "postgresql": "SELECT CASE WHEN current_setting('port') = '5432' THEN 'default port' ELSE 'changed' END AS port_setting"
+     },
+     "columns": [
+      "port_setting"
+     ],
+     "result": [
+      [
+       "default port"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "3306; default engine InnoDB (since 5.5).",
+    "mariadb": "3306; default engine InnoDB; Aria for system tables.",
+    "postgresql": "5432; one table access method, heap.",
+    "sqlserver": "Notes only: 1433 (default instance).",
+    "oracle": "Notes only: 1521 (listener).",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "mysql_vs_postgresql",
+    "mysql_vs_mariadb",
+    "transaction"
+   ],
+   "fundamentals": [
+    "engine_syntax"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.4/en/storage-engines.html",
    "seen_at": [
     "https://dba.stackexchange.com/",
     "https://stackoverflow.com/questions/tagged/sql"

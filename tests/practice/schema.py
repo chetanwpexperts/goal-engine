@@ -58,15 +58,30 @@ ORDER = list(TABLES)
 
 
 def build(eng) -> None:
-    """(Re)create the practice tables as temporary tables on this connection."""
+    """(Re)create the practice tables as temporary tables on this connection. MySQL itself (not MariaDB) can't open one
+    temporary table twice in a query (a self-join, a subquery on the same table: error 1137), so there they are real tables
+    in a database of their own, practice_lab, which this connection switches to: the test database's tables stay untouched."""
+    temp = "TEMPORARY " if not real_mysql(eng) else ""
+    if eng.kind == "mysql" and not temp:
+        eng.run("CREATE DATABASE IF NOT EXISTS practice_lab")
+        eng.run("USE practice_lab")
     for name in reversed(ORDER):
         # only ever the temporary copy: a bare DROP on PostgreSQL would fall through to the real table of that name
-        eng.run(f"DROP TEMPORARY TABLE IF EXISTS {name}" if eng.kind == "mysql" else f"DROP TABLE IF EXISTS pg_temp.{name}")
+        eng.run(f"DROP {temp}TABLE IF EXISTS {name}" if eng.kind == "mysql" else f"DROP TABLE IF EXISTS pg_temp.{name}")
     for name in ORDER:
         cols, rows = TABLES[name]
-        eng.run(f"CREATE TEMPORARY TABLE {name} ({', '.join(cols)}, PRIMARY KEY (id))")
+        eng.run(f"CREATE {temp if eng.kind == 'mysql' else 'TEMPORARY '}TABLE {name} ({', '.join(cols)}, PRIMARY KEY (id))")
         ph = ", ".join(["%s"] * len(cols))
         eng.run(f"INSERT INTO {name} VALUES ({ph})", many=rows)
+
+
+def real_mysql(eng) -> bool:
+    """MySQL itself, not MariaDB (they answer the same protocol)."""
+    if eng.kind != "mysql":
+        return False
+    if not hasattr(eng, "_real_mysql"):
+        eng._real_mysql = "mariadb" not in str(eng.run("SELECT VERSION()")[0][0]).lower()
+    return eng._real_mysql
 
 
 def sqlite_db(path: str):

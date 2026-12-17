@@ -219,7 +219,7 @@ def engines():
 
 
 def _kind(name):
-    return "mariadb" if name == "mysql" else "postgresql"
+    return S.lab_dialect(name)
 
 
 def test_the_bank_has_enough_problems():

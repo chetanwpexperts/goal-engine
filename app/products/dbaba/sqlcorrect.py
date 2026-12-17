@@ -800,7 +800,12 @@ def _statement_slips(sql: str, s: str, is_select: bool, intent: str = "") -> tup
                 wrapped = _wrap_derived(sql, s, a, b, t)
                 if wrapped:
                     edits.append((a, b + 1, wrapped))
-                F.append(Finding("check", "same_table", f"The subquery reads {t}, the table being changed",
+                from app.products.dbaba.sqlbasics import CHOSEN
+
+                mysql8 = CHOSEN.get() == "mysql"          # MySQL 8.4 lab: error 1093; MariaDB 10.11 and PostgreSQL run it
+                F.append(Finding("error" if mysql8 else "check", "same_table",
+                                 f"MySQL 8 refuses this: the subquery reads {t}, the table being changed (error 1093)" if mysql8 else
+                                 f"The subquery reads {t}, the table being changed",
                                  f"Subquery wahi table {t} padhti hai jo badal rahi hai", re.sub(r"\s+", " ", sql[a:a + 70]).strip(),
                                  f"MySQL refuses this with error 1093 (You can't specify target table '{t}' for update in FROM clause); "
                                  f"MariaDB 10.3+ and PostgreSQL allow it. On MySQL, wrap the subquery once more: "

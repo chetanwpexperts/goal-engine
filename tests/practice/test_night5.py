@@ -15,6 +15,8 @@ table), dropped afterwards. The script is run the way the database's client runs
 LAB below is what each engine really does with the wrong statement (reproduced on MariaDB 10.11 and PostgreSQL 16).
 """
 
+import re
+
 import pytest
 
 from app.products.dbaba.sql import analyze_sql
@@ -328,7 +330,7 @@ def test_every_rule_records_where_it_was_proven():
 
     topics = {p[3] for p in P} | {r[3] for r in R}
     assert topics <= set(sqlchange.PROVEN) | set(sqlroutine.PROVEN)
-    assert all(set(v) >= {"mariadb", "postgresql"} for v in {**sqlchange.PROVEN, **sqlroutine.PROVEN}.values())
+    assert all(set(v) >= {"mariadb", "postgresql"} or v == ["mysql"] for v in {**sqlchange.PROVEN, **sqlroutine.PROVEN}.values())  # ["mysql"]: a MySQL 8 fact
     funds = fundamentals()["fundamentals"]
     assert all(any(t in f["topics"] for f in funds.values()) for t in {**sqlchange.PROVEN, **sqlroutine.PROVEN}), "every topic has its fundamental"
     for eng in ("mysql", "mariadb", "postgresql"):
@@ -474,7 +476,8 @@ def _outcome(eng, script, fire, call=None):
     """'error' / 'timeout' / 'ran' / the table after the fire statement. The script is sent the way the client sends it
     (DELIMITER and $$ understood, a bare body cut at every ';', as the mysql client does)."""
     _fresh(eng)
-    eng.run("SET SESSION max_statement_time = 2" if eng.kind == "mysql" else "SET statement_timeout = '2s'")
+    S.time_limit(eng, 2)
+    stop = S.stopper(eng, 2)
     try:
         for st in split_script(script):
             eng.run(st)
@@ -486,10 +489,12 @@ def _outcome(eng, script, fire, call=None):
         return "ran"
     except Exception as exc:  # noqa: BLE001
         eng.rollback()
-        return "timeout" if "timeout" in str(exc) or "max_statement_time" in str(exc) else "error"
+        return "timeout" if S.timed_out(exc) else "error"
     finally:
+        if stop:
+            stop.cancel()
         try:
-            eng.run("SET SESSION max_statement_time = 0" if eng.kind == "mysql" else "RESET statement_timeout")
+            S.time_limit(eng, 0)
         except Exception:  # noqa: BLE001
             eng.rollback()
 
@@ -511,6 +516,10 @@ def test_the_routine_lab_still_holds(engines):
 
 @pytest.mark.parametrize("rid,words,wrong,topic,said,fire,fix", R, ids=[r[0] for r in R])
 def test_dbaba_reads_routines(engines, rid, words, wrong, topic, said, fire, fix):
+    eng = _eng_of(engines, said)
+    if S.real_mysql(eng):                      # on MySQL 8 DBaba answers for MySQL 8 (a function also says DETERMINISTIC there)
+        said = "mysql"
+        fix = fix and re.sub(r"(CREATE FUNCTION [^\n]*RETURNS INT)\n", r"\1 DETERMINISTIC\n", fix)
     res = analyze_sql(wrong, engine=said)
     assert res.get("ok"), (rid, res.get("error"))
     found = [f for f in res["correct"]["findings"] if f["topic"] == topic]
@@ -520,7 +529,6 @@ def test_dbaba_reads_routines(engines, rid, words, wrong, topic, said, fire, fix
         return
     offered = res["correct"].get("corrected")
     assert offered, (rid, "no corrected script")
-    eng = _eng_of(engines, said)
     got, want = _outcome(eng, offered, fire), _outcome(eng, fix, fire)
     assert got not in ("error", "timeout") and got == want, (rid, offered, got, want)
 
@@ -555,3 +563,35 @@ def test_split_script_runs_like_the_clients():
         ["CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$", "SELECT f()"]
     assert split_script("CREATE PROCEDURE p() BEGIN SELECT 1; SELECT 2; END") == ["CREATE PROCEDURE p() BEGIN SELECT 1", "SELECT 2", "END"]
     assert split_script("CREATE PROCEDURE p() BEGIN SELECT 1; SELECT 2; END", blocks=True) == ["CREATE PROCEDURE p() BEGIN SELECT 1; SELECT 2; END"]
+
+
+# ---------------------------------------------------------------- MySQL 8: a function says what it does with data (error 1418)
+F1418 = [
+    ("DELIMITER //\nCREATE FUNCTION n5_f(x INT) RETURNS INT\nBEGIN\n  RETURN x * 2;\nEND //\nDELIMITER ;", "DETERMINISTIC"),
+    ("DELIMITER //\nCREATE FUNCTION n5_f(x INT) RETURNS INT\nBEGIN\n  RETURN (SELECT COUNT(*) FROM n5_stock WHERE qty > x);\nEND //\n"
+     "DELIMITER ;", "READS SQL DATA"),
+]
+
+
+@pytest.mark.parametrize("script,word", F1418)
+def test_mysql8_function_characteristic(engines, script, word):
+    res = analyze_sql(script, engine="mysql")["correct"]
+    found = [f for f in res["findings"] if f["topic"] == "function_characteristic"]
+    assert found and found[0].get("basis") and "1418" in found[0]["title_en"]
+    assert f"RETURNS INT {word}" in res["corrected"]
+    assert not [f for f in analyze_sql(script, engine="mariadb")["correct"]["findings"] if f["topic"] == "function_characteristic"]
+    assert not [f for f in analyze_sql(res["corrected"], engine="mysql")["correct"]["findings"] if f["topic"] == "function_characteristic"]
+    my = engines["mysql"]
+    if not S.real_mysql(my):
+        return                                 # MariaDB keeps binary logging off: both run, nothing to prove here
+    assert _outcome(my, script, None) == "error"            # 1418
+    assert _outcome(my, res["corrected"], "SELECT n5_f(1)") != "error"
+
+
+def test_mysql8_function_that_changes_data_gets_advice_not_a_false_word():
+    script = ("DELIMITER //\nCREATE FUNCTION n5_f(x INT) RETURNS INT\nBEGIN\n  UPDATE n5_stock SET qty = x;\n  RETURN x;\nEND //\n"
+              "DELIMITER ;")
+    res = analyze_sql(script, engine="mysql")["correct"]
+    found = [f for f in res["findings"] if f["topic"] == "function_characteristic"]
+    assert found and "log_bin_trust_function_creators" in found[0]["fix_en"]
+    assert "DETERMINISTIC" not in (res.get("corrected") or "") and "READS SQL DATA" not in (res.get("corrected") or "")

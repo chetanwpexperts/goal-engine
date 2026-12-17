@@ -222,8 +222,12 @@ def test_dbaba_finds_and_fixes(engines, pid, words, wrong, topic, fix, ordered, 
     assert not [f for f in again if f["kind"] in ("error", "wrong")], (pid, offered, again)
     eng = engines[_only(said)]
     assert _rows(eng, offered, ordered) == _rows(eng, fix, ordered), (pid, offered)
-    if src:                                     # a translation keeps the meaning: the same rows the original gave where it came from
+    if src and not (pid in MARIADB_ONLY and S.real_mysql(engines[src])):  # a translation keeps the meaning: the same rows the original gave where it came from
         assert _rows(engines[src], wrong, ordered) == _rows(eng, offered, ordered), (pid, "meaning changed", offered)
+
+
+# MariaDB has these, MySQL 8 doesn't (NVL is MariaDB's Oracle-style name for IFNULL; MySQL 8: error 1305)
+MARIADB_ONLY = {"nvl_pg"}
 
 
 def test_the_lab_table(engines):
@@ -232,6 +236,8 @@ def test_the_lab_table(engines):
         wrong = by[pid][2]
         for name, want in (("mysql", want_m), ("postgres", want_p)):
             eng = engines[name]
+            if name == "mysql" and pid in MARIADB_ONLY and S.real_mysql(eng):
+                want = "error"
             S.build(eng)
             try:
                 S.rows(eng, wrong)

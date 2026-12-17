@@ -179,7 +179,7 @@ def engines():
 
 
 def _kind(name):
-    return "mariadb" if name == "mysql" else "postgresql"
+    return S.lab_dialect(name)
 
 
 def _text(q, words):
@@ -254,6 +254,8 @@ def test_the_lab_table_still_holds(engines):
         S.build(eng)
         sql = LAB_SQL[key]
         sql = sql[eng.kind] if isinstance(sql, dict) else sql
+        if key == "volatile_once" and S.real_mysql(eng):     # MySQL 8 merges the derived table unless told not to
+            sql = sql.replace("SELECT COUNT(*)", "SELECT /*+ NO_MERGE(x) */ COUNT(*)", 1)
         try:
             if key == "keyset_mixed_page":
                 return ",".join(str(r[0]) for r in eng.run(sql))

@@ -158,7 +158,7 @@ def test_the_bank_has_enough_problems():
 
 
 def _kind(name):
-    return "mariadb" if name == "mysql" else "postgresql"
+    return S.lab_dialect(name)
 
 
 @pytest.mark.parametrize("pid,words,q,engine,topic,cls,proof,truth", P, ids=[p[0] for p in P])
@@ -309,9 +309,15 @@ def _lab(eng, kind):
     return out
 
 
+# MySQL 8 is the other way round from MariaDB on ANALYZE; and on MySQL 8 the lab tables are real tables (it can't reopen a
+# TEMPORARY table in one query, error 1137), so information_schema lists them
+MYSQL8 = {"explain_analyze": "ok", "analyze_select": "1064", "nullable_temp_table": "2"}
+
+
 def test_the_lab_table_still_holds(engines):
     got = {name: _lab(eng, eng.kind) for name, eng in engines.items()}
     for key, (maria, pg) in LAB.items():
+        maria = MYSQL8.get(key, maria) if S.real_mysql(engines["mysql"]) else maria
         assert (got["mysql"][key], got["postgres"][key]) == (maria, pg), (key, got["mysql"][key], got["postgres"][key])
 
 

@@ -513,10 +513,11 @@ def with_block_findings(sql: str, out: dict) -> dict:
         mine.append({"kind": "check", "topic": "cte_unused", "title_en": f"CTE {name} is never read",
                      "title_hi": f"CTE {name} kahin padha nahi jaata", "evidence": f"WITH {name} AS (...)", "block": name,
                      "fix_en": f"Nothing in the query reads {name}: neither the main query nor another CTE uses it, so its rows never "
-                               f"reach the result (MariaDB and PostgreSQL still check its table and column names, but don't run it). "
+                               f"reach the result (MariaDB and PostgreSQL still check its table and column names, but don't run it; MySQL 8 skips "
+                               f"it without even checking the names). "
                                f"If its numbers were meant to be in the report, join it where they belong; if not, delete it.",
                      "fix_hi": f"Query mein {name} ko koi nahi padhta: na main query, na koi aur CTE, isliye uski rows result tak nahi "
-                               f"pahunchti (MariaDB aur PostgreSQL naam check karte hain, par chalate nahi). Uske numbers report mein "
+                               f"pahunchti (MariaDB aur PostgreSQL naam check karte hain, par chalate nahi; MySQL 8 naam bhi check nahi karta). Uske numbers report mein "
                                f"chahiye the to use sahi jagah join karo; nahi to hata do.", "needs": []})
     co = cte_order(sql)
     if co:

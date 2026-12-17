@@ -387,11 +387,18 @@ def _outcomes(a, b):
     return got
 
 
+# MySQL 8.4 lab: NOWAIT fails at once with 3572 (MariaDB: 1205)
+MYSQL8 = {"nowait": "3572"}
+
+
 def test_the_lab_table_still_holds(lab):
     my = _outcomes(*lab["mysql"])
     pg = _outcomes(*lab["postgres"])
+    real = S.real_mysql(lab["mysql"][0])
     for k, (want_my, want_pg) in LAB.items():
-        assert my[k] == want_my, (k, "mariadb", my[k])
+        if real:
+            want_my = MYSQL8.get(k, want_my)
+        assert my[k] == want_my, (k, "mysql" if real else "mariadb", my[k])
         assert pg[k] == want_pg, (k, "postgresql", pg[k])
 
 

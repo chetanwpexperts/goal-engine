@@ -128,9 +128,9 @@ P = [
     # MySQL refuses a change whose subquery reads the changed table (1093); the wrapped form changes the same rows as the
     # original does where it is accepted (MariaDB 10.3+, PostgreSQL), each on its own collation
     ("sr_delete_keep_one", "", "DELETE FROM customers WHERE id NOT IN (SELECT MIN(id) FROM customers GROUP BY email)", "mysql",
-     "same_table", "check", "change", "DELETE FROM customers WHERE id NOT IN (SELECT MIN(id) FROM customers GROUP BY email)"),
+     "same_table", "error", "change", "DELETE FROM customers WHERE id NOT IN (SELECT MIN(id) FROM customers GROUP BY email)"),
     ("sr_update_avg", "", "UPDATE products SET stock = 0 WHERE price > (SELECT AVG(price) FROM products)", "mysql",
-     "same_table", "check", "change", "UPDATE products SET stock = 0 WHERE price > 26228.57"),
+     "same_table", "error", "change", "UPDATE products SET stock = 0 WHERE price > 26228.57"),
 ]
 
 
@@ -178,8 +178,13 @@ def test_tonights_problems(engines, pid, words, q, engine, topic, kind, proof, t
         for name, eng in engines.items():
             table = _table(truth)
             S.build(eng)
-            eng.run(truth)
-            want = _state(eng, table)
+            dm = re.match(r"(?is)\s*delete\s+from\s+\w+\s+where\s+(.*)$", truth)
+            if topic == "same_table" and dm and S.real_mysql(eng):
+                # MySQL 8 refuses the DELETE itself (1093) but reads the same table in a SELECT: the rows it would keep
+                want = S.rows(eng, f"SELECT * FROM {table} WHERE ({dm.group(1)}) IS NOT TRUE")
+            else:
+                eng.run(truth)
+                want = _state(eng, table)
             S.build(eng)
             eng.run(got)
             assert _state(eng, table) == want, (pid, name, got)

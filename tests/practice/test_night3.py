@@ -207,12 +207,18 @@ def test_the_verified_answers_agree_on_both_databases(engines):
         assert m == p, (pid, m, p)
 
 
+# MariaDB runs these and takes a plain column from one row of each group; MySQL 8 refuses them (ONLY_FULL_GROUP_BY, 1055)
+MYSQL8_REFUSES = {"wa_grand", "wa_count", "wa_rank"}
+
+
 def test_the_lab_table(engines):
     by = {p[0]: p for p in P}
     for pid, (want_m, want_p) in LAB.items():
         wrong = by[pid][2]
         for name, want in (("mysql", want_m), ("postgres", want_p)):
             eng = engines[name]
+            if name == "mysql" and pid in MYSQL8_REFUSES and S.real_mysql(eng):
+                want = "error"
             S.build(eng)
             try:
                 S.rows(eng, wrong)
@@ -233,6 +239,8 @@ def test_the_lab_table(engines):
         july = sum(float(r[1]) for r in _rows(eng, by["pt_july"][2], False))
         assert 40 < july < 45
     m = engines["mysql"]
+    if S.real_mysql(m):
+        return                                  # MySQL 8 refuses both (ONLY_FULL_GROUP_BY, error 1055): nothing silently wrong
     assert {r[2] for r in _rows(m, by["wa_grand"][2], False)} == {"103000"}       # MariaDB's silent wrong grand total
     assert {r[2] for r in _rows(m, by["wa_count"][2], False)} == {"5"}
 

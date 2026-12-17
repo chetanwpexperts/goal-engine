@@ -183,7 +183,7 @@ def engines():
 
 
 def _kind(name):
-    return "mariadb" if name == "mysql" else "postgresql"
+    return S.lab_dialect(name)
 
 
 def test_the_bank_has_enough_problems():
@@ -295,7 +295,9 @@ def test_the_lab_table_still_holds(engines):
             eng.rollback()
             a = getattr(exc, "args", ())
             return str(a[0]) if a and isinstance(a[0], int) else (getattr(exc, "sqlstate", None) or "err")
+    mysql8 = {"derived_no_alias": "1248"} if S.real_mysql(engines["mysql"]) else {}   # MySQL names the error
     for key, (maria, pg) in LAB.items():
+        maria = mysql8.get(key, maria)
         got = (one(engines["mysql"], LAB_SQL[key]), one(engines["postgres"], LAB_SQL[key]))
         assert got == (maria, pg), (key, got)
 

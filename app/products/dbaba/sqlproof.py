@@ -538,14 +538,24 @@ def _compute_once(sql: str, q: dict, F, want: list) -> list:
                               ", compute it once in a WITH ... AS MATERIALIZED and filter on its name."),
                            f"{fn}() har baar nayi value deta hai. {sqlbasics.says_hi('volatile_once', eng)}"),
                          [(0, len(sql), mat)] if mat else [])]
+            # MySQL 8 merges the derived table into the outer query and draws RAND() twice again (lab, MySQL 8.4: 19 rows);
+            # its NO_MERGE hint keeps it a table of its own. MariaDB and PostgreSQL read the hint as a comment.
+            d = re.fullmatch(r"SELECT (.*?)\nFROM \(\n(.*)\n\) (\w+)\n(.*)", new or "", re.S)
+            my8 = bool(d) and sqlbasics.CHOSEN.get() not in ("postgresql", "mariadb", "sqlite") and eng != "postgresql"
+            if my8:
+                new = f"SELECT /*+ NO_MERGE({d.group(3)}) */ " + new[len("SELECT "):]
             return [(F("check", "volatile_repeat", f"{fn}() is written {n} times: each copy draws a different value",
                        f"{fn}() {n} baar likha hai: har copy alag value nikalti hai", ev,
                        f"{fn}() gives a new value every time it is worked out, so the {alias} shown and the one WHERE tests are "
                        f"two different draws (lab: 'r < 0.5 AND r >= 0.5' with two draws kept 10 and 23 rows; with one value per "
                        f"row, 0, on MariaDB and PostgreSQL). If the same value was meant, compute it once in a derived table and "
-                       f"filter on its name" + (": the form is below. It changes the rows (that is the point)." if new else "."),
+                       f"filter on its name" + (": the form is below. It changes the rows (that is the point)." if new else ".")
+                       + (" On MySQL 8 the optimizer would merge that derived table back into the query and draw twice again "
+                          "(lab, MySQL 8.4: 19 rows), so the form carries the hint /*+ NO_MERGE(...) */ that keeps it separate."
+                          if my8 else ""),
                        f"{fn}() har baar nayi value deta hai, isliye dikhaya gaya {alias} aur WHERE wala do alag draw hain. Wahi "
-                       f"value chahiye to derived table mein ek baar nikalo aur naam pe filter karo (rows badlengi, yahi matlab hai)."),
+                       f"value chahiye to derived table mein ek baar nikalo aur naam pe filter karo (rows badlengi, yahi matlab hai)."
+                       + (" MySQL 8 derived table ko query mein mila deta hai, isliye form mein /*+ NO_MERGE(...) */ hint hai." if my8 else "")),
                      [(0, len(sql), new)] if new else [])]
         if not new:
             continue

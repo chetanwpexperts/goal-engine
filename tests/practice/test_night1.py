@@ -169,12 +169,16 @@ def test_the_verified_answers_agree_on_both_databases(engines):
         assert m == p, (pid, m, p)
 
 
+MYSQL8 = {"nvl_portable": "error"}        # MySQL itself has no NVL (MariaDB added it for Oracle code)
+
+
 def test_the_lab_table(engines):
     by = {p[0]: p for p in P}
     for pid, (want_m, want_p) in LAB.items():
         wrong = by[pid][2]
         for name, want in (("mysql", want_m), ("postgres", want_p)):
             eng = engines[name]
+            want = MYSQL8.get(pid, want) if name == "mysql" and S.real_mysql(eng) else want
             S.build(eng)
             try:
                 S.rows(eng, wrong)

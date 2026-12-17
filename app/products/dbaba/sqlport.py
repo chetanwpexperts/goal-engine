@@ -362,6 +362,28 @@ def rewrite_calls(sql: str, fam: str) -> tuple[str, list[dict]]:
     return "".join(out), found
 
 
+def _one_cast(sql: str) -> str:
+    """CAST(CAST(x AS DATE) AS DATE) is CAST(x AS DATE): a rewrite that already casts, inside a CAST the query had, says the same
+    thing twice, and MySQL 8's ONLY_FULL_GROUP_BY then sees the SELECT expression and the GROUP BY one as different (error 1055)."""
+    while True:
+        s = _mask(sql)
+        for m in re.finditer(r"(?<![\w.$])CAST\s*\(\s*CAST\s*\(", s, re.I):
+            a = s.index("(", m.start())
+            b = _close(s, a)
+            ia = m.end() - 1
+            ib = _close(s, ia)
+            if b <= a or ib <= ia:
+                continue
+            outer_t = re.fullmatch(r"\s*AS\s+(\w+(?:\s*\([^()]*\))?)\s*", s[ib + 1:b], re.I)
+            inner_t = re.search(r"\bAS\s+(\w+(?:\s*\([^()]*\))?)\s*$", s[ia + 1:ib], re.I)
+            if outer_t and inner_t and outer_t.group(1).replace(" ", "").lower() == inner_t.group(1).replace(" ", "").lower():
+                k = m.start() + s[m.start():ia].upper().rfind("CAST")
+                sql = sql[:m.start()] + sql[k:ib + 1] + sql[b + 1:]
+                break
+        else:
+            return sql
+
+
 def _regex_rewrites(text: str, fam: str) -> str:
     """The plain word swaps this database's 'refuses' list rewrites (GETDATE() -> NOW(), CURDATE() -> CURRENT_DATE ...),
     applied inside a call's arguments so the outer rewrite is whole."""
@@ -418,7 +440,8 @@ def port(sql: str, s: str, intent: str, F, is_select: bool) -> list:
 
 def _engine_syntax(sql: str, s: str, eid: str, name: str, F) -> list:
     """Night 15: syntax one engine refuses though its family accepts it (the engine's own 'syntax_refused' facts; MariaDB has
-    LAG/LEAD with a default and WITH in front of UPDATE / DELETE / INSERT). The detection and the rewrite are general."""
+    LAG/LEAD with a default and WITH in front of UPDATE / DELETE / INSERT; MySQL 8 WITH in front of INSERT / REPLACE). The detection
+    and the rewrite are general."""
     try:
         facts = dialect(eid).get("syntax_refused") or {}
     except FileNotFoundError:
@@ -462,6 +485,8 @@ def _engine_syntax(sql: str, s: str, eid: str, name: str, F) -> list:
             names = [c["name"] for c in ctes]
             new = None
             verb = km.group(1).lower()
+            if r.get("verbs") and verb not in r["verbs"]:
+                return out                               # MySQL 8: WITH in front of UPDATE / DELETE is fine there
             if verb in ("insert", "replace"):
                 sm = re.search(r"\bselect\b", bs, re.I)
                 if sm and C_depth(bs, sm.start()) == 0 and not re.search(r"\bvalues\b", bs[:sm.start()], re.I):
@@ -519,10 +544,29 @@ def _foreign_calls(sql: str, fam: str, name: str, F, skip=()) -> list:
             fen, fhi = r.get("manual_en", r.get("fix_en", "")), r.get("manual_hi", r.get("fix_hi", ""))
         ten = r["title_en"].replace("{db}", name) if r.get("title_en") else f"{name} has no {fn}() (that's {where})"
         thi = r["title_hi"].replace("{db}", name) if r.get("title_hi") else f"{name} mein {fn}() nahi hota (wo {where} ka hai)"
+        span = (c["start"], c["end"], c["new"])
+        if c["new"] is not None and not c.get("nested"):
+            span = _inside_cast(sql, *span)
         out.append((F("error", "dialect", ten, thi, ev,
                       f"{name} refuses it ({r['error']}). " + fen, f"{name} ise mana karta hai ({r['error']}). " + fhi),
-                    [(c["start"], c["end"], c["new"])] if c["new"] is not None and not c.get("nested") else []))
+                    [span] if c["new"] is not None and not c.get("nested") else []))
     return out
+
+
+def _inside_cast(sql: str, a: int, b: int, new: str) -> tuple[int, int, str]:
+    """A rewrite that is itself CAST(... AS DATE), sitting inside the query's own CAST(... AS DATE), replaces both: one cast,
+    written the same way in SELECT and GROUP BY, so MySQL 8's ONLY_FULL_GROUP_BY sees one expression."""
+    s = _mask(sql)
+    m = re.search(r"(?<![\w.$])CAST\s*\(\s*$", s[:a], re.I)
+    if not m:
+        return a, b, new
+    o = s.index("(", m.start())
+    e = _close(s, o)
+    if e < b:
+        return a, b, new
+    wrapped = sql[m.start():a] + new + sql[b:e + 1]
+    one = _one_cast(wrapped)
+    return (m.start(), e + 1, one) if one != wrapped else (a, b, new)
 
 
 def _stmt_end(sql: str, s: str, a: int) -> int:

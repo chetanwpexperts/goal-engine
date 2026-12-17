@@ -1,12 +1,12 @@
-// The beta notice: shown once per browser session, on whichever page a visitor opens first.
-// sessionStorage keeps it to one showing until the tab or browser is closed; if storage is blocked it simply shows once
+// The beta notice: shown once per browser, on whichever page a visitor opens first.
+// localStorage keeps it closed for good (new tabs and later visits included); if storage is blocked it simply shows once
 // per page load and can be closed like any other dialog.
 (function () {
   "use strict";
   var KEY = "ge_beta_notice_seen";
-  try { if (sessionStorage.getItem(KEY) === "1") return; } catch (e) { /* storage blocked: show it, it's harmless */ }
+  try { if (localStorage.getItem(KEY) === "1" || sessionStorage.getItem(KEY) === "1") return; } catch (e) { /* storage blocked: show it, it's harmless */ }
 
-  function seen() { try { sessionStorage.setItem(KEY, "1"); } catch (e) { /* fine */ } }
+  function seen() { try { localStorage.setItem(KEY, "1"); } catch (e) { /* fine */ } }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);

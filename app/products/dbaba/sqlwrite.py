@@ -518,7 +518,7 @@ def _uncovered(r: "Reader", sql: str) -> list:
                     n in _NOT_NAMES or (n.endswith("ed") and "_" not in n and c.kind != "date")):
                 out.append(f"name:{c.name}")
     for _p, tb in _find_tables(r.low, {k: t for k, t in r.schema.items() if not t.guessed}):  # tables named
-        if not re.search(rf"\b{re.escape(tb.name.lower())}\b", q):
+        if not any(f.replace(" ", "_") in q for f in tb.forms()):   # 'each department': department_id is enough
             out.append(tb.name)
     return list(dict.fromkeys(out))
 

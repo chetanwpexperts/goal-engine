@@ -39,5 +39,7 @@ def test_users_can_teach_the_office_brain(client):
         client.cookies.set("ge_vid", f"office-{n}-0000000000000000")
         assert client.post("/api/learn/choice", json={"brain": "office", "text": text, "label": label}).status_code == 200
     learning._version_cache.clear()
+    brain.recognize(text)                   # notices the new teaching and learns it in the background
+    brain._retrainer.wait(60)
     r = brain.recognize(text)
     assert f"{r['kind']}:{r['id']}" == label

@@ -19,6 +19,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 
 from app.core.text import normalize
+from app.engine.ml.retrain import Retrainer
 from app.engine.ml.seed_data import SEED
 
 
@@ -104,13 +105,15 @@ class IntentModel:
         self._lock = threading.Lock()
         self._fp = ""
         self._checked = 0.0
+        self._retrainer = Retrainer("intent")
 
-    def train(self) -> Pipeline:
-        texts, labels = training_examples()
+    def train(self, texts: list[str] | None = None, labels: list[str] | None = None) -> Pipeline:
+        if texts is None or labels is None:
+            texts, labels = training_examples()
         pipeline = build_pipeline()
         pipeline.fit(texts, labels)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(f".{os.getpid()}.tmp")  # each worker writes its own temp file
+        tmp = self.path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")  # each worker and thread its own temp file
         joblib.dump({"fingerprint": _fingerprint(texts, labels), "pipeline": pipeline}, tmp)
         tmp.replace(self.path)
         logger.info("Intent model trained on %d examples", len(texts))
@@ -121,12 +124,10 @@ class IntentModel:
             if self._pipeline is not None:
                 if time.monotonic() - self._checked < 120:
                     return self._pipeline
-                self._checked = time.monotonic()   # users may have taught it something: retrain if so
-                texts, labels = training_examples()
-                if _fingerprint(texts, labels) == self._fp:
-                    return self._pipeline
-                self._pipeline = self.train()
-                self._fp = _fingerprint(texts, labels)
+                self._checked = time.monotonic()   # users may have taught it something: retrain if so,
+                texts, labels = training_examples()  # in the background, answering with this model meanwhile
+                if _fingerprint(texts, labels) != self._fp:
+                    self._retrainer.start(self._refresh)
                 return self._pipeline
             self._checked = time.monotonic()
             texts, labels = training_examples()
@@ -142,6 +143,18 @@ class IntentModel:
                     logger.warning("Saved intent model unreadable, retraining")
             self._pipeline = self.train()
             return self._pipeline
+
+    def _refresh(self) -> None:
+        """Background job: train on what people have taught since, then swap the new model in. Teachings that arrive
+        while it trains are picked up by the next round."""
+        for _ in range(3):
+            texts, labels = training_examples()
+            wanted = _fingerprint(texts, labels)
+            if wanted == self._fp:
+                return
+            pipeline = self.train(texts, labels)
+            with self._lock:
+                self._pipeline, self._fp = pipeline, wanted
 
     def reload(self) -> None:
         with self._lock:

@@ -101,7 +101,7 @@ SHAPES = [                                     # (shape, pattern) in the order t
 SHAPES.append(("compare", r"^(compare|contrast)\b|^how (does|do|is|are) .* differ\b"))
 SHAPES.append(("define", r"^(name|explain|describe|outline|list|state|walk (me )?through|give an? (overview|explanation))\b|"
                          r"^(in|on|for|with) (my\s?sql|maria\s?db|postgre\w*|innodb|sql server|oracle|sqlite)\b|"
-                         r"^(how|why|what|which|when|where)\b"))
+                         r"^(how|why|what|which|when|where)\b(?=(?:\s+\S+){4})(?!.*\b(i|we|my|our|me|us|here|this|it|mera|meri|mere|hamara|hamari)\b)"))
 SHAPES.append(("yesno", r"^(is|are|does|do|can|could|should|will|would)\b(?!.*\b(i|we|my|our|me|us|this|these|it|its|mera|meri|hamara)\b)"))
 SHAPE_RE = [(n, re.compile(p, re.I)) for n, p in SHAPES]
 

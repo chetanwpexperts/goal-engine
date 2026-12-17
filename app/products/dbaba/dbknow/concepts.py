@@ -14,6 +14,7 @@ MySQL/MariaDB and PostgreSQL are both shown, briefly.
 """
 
 import json
+import math
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -36,7 +37,7 @@ SHAPES = [                                     # (shape, pattern) in the order t
     # 'how many types of joins', 'types of keys in sql', 'join ke kitne types hote hain', 'index के प्रकार': a kinds question
     ("define", r"^(what are (the )?|list (the |all )?|name (the |all )?)?(different |main |all )?(types|kinds|categories|sorts) of\b|"
                r"\bhow many (different )?(types|kinds|sorts)\b|\b(kitne|kitni|kaun kaun se|kaunse|konse) (types?|prakar|tarah|kism)\b|"
-               r"\b(types?|prakar|kism) (kitne|kitni|kaun|kya)\b|\bke (types|prakar)\b|\bkaun kaun (se|si|sa)\b|प्रकार|कौन कौन"),
+               r"\b(types?|prakar|kism) (kitne|kitni|kaun|kya)\b|\bke (types|prakar)\b|\bkaun kaun (se|si|sa)\b|प्रकार|कौन कौन|कितन[ेी] (तरह|किस्म)"),
     ("compare", r"^which (one )?is (better|faster|safer)\b|\b(better|behtar|faster|tez)\b.*\b(ya|or)\b|बेहतर.*या|"
                 r"\bsame (hai|hain|h|he|hote|hota)\b|\bsame as\b|एक ही (है|हैं)|\bmein\b.*\bya\b.*\bmein\b|में .*या.* में"),
     ("compare", r"\b(ya|or)\b.*\b(kaunsa|konsa|kaun sa|kaunsi|which)\b.*\b(better|behtar|faster|tez|sahi|accha|acha)\b"),
@@ -97,6 +98,10 @@ SHAPES = [                                     # (shape, pattern) in the order t
 # a general yes/no question ('is mysql case sensitive', 'does a foreign key create an index'): answered when its words name a
 # known concept; never when it is about their own work ('should I add an index' after a query is a follow-up), and never a
 # reason to call an unknown question a concept question
+SHAPES.append(("compare", r"^(compare|contrast)\b|^how (does|do|is|are) .* differ\b"))
+SHAPES.append(("define", r"^(name|explain|describe|outline|list|state|walk (me )?through|give an? (overview|explanation))\b|"
+                         r"^(in|on|for|with) (my\s?sql|maria\s?db|postgre\w*|innodb|sql server|oracle|sqlite)\b|"
+                         r"^(how|why|what|which|when|where)\b"))
 SHAPES.append(("yesno", r"^(is|are|does|do|can|could|should|will|would)\b(?!.*\b(i|we|my|our|me|us|this|these|it|its|mera|meri|hamara)\b)"))
 SHAPE_RE = [(n, re.compile(p, re.I)) for n, p in SHAPES]
 
@@ -123,6 +128,12 @@ DB_MARK = re.compile(r"\b(sql|mysql|maria ?db|postgre\w*|query|queries|table|tab
 PERSONAL = re.compile(r"\b(my|mera|meri|mere|our|hamara|hamari|apna|apni|connect\w*|backup|restore|export|import|install\w*|"
                       r"size|version|password|login|user\w*|server|host|port|kitna|kitni|kitne)\b|मेरा|मेरी|हमारा", re.I)
 
+
+# a general question about how databases behave, worded the way exams and docs ask it (night T1)
+LESSON_LEAD = re.compile(r"^\s*(why|how|what|which|when|explain|describe|compare|contrast|name|list|outline|give|state|"
+                         r"walk (me )?through|is|are|does|do|can|in (my\s?sql|maria\s?db|postgre\w*|innodb)\b)", re.I)
+MINE = re.compile(r"\b(my|our|mine|this|that|these|those|the above|mera|meri|mere|hamara|hamari|ye|yeh|iss)\b", re.I)
+FAIL_WORDS = re.compile(r"\b(errors?|fail(s|ed|ing)?|failure|throws?|exception|warnings?)\b", re.I)
 
 LETTER = r"[\wऀ-ॿ]"                     # a letter, Devanagari vowel signs included (\w alone misses them)
 
@@ -153,6 +164,13 @@ def pack() -> dict:
         c["_groups"] = [[re.compile(rf"(?<!{LETTER})" + t.replace(r"\w", LETTER) + rf"(?!{LETTER})", re.I) for t in g]
                         for g in c["terms"]]
         c["_weight"] = [sum(_plain_len(t) for t in g) + 6 * (len(g) - 1) for g in c["terms"]]
+    # how common each term group is: the number of OTHER concepts whose own phrasings it also matches. A long question names
+    # several things ('LAST_VALUE ... OVER (PARTITION BY ...) ... frame'); the rare, telling word decides its topic, not the
+    # words every window or every engine lesson shares (night T1)
+    said = [(c["id"], _clean(p)) for c in data["concepts"] for ph in c["phrasings"].values() for p in ph]
+    n = len(data["concepts"])
+    for c in data["concepts"]:
+        c["_idf"] = [[math.log((n + 1) / (1 + len({cid for cid, p in said if rx.search(p)}))) for rx in g] for g in c["_groups"]]
     return data
 
 
@@ -197,6 +215,32 @@ def _score(c: dict, t: str) -> int:
     return best
 
 
+def _score_long(c: dict, t: str, calls: str = "") -> float:
+    """A long question's score for a concept: its most telling matched term group (the rarer its words across all lessons, the
+    more it says), plus a little for each other group of the concept it also matches. A function the question calls
+    ('LAST_VALUE(x) OVER ...', 'GROUP_CONCAT(...) fails') is what it asks about, so a group naming it counts more."""
+    hit = []
+    for g, idf in zip(c["_groups"], c["_idf"]):
+        if all(rx.search(t) for rx in g):
+            v = max(idf) + 0.3 * (sum(idf) - max(idf))
+            hit.append(v * 1.3 if calls and any(rx.search(calls) for rx in g) else v)
+    return max(hit) + 0.2 * (len(hit) - 1) if hit else 0
+
+
+SQL_CALL = re.compile(r"\b([A-Za-z_][A-Za-z_0-9]*)\s*\(")
+NOT_CALLS = {"in", "values", "and", "or", "on", "as", "exists", "not", "from", "select", "where", "over", "using", "e", "eg", "ie",
+             "a", "b", "c", "d", "and", "with"}
+
+
+def _calls(text: str) -> str:
+    """The functions a question calls, as words ('LAST_VALUE revenue OVER' -> 'LAST_VALUE')."""
+    return " ".join(n for n in SQL_CALL.findall(text or "") if n.lower() not in NOT_CALLS)
+
+
+LONG = 80                                      # a question this long is usually worded like a docs or exam question
+LONG_MIN = 4.5                                 # in one, a lesson needs a word at least this telling (about 1 lesson in 20 uses it)
+
+
 def _is_work(text: str) -> bool:
     """A pasted query, a pasted error, or a complaint about their own query/database: the checker's or diagnoser's job."""
     from app.products.shared.core import query_in
@@ -215,6 +259,12 @@ def _is_work(text: str) -> bool:
         pass
     if OTHER_FIELD.search(text or "") and not DB_TO_SHEET.search(text or ""):
         return True
+    lesson = re.sub(r"'[^']*'", " ", text or "")              # a year or code inside a quoted value is no error number
+    if OWN_WORK.search(text or "") and not OWN_WORK.search(lesson):
+        return False
+    if (LESSON_LEAD.search(lesson) and not MINE.search(lesson) and not SLOW.search(lesson)
+            and not OWN_WORK.search(FAIL_WORDS.sub(" ", lesson))):
+        return False                            # 'why does GROUP_CONCAT fail in PostgreSQL': how a database behaves, a lesson
     if OWN_WORK.search(text or ""):
         # 'slow' alone in a general question ('why is a big OFFSET slow', 'do indexes slow down inserts', 'how to find slow
         # queries') is a lesson; with the person's own query, database, site or app it is their problem, for the checker
@@ -241,7 +291,9 @@ def match(text: str) -> dict | None:
     if sh is None or _is_work(text):
         return None
     t = _clean(text)
-    scored = sorted(((_score(c, t), c) for c in concepts()), key=lambda x: -x[0])
+    long_q = len(t) >= LONG
+    calls = _calls(text)
+    scored = sorted((((_score_long(c, t, calls) if long_q else _score(c, t)), c) for c in concepts()), key=lambda x: -x[0])
     top, best = scored[0]
     if top and sh == "compare":                 # 'X vs Y': a comparison concept that names both, when there is one
         pair = [(s, c) for s, c in scored if s and c.get("kind") == "compare"]
@@ -249,8 +301,12 @@ def match(text: str) -> dict | None:
             top, best = pair[0]
     if top and best.get("id") in ENGINE_PAIRS:   # 'X in MySQL vs PostgreSQL': the topic's own lesson, when there is one
         topic = [(s_, c) for s_, c in scored if s_ and c.get("id") not in ENGINE_PAIRS]
-        if topic and topic[0][0] >= top * 0.6:
+        if topic and topic[0][0] >= (LONG_MIN if long_q else top * 0.6):
             top, best = topic[0]
+    if long_q and top and best.get("id") in ENGINE_PAIRS:
+        top = 0                                 # a long question that only names databases: its topic isn't one I know yet
+    if long_q and top and top < LONG_MIN:
+        top = 0                                 # only an everyday word matched ('index', 'like'): not this lesson
     eng = engine_named(text)
     if top and eng:                             # a database's own concept answers a question that names that database (E1)
         own = [(s, c) for s, c in scored if s and c.get("engine") == eng]

@@ -41130,6 +41130,2056 @@
     "postgresql",
     "sqlite"
    ]
+  },
+  {
+   "id": "acid",
+   "kind": "concept",
+   "title": {
+    "en": "ACID (and how a database keeps it)",
+    "hinglish": "ACID (and how a database keeps it)",
+    "hindi": "ACID (and how a database keeps it)"
+   },
+   "terms": [
+    [
+     "acid"
+    ],
+    [
+     "atomicity"
+    ],
+    [
+     "durability"
+    ],
+    [
+     "(write.ahead log|wal|redo log)",
+     "(crash|durab\\w*|commit)"
+    ],
+    [
+     "acid",
+     "(database|transaction\\w*|property|properties|sql|db|kya|क्या)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is acid in a database",
+     "how does a database guarantee durability",
+     "what does atomicity mean"
+    ],
+    "hinglish": [
+     "acid kya hai",
+     "durability kaise milti hai database mein"
+    ],
+    "hindi": [
+     "ACID क्या है",
+     "डेटाबेस durability कैसे देता है"
+    ]
+   },
+   "answer": {
+    "en": "ACID is what a transaction promises. Atomicity: all of its changes happen or none do (a failure or ROLLBACK undoes the lot). Consistency: it moves the data from one valid state to another, so constraints, keys and checks still hold. Isolation: transactions running at the same time don't see each other's half-done work (how strictly is the isolation level). Durability: once COMMIT returns, the change survives a crash. Durability comes from a write-ahead log: the change is first written to a log on disk (PostgreSQL's WAL, InnoDB's redo log) and flushed at COMMIT; the data pages are written later, and after a crash the log is replayed. Atomicity uses undo information (InnoDB's undo log; PostgreSQL simply never marks the aborted transaction's row versions as committed).",
+    "hinglish": "ACID transaction ka vaada hai. Atomicity: saare badlaav honge ya ek bhi nahi. Consistency: constraints aur keys sahi rehte hain. Isolation: saath chal rahe transactions ek doosre ka adhoora kaam nahi dekhte (kitna, ye isolation level batata hai). Durability: COMMIT ke baad badlaav crash ke baad bhi rehta hai. Ye write-ahead log se aata hai: badlaav pehle log mein disk pe likha jaata hai (PostgreSQL ka WAL, InnoDB ka redo log), COMMIT pe flush hota hai, aur crash ke baad log dobara chalaya jaata hai. Atomicity undo jaankari se aati hai (InnoDB undo log).",
+    "hindi": "ACID transaction का वादा है। Atomicity: सारे बदलाव होंगे या एक भी नहीं। Consistency: constraints और keys सही रहते हैं। Isolation: साथ चल रहे transactions एक-दूसरे का अधूरा काम नहीं देखते। Durability: COMMIT के बाद बदलाव crash के बाद भी रहता है। यह write-ahead log से आता है: बदलाव पहले log में disk पर लिखा जाता है (PostgreSQL का WAL, InnoDB का redo log), COMMIT पर flush होता है, और crash के बाद log दोबारा चलाया जाता है।"
+   },
+   "mistake": {
+    "en": "Turning off the flush at commit (innodb_flush_log_at_trx_commit=2, synchronous_commit=off) for speed and forgetting it gives up durability: the last second of commits can be lost in a crash.",
+    "hinglish": "Speed ke liye commit pe flush band karna (innodb_flush_log_at_trx_commit=2, synchronous_commit=off) aur bhool jaana: crash mein aakhri second ke commits kho sakte hain.",
+    "hindi": "Speed के लिए commit पर flush बंद करना और भूल जाना: crash में आखिरी second के commits खो सकते हैं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, stock FROM products WHERE id = 1"
+     },
+     "columns": [
+      "id",
+      "stock"
+     ],
+     "result": [
+      [
+       "1",
+       "12"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "InnoDB redo log + undo log; innodb_flush_log_at_trx_commit=1 (default) flushes at every commit; MyISAM has no transactions.",
+    "mariadb": "Same as MySQL for InnoDB; Aria is crash-safe but not transactional.",
+    "postgresql": "WAL in pg_wal; fsync at commit unless synchronous_commit=off; aborted row versions stay invisible and VACUUM removes them.",
+    "sqlserver": "Notes only: transaction log with write-ahead logging.",
+    "oracle": "Notes only: redo logs for durability, undo segments for rollback and read consistency.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "transaction",
+    "isolation_levels",
+    "mvcc"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/wal-intro.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "txid_wraparound",
+   "kind": "concept",
+   "title": {
+    "en": "Transaction ID wraparound and FREEZE (PostgreSQL)",
+    "hinglish": "Transaction ID wraparound and FREEZE (PostgreSQL)",
+    "hindi": "Transaction ID wraparound and FREEZE (PostgreSQL)"
+   },
+   "terms": [
+    [
+     "wrap.?around"
+    ],
+    [
+     "freez\\w*",
+     "(transaction id|txid|xid|vacuum)\\w*"
+    ],
+    [
+     "(xid|txid|transaction id)\\w*",
+     "(32.?bit|run out|exhaust\\w*|limit)"
+    ],
+    [
+     "datfrozenxid"
+    ],
+    [
+     "(transaction id|txid|xid)\\w*",
+     "wrap.?around"
+    ],
+    [
+     "(transaction id|txid|xid)\\w*",
+     "(run\\w* out|exhaust\\w*)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is transaction id wraparound in postgresql",
+     "why does postgres need vacuum freeze",
+     "what happens when postgres runs out of transaction ids"
+    ],
+    "hinglish": [
+     "postgres mein transaction id wraparound kya hai",
+     "vacuum freeze kyun chahiye"
+    ],
+    "hindi": [
+     "PostgreSQL में transaction ID wraparound क्या है"
+    ]
+   },
+   "answer": {
+    "en": "PostgreSQL stamps every row version with the 32-bit id of the transaction that wrote it, and decides visibility by comparing ids. 32 bits give about 4 billion ids, and comparison works on a circle of about 2 billion each way, so very old ids would suddenly look 'in the future' and their rows would vanish. To prevent that, VACUUM FREEZE marks old row versions as frozen (visible to everyone, id no longer compared). Autovacuum does this on its own (anti-wraparound vacuum, driven by autovacuum_freeze_max_age, 200 million by default). If it can't keep up (autovacuum off, a very long transaction or an old replication slot holding the horizon back), PostgreSQL warns and finally refuses new transactions until a VACUUM is run. Watch age(datfrozenxid) per database and age(relfrozenxid) per table.",
+    "hinglish": "PostgreSQL har row version pe likhne wale transaction ki 32-bit id lagata hai aur ids compare karke visibility tay karta hai. Lagbhag 4 billion ids hoti hain aur comparison ek circle pe hota hai, isliye bahut purani ids achanak 'future' ki lagengi aur rows gayab ho jaayengi. Isse bachne ke liye VACUUM FREEZE purani rows ko frozen mark karta hai. Autovacuum ye khud karta hai (autovacuum_freeze_max_age, default 200 million). Agar wo peeche reh jaaye (autovacuum band, bahut lamba transaction, purana replication slot), PostgreSQL warning deta hai aur aakhir mein naye transactions band kar deta hai jab tak VACUUM na chale. age(datfrozenxid) dekhte raho.",
+    "hindi": "PostgreSQL हर row version पर लिखने वाले transaction की 32-bit id लगाता है और ids की तुलना से visibility तय करता है। लगभग 4 billion ids होती हैं, इसलिए बहुत पुरानी ids अचानक 'भविष्य' की लगेंगी और rows गायब हो जाएँगी। इससे बचने के लिए VACUUM FREEZE पुरानी rows को frozen करता है; autovacuum यह खुद करता है। अगर वह पीछे रह जाए तो PostgreSQL नए transactions रोक देता है जब तक VACUUM न चले। age(datfrozenxid) पर नज़र रखें।"
+   },
+   "mistake": {
+    "en": "Turning autovacuum off on a busy table, or leaving a transaction or replication slot open for days: freezing can't advance and the database moves toward the wraparound shutdown.",
+    "hinglish": "Busy table pe autovacuum band karna, ya transaction / replication slot dino tak khula chhodna: freeze aage nahi badhta.",
+    "hindi": "Busy table पर autovacuum बंद करना, या transaction / replication slot दिनों तक खुला छोड़ना: freeze आगे नहीं बढ़ता।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT 'age(datfrozenxid)' AS watch",
+      "postgresql": "SELECT 'age(datfrozenxid)' AS watch"
+     },
+     "columns": [
+      "watch"
+     ],
+     "result": [
+      [
+       "age(datfrozenxid)"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Not a MySQL concern: InnoDB transaction ids are 48-bit and old versions live in the undo log.",
+    "mariadb": "Not a MariaDB concern (InnoDB, 48-bit ids).",
+    "postgresql": "SELECT datname, age(datfrozenxid) FROM pg_database; VACUUM (FREEZE) table; autovacuum_freeze_max_age 200M; 64-bit xid epochs are tracked but tuples still store 32 bits.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "mvcc",
+    "long_transaction",
+    "visibility_map"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/routine-vacuuming.html#VACUUM-FOR-WRAPAROUND",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "visibility_map",
+   "kind": "concept",
+   "title": {
+    "en": "Visibility map and index-only scans (PostgreSQL)",
+    "hinglish": "Visibility map and index-only scans (PostgreSQL)",
+    "hindi": "Visibility map and index-only scans (PostgreSQL)"
+   },
+   "terms": [
+    [
+     "visibility map"
+    ],
+    [
+     "index.only scan\\w*"
+    ],
+    [
+     "heap fetch\\w*"
+    ],
+    [
+     "all.visible"
+    ],
+    [
+     "index.only scan\\w*",
+     "(still|phir bhi|फिर भी|heap)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is the visibility map in postgresql",
+     "why does an index only scan still read the table",
+     "what are heap fetches"
+    ],
+    "hinglish": [
+     "postgres mein visibility map kya hai",
+     "index only scan phir bhi table kyun padhta hai"
+    ],
+    "hindi": [
+     "PostgreSQL में visibility map क्या है"
+    ]
+   },
+   "answer": {
+    "en": "In PostgreSQL an index doesn't store whether a row version is visible to your transaction; that lives with the row in the table (the heap). So an index-only scan can skip the table only for pages the visibility map marks all-visible (every row on the page is visible to everyone). VACUUM sets those bits; any change to a page clears its bit. On a table that changes a lot or hasn't been vacuumed, an 'Index Only Scan' still visits the heap: EXPLAIN (ANALYZE) shows it as 'Heap Fetches: N'. Vacuum the table (or tune autovacuum for it) and the heap fetches drop. The map also lets VACUUM skip pages with nothing to clean.",
+    "hinglish": "PostgreSQL mein index ye nahi rakhta ki row version aapke transaction ko dikhta hai ya nahi; wo table (heap) mein row ke saath hota hai. Isliye index-only scan table ko sirf un pages ke liye chhod sakta hai jinhe visibility map all-visible maanta hai. VACUUM ye bit set karta hai, page badalne pe bit hat jaata hai. Bahut badalne wali ya bina vacuum ki table pe EXPLAIN ANALYZE 'Heap Fetches: N' dikhata hai. VACUUM chalao to ye kam hoga.",
+    "hindi": "PostgreSQL में index यह नहीं रखता कि row version आपके transaction को दिखता है या नहीं; वह table (heap) में row के साथ होता है। इसलिए index-only scan table को सिर्फ उन pages के लिए छोड़ सकता है जिन्हें visibility map all-visible मानता है। VACUUM यह bit लगाता है, page बदलने पर bit हट जाता है। EXPLAIN ANALYZE में 'Heap Fetches: N' दिखे तो VACUUM चलाइए।"
+   },
+   "mistake": {
+    "en": "Expecting a covering index to avoid the table on a busy, rarely vacuumed table: without all-visible pages every row is still checked in the heap.",
+    "hinglish": "Busy, kam vacuum wali table pe covering index se table na padhne ki ummeed: all-visible pages ke bina har row heap mein jaanchi jaati hai.",
+    "hindi": "Busy, कम vacuum वाली table पर covering index से table न पढ़ने की उम्मीद: all-visible pages के बिना हर row heap में जाँची जाती है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id FROM orders WHERE id <= 3 ORDER BY id"
+     },
+     "columns": [
+      "id"
+     ],
+     "result": [
+      [
+       "1"
+      ],
+      [
+       "2"
+      ],
+      [
+       "3"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "No visibility map: an InnoDB secondary index that covers the query needs no table lookup (but may check undo for very recent changes).",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "EXPLAIN (ANALYZE) shows Index Only Scan ... Heap Fetches; VACUUM sets all-visible bits; pg_visibility extension inspects the map.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "covering_index",
+    "mvcc",
+    "txid_wraparound"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://www.postgresql.org/docs/current/storage-vm.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "hot_updates",
+   "kind": "concept",
+   "title": {
+    "en": "HOT updates and fillfactor (PostgreSQL)",
+    "hinglish": "HOT updates and fillfactor (PostgreSQL)",
+    "hindi": "HOT updates and fillfactor (PostgreSQL)"
+   },
+   "terms": [
+    [
+     "\\bhot\\b",
+     "(update|tuple|chain)\\w*"
+    ],
+    [
+     "heap.only tuple\\w*"
+    ],
+    [
+     "fillfactor"
+    ],
+    [
+     "fill factor"
+    ],
+    [
+     "update\\w*",
+     "bloat\\w*",
+     "index\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is a hot update in postgresql",
+     "what does fillfactor do",
+     "why do updates bloat indexes in postgres"
+    ],
+    "hinglish": [
+     "postgres mein hot update kya hai",
+     "fillfactor kya karta hai"
+    ],
+    "hindi": [
+     "PostgreSQL में HOT update क्या है"
+    ]
+   },
+   "answer": {
+    "en": "A PostgreSQL UPDATE writes a new version of the row. Normally every index then needs a new entry pointing at it, which costs writes and bloats indexes. A HOT (heap-only tuple) update avoids that when two things hold: no indexed column changed, and the new version fits on the same page. The old version then points to the new one, and indexes are left alone. fillfactor decides how full INSERTs pack a page (100% for tables by default); setting it lower, e.g. ALTER TABLE t SET (fillfactor = 80), leaves room on each page so updates can stay HOT. Check pg_stat_user_tables.n_tup_hot_upd against n_tup_upd. InnoDB updates rows in place and keeps the old version in the undo log, so it has no HOT; its index fill factor is innodb_fill_factor.",
+    "hinglish": "PostgreSQL ka UPDATE row ka naya version likhta hai, aur aam taur pe har index ko nayi entry chahiye, jisse writes aur index bloat badhte hain. HOT update ye bachata hai jab koi indexed column nahi badla aur naya version usi page pe fit ho jaaye. fillfactor batata hai INSERT page ko kitna bhare (table ka default 100%); kam karne se (ALTER TABLE t SET (fillfactor = 80)) page pe jagah bachti hai aur updates HOT reh sakte hain. pg_stat_user_tables mein n_tup_hot_upd dekho.",
+    "hindi": "PostgreSQL का UPDATE row का नया version लिखता है, और आम तौर पर हर index को नई entry चाहिए। HOT update यह बचाता है जब कोई indexed column नहीं बदला और नया version उसी page पर आ जाए। fillfactor बताता है कि INSERT page को कितना भरे; इसे कम करने से page पर जगह बचती है और updates HOT रह सकते हैं।"
+   },
+   "mistake": {
+    "en": "Indexing a column that is updated all the time (a last_seen or counter column): every update then changes an indexed column and can never be HOT.",
+    "hinglish": "Har waqt badalne wale column (last_seen, counter) pe index: har update indexed column badalta hai aur kabhi HOT nahi hota.",
+    "hindi": "हर समय बदलने वाले column पर index: हर update indexed column बदलता है और कभी HOT नहीं होता।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, stock FROM products WHERE id = 2"
+     },
+     "columns": [
+      "id",
+      "stock"
+     ],
+     "result": [
+      [
+       "2",
+       "0"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "No HOT: InnoDB updates in place and writes the old version to the undo log; innodb_fill_factor sets index page fill on builds.",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "HOT needs no indexed column changed and room on the page; ALTER TABLE ... SET (fillfactor = 70..90); pg_stat_user_tables.n_tup_hot_upd.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "mvcc",
+    "too_many_indexes",
+    "visibility_map"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://www.postgresql.org/docs/current/storage-hot.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "doublewrite_buffer",
+   "kind": "concept",
+   "title": {
+    "en": "Torn pages: InnoDB doublewrite and PostgreSQL full-page writes",
+    "hinglish": "Torn pages: InnoDB doublewrite and PostgreSQL full-page writes",
+    "hindi": "Torn pages: InnoDB doublewrite and PostgreSQL full-page writes"
+   },
+   "terms": [
+    [
+     "doublewrite"
+    ],
+    [
+     "double write"
+    ],
+    [
+     "torn page\\w*"
+    ],
+    [
+     "(partial|half).?written page\\w*"
+    ],
+    [
+     "full.page.writes?"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is the innodb doublewrite buffer",
+     "what is a torn page",
+     "what does full_page_writes do in postgres"
+    ],
+    "hinglish": [
+     "innodb doublewrite buffer kya hai",
+     "torn page kya hota hai"
+    ],
+    "hindi": [
+     "InnoDB doublewrite buffer क्या है"
+    ]
+   },
+   "answer": {
+    "en": "A database page (16 KB in InnoDB, 8 KB in PostgreSQL) is bigger than what the disk writes atomically, so a crash in the middle of writing it can leave a torn page: half old, half new, which the redo log alone can't repair. InnoDB first writes pages to the doublewrite buffer (a separate area, written sequentially and flushed), then to their real place; after a crash a torn page is restored from the doublewrite copy and then the redo log is applied. PostgreSQL solves the same problem differently: with full_page_writes = on (default), the first change to a page after each checkpoint writes the whole page image into the WAL, so recovery can rebuild it. Both cost extra writes; turn them off only on storage that guarantees atomic page writes.",
+    "hinglish": "Database page (InnoDB 16 KB, PostgreSQL 8 KB) disk ke ek atomic write se bada hota hai, isliye likhte waqt crash se 'torn page' ban sakta hai: aadha purana, aadha naya. InnoDB pehle pages doublewrite buffer mein likhta hai, phir asli jagah; crash ke baad torn page wahan se theek hota hai, phir redo log lagta hai. PostgreSQL mein full_page_writes = on checkpoint ke baad page ka pehla badlaav poore page ke saath WAL mein likhta hai.",
+    "hindi": "Database page disk के एक atomic write से बड़ा होता है, इसलिए लिखते समय crash से torn page बन सकता है: आधा पुराना, आधा नया। InnoDB पहले pages doublewrite buffer में लिखता है, फिर असली जगह; crash के बाद torn page वहाँ से ठीक होता है। PostgreSQL में full_page_writes checkpoint के बाद पहले बदलाव पर पूरा page WAL में लिखता है।"
+   },
+   "mistake": {
+    "en": "Disabling innodb_doublewrite or full_page_writes to speed up writes on ordinary disks: a power cut can then leave a page that no log can repair.",
+    "hinglish": "Aam disk pe speed ke liye innodb_doublewrite ya full_page_writes band karna: bijli jaane pe page aisa bigad sakta hai jise koi log theek nahi kar sakta.",
+    "hindi": "आम disk पर speed के लिए innodb_doublewrite या full_page_writes बंद करना: बिजली जाने पर page ऐसा बिगड़ सकता है जिसे कोई log ठीक नहीं कर सकता।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT 1 AS ok"
+     },
+     "columns": [
+      "ok"
+     ],
+     "result": [
+      [
+       "1"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "innodb_doublewrite = ON by default; separate doublewrite files from 8.0.20.",
+    "mariadb": "innodb_doublewrite = ON by default (also skipped on atomic-write storage).",
+    "postgresql": "full_page_writes = on by default; WAL compression (wal_compression) reduces its cost.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "acid",
+    "mvcc"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.0/en/innodb-doublewrite-buffer.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "page_split",
+   "kind": "concept",
+   "title": {
+    "en": "B-tree page splits (random vs increasing keys)",
+    "hinglish": "B-tree page splits (random vs increasing keys)",
+    "hindi": "B-tree page splits (random vs increasing keys)"
+   },
+   "terms": [
+    [
+     "page split\\w*"
+    ],
+    [
+     "(random|uuid)\\w*",
+     "(insert\\w*|primary key|index)",
+     "(fragment\\w*|split\\w*|slow\\w*)"
+    ],
+    [
+     "page split\\w*",
+     "(index\\w*|b.?tree|innodb|what|kya|क्या)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is a page split in an index",
+     "why are random uuid primary keys slow to insert"
+    ],
+    "hinglish": [
+     "index mein page split kya hai",
+     "random uuid primary key insert slow kyun hota hai"
+    ],
+    "hindi": [
+     "index में page split क्या है"
+    ]
+   },
+   "answer": {
+    "en": "A B-tree keeps keys sorted in fixed-size pages. Inserting a key into a full page splits it in two, moving about half the entries to a new page: extra writes, half-empty pages and a bigger, fragmented index. With an increasing key (AUTO_INCREMENT, identity, a time-ordered UUIDv7) new keys always go to the right-most page, which fills up and splits rarely. With random keys (UUIDv4) every insert lands on a random page, so pages split all over, the working set no longer fits in memory and inserts slow down. This matters most for InnoDB, where the table itself is the primary-key B-tree, so a random primary key fragments the whole table. Rebuild with OPTIMIZE TABLE (InnoDB) or REINDEX (PostgreSQL); prefer increasing or time-ordered keys.",
+    "hinglish": "B-tree keys ko sorted pages mein rakhta hai. Bhare page mein key daalne se page do mein bant jaata hai (page split): zyada writes, aadhe khaali pages, bada index. Badhti key (AUTO_INCREMENT, UUIDv7) hamesha aakhri page pe jaati hai, split kam. Random key (UUIDv4) har baar kisi bhi page pe jaati hai, split har jagah, memory mein fit nahi hota. InnoDB mein table hi primary-key B-tree hai, isliye random primary key poori table bikhra deti hai.",
+    "hindi": "B-tree keys को sorted pages में रखता है। भरे page में key डालने से page दो में बँट जाता है: ज़्यादा writes, आधे खाली pages। बढ़ती key (AUTO_INCREMENT) हमेशा आखिरी page पर जाती है, split कम। Random key (UUIDv4) हर बार किसी भी page पर जाती है। InnoDB में table ही primary-key B-tree है, इसलिए random primary key पूरी table बिखेर देती है।"
+   },
+   "mistake": {
+    "en": "Using a random UUIDv4 as the InnoDB primary key of a big, insert-heavy table: inserts get slower as the table grows, and every secondary index also stores that 16-byte key.",
+    "hinglish": "Badi, insert-heavy InnoDB table ki primary key random UUIDv4 rakhna: table badhne ke saath inserts dheeme.",
+    "hindi": "बड़ी, insert-heavy InnoDB table की primary key random UUIDv4 रखना: table बढ़ने के साथ inserts धीमे।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id FROM orders ORDER BY id DESC LIMIT 2"
+     },
+     "columns": [
+      "id"
+     ],
+     "result": [
+      [
+       "8"
+      ],
+      [
+       "7"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Table is the clustered PK B-tree; innodb_fill_factor; OPTIMIZE TABLE rebuilds; UUID_TO_BIN(uuid, 1) reorders v1 UUIDs.",
+    "mariadb": "Same as MySQL; UUID type (10.7+) stores it compactly.",
+    "postgresql": "Heap table, so random keys split only the index; REINDEX CONCURRENTLY; B-tree deduplication (13+).",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "uuid_vs_auto_increment",
+    "clustered_index",
+    "index"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.0/en/innodb-physical-structure.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "index_condition_pushdown",
+   "kind": "concept",
+   "title": {
+    "en": "Index Condition Pushdown (ICP)",
+    "hinglish": "Index Condition Pushdown (ICP)",
+    "hindi": "Index Condition Pushdown (ICP)"
+   },
+   "terms": [
+    [
+     "index condition pushdown"
+    ],
+    [
+     "\\bicp\\b"
+    ],
+    [
+     "using index condition"
+    ],
+    [
+     "using index condition",
+     "(explain|extra|mean\\w*|matlab|मतलब)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is index condition pushdown",
+     "what does using index condition mean in explain"
+    ],
+    "hinglish": [
+     "index condition pushdown kya hai",
+     "explain mein using index condition ka matlab"
+    ],
+    "hindi": [
+     "Index Condition Pushdown क्या है"
+    ]
+   },
+   "answer": {
+    "en": "With a composite index, MySQL/MariaDB may only use the left part of the index to find a range (a column after a range condition, or a LIKE '%x%' on an indexed column, can't narrow the range). Without ICP, the engine reads the full row from the table for every index entry in the range and only then checks the other conditions. With ICP the server pushes those conditions down to the storage engine, which checks them on the index entry first and reads the table row only when they pass: fewer row reads. EXPLAIN shows it as 'Using index condition'. It's on by default (optimizer_switch index_condition_pushdown=on). PostgreSQL has no setting by that name: its index scans check every indexed column condition inside the index ('Index Cond'), and a condition on a non-indexed column is a 'Filter' after the row is fetched.",
+    "hinglish": "Composite index mein MySQL/MariaDB range dhoondhne ke liye sirf index ka left hissa use kar paata hai. ICP ke bina har entry ke liye poori row table se padhi jaati hai, phir baaki conditions check hoti hain. ICP mein ye conditions index entry pe hi check hoti hain aur row tabhi padhi jaati hai jab wo pass ho: kam reads. EXPLAIN mein 'Using index condition' dikhta hai. PostgreSQL mein ye 'Index Cond' aur 'Filter' ke roop mein dikhta hai.",
+    "hindi": "Composite index में MySQL/MariaDB range ढूँढने के लिए सिर्फ index का बायाँ हिस्सा इस्तेमाल कर पाता है। ICP में बाकी conditions index entry पर ही जाँची जाती हैं और row तभी पढ़ी जाती है जब वे pass हों: कम reads। EXPLAIN में 'Using index condition' दिखता है।"
+   },
+   "mistake": {
+    "en": "Reading 'Using index condition' as 'the whole WHERE used the index': only the leftmost part narrowed the range; the rest was checked entry by entry.",
+    "hinglish": "'Using index condition' ka matlab ye samajhna ki poora WHERE index se chala: range sirf left hisse se bana.",
+    "hindi": "'Using index condition' का मतलब यह समझना कि पूरा WHERE index से चला: range सिर्फ बाएँ हिस्से से बना।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, last_name FROM employees WHERE department_id = 1 AND last_name LIKE '%a%' ORDER BY id"
+     },
+     "columns": [
+      "id",
+      "last_name"
+     ],
+     "result": [
+      [
+       "1",
+       "Rao"
+      ],
+      [
+       "2",
+       "Mehta"
+      ],
+      [
+       "3",
+       "Kapoor"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "On by default from 5.6; EXPLAIN Extra: Using index condition; optimizer_switch='index_condition_pushdown=off' to compare.",
+    "mariadb": "Same (5.3+).",
+    "postgresql": "No ICP setting: Index Cond checks indexed columns in the index; Filter checks the rest after the heap fetch.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "composite_index",
+    "leftmost_prefix",
+    "explain"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "create_index_concurrently",
+   "kind": "concept",
+   "title": {
+    "en": "Building an index without blocking writes",
+    "hinglish": "Building an index without blocking writes",
+    "hindi": "Building an index without blocking writes"
+   },
+   "terms": [
+    [
+     "create index concurrently"
+    ],
+    [
+     "concurrently",
+     "index"
+    ],
+    [
+     "(invalid|failed)",
+     "index",
+     "(concurrent\\w*|build)"
+    ],
+    [
+     "reindex concurrently"
+    ],
+    [
+     "create index concurrently",
+     "(fail\\w*|invalid|what|kya|क्या|inside|andar|transaction\\w*|work\\w*)"
+    ],
+    [
+     "(concurrent\\w*|concurrently)",
+     "index",
+     "(fail\\w*|invalid)"
+    ],
+    [
+     "create index concurrently",
+     "(inside|within|andar|अंदर)",
+     "transaction\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is create index concurrently",
+     "what happens if create index concurrently fails",
+     "why is an index invalid after a failed concurrent build"
+    ],
+    "hinglish": [
+     "create index concurrently kya hai",
+     "concurrently banane pe invalid index kya hota hai"
+    ],
+    "hindi": [
+     "CREATE INDEX CONCURRENTLY क्या है"
+    ]
+   },
+   "answer": {
+    "en": "A plain CREATE INDEX in PostgreSQL blocks INSERT/UPDATE/DELETE on the table until it finishes. CREATE INDEX CONCURRENTLY builds it without blocking writes: it scans the table twice and waits for transactions that might still change it, so it is slower, can't run inside a transaction block, and only one can work on a table at a time. If it fails midway (a duplicate in a UNIQUE index, a deadlock, a cancel), it leaves an INVALID index behind: not used for reads, but still updated on every write. Find it (\\d table, or pg_index.indisvalid = false), DROP INDEX CONCURRENTLY it and build it again (or REINDEX INDEX CONCURRENTLY). MySQL/MariaDB InnoDB: CREATE INDEX ... ALGORITHM=INPLACE, LOCK=NONE lets writes go on; a failure rolls the build back with no leftover index. Both still need a short metadata lock at start and end.",
+    "hinglish": "PostgreSQL ka saadha CREATE INDEX table pe writes rok deta hai. CREATE INDEX CONCURRENTLY writes nahi rokta: table do baar padhta hai, dheema hai, transaction block ke andar nahi chalta. Beech mein fail ho (UNIQUE mein duplicate, deadlock, cancel) to INVALID index chhod deta hai: reads mein use nahi hota par har write pe update hota hai. Use DROP INDEX CONCURRENTLY karke dobara banao. MySQL/MariaDB mein ALGORITHM=INPLACE, LOCK=NONE; fail hone pe kuch nahi bachta.",
+    "hindi": "PostgreSQL का सादा CREATE INDEX table पर writes रोक देता है। CREATE INDEX CONCURRENTLY writes नहीं रोकता, पर धीमा है और transaction के अंदर नहीं चलता। बीच में fail हो तो INVALID index छोड़ देता है: reads में काम नहीं आता पर हर write पर update होता है। उसे DROP INDEX CONCURRENTLY करके दोबारा बनाइए।"
+   },
+   "mistake": {
+    "en": "Leaving an INVALID index after a failed concurrent build: it slows every write and helps no read.",
+    "hinglish": "Fail hue concurrent build ke baad INVALID index chhod dena: har write dheema, read ko koi fayda nahi.",
+    "hindi": "Fail हुए concurrent build के बाद INVALID index छोड़ देना: हर write धीमा, read को कोई फायदा नहीं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "CREATE INDEX lab_ix_email ON lab_customers (email) ALGORITHM=INPLACE LOCK=NONE",
+      "postgresql": "CREATE INDEX lab_ix_email ON lab_customers (email)"
+     },
+     "changed": "ok"
+    }
+   ],
+   "engines": {
+    "mysql": "ALGORITHM=INPLACE, LOCK=NONE (writes go on); a failed build is rolled back; metadata lock waits on long transactions.",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "CREATE INDEX CONCURRENTLY / DROP INDEX CONCURRENTLY / REINDEX ... CONCURRENTLY (12+); SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "online_ddl",
+    "index",
+    "unique"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "binlog_format",
+   "kind": "concept",
+   "title": {
+    "en": "Binary log formats: STATEMENT, ROW, MIXED",
+    "hinglish": "Binary log formats: STATEMENT, ROW, MIXED",
+    "hindi": "Binary log formats: STATEMENT, ROW, MIXED"
+   },
+   "terms": [
+    [
+     "binlog_format"
+    ],
+    [
+     "(binlog|binary log)\\w*",
+     "(format|statement|row|mixed)"
+    ],
+    [
+     "statement.based",
+     "replication"
+    ],
+    [
+     "row.based",
+     "replication"
+    ],
+    [
+     "statement.based",
+     "(logging|binlog\\w*|binary log\\w*|unsafe)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is the difference between statement and row based replication",
+     "what does binlog_format do",
+     "what is mixed binlog format"
+    ],
+    "hinglish": [
+     "statement aur row based replication mein farak",
+     "binlog_format kya hai"
+    ],
+    "hindi": [
+     "statement और row based replication में अंतर"
+    ]
+   },
+   "answer": {
+    "en": "MySQL and MariaDB write every change to the binary log, which replicas replay and point-in-time recovery uses. STATEMENT logs the SQL text: small, but a non-deterministic statement (NOW() is safe, but UUID(), RAND(), LIMIT without ORDER BY, some triggers and functions) can give different rows on the replica. ROW logs the changed rows themselves (before/after images): always gives the same result, but a big UPDATE produces a big log; binlog_row_image=MINIMAL shrinks it. MIXED logs statements and switches to row format for statements it knows are unsafe. ROW is the default in MySQL 5.7.7+ (and 8.0); MariaDB defaults to MIXED. PostgreSQL has no binlog: it replicates its WAL (physical) or decoded row changes (logical).",
+    "hinglish": "MySQL/MariaDB har badlaav binary log mein likhte hain jise replicas chalaate hain. STATEMENT SQL text likhta hai: chhota, par UUID(), RAND(), ORDER BY ke bina LIMIT jaise statements replica pe alag rows de sakte hain. ROW badli rows hi likhta hai: hamesha same nateeja, par bade UPDATE ka log bada. MIXED statement likhta hai aur unsafe statement pe row pe chala jaata hai. MySQL ka default ROW, MariaDB ka MIXED.",
+    "hindi": "MySQL/MariaDB हर बदलाव binary log में लिखते हैं। STATEMENT SQL text लिखता है: छोटा, पर UUID(), RAND() जैसे statements replica पर अलग rows दे सकते हैं। ROW बदली rows लिखता है: हमेशा वही नतीजा, पर बड़ा log। MIXED unsafe statement पर row पर चला जाता है। MySQL का default ROW, MariaDB का MIXED।"
+   },
+   "mistake": {
+    "en": "Running STATEMENT format with UPDATE ... LIMIT and no ORDER BY, or with UUID()/RAND(): the replica can quietly drift from the primary.",
+    "hinglish": "STATEMENT format mein ORDER BY ke bina UPDATE ... LIMIT ya UUID()/RAND(): replica chupchaap alag ho sakta hai.",
+    "hindi": "STATEMENT format में ORDER BY के बिना UPDATE ... LIMIT या UUID()/RAND(): replica चुपचाप अलग हो सकता है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT 'ROW' AS mysql_default_binlog_format",
+      "postgresql": "SELECT 'ROW' AS mysql_default_binlog_format"
+     },
+     "columns": [
+      "mysql_default_binlog_format"
+     ],
+     "result": [
+      [
+       "ROW"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "binlog_format ROW (default 5.7.7+), STATEMENT, MIXED; binlog_row_image FULL/MINIMAL; deprecated as a setting in 8.0.34 (ROW only in future).",
+    "mariadb": "Default MIXED; also ROW and STATEMENT.",
+    "postgresql": "No binlog: physical streaming replication ships WAL; logical replication decodes WAL into row changes (publications/subscriptions).",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "replication_types",
+    "deterministic_function"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.0/en/replication-formats.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "system_versioning",
+   "kind": "concept",
+   "title": {
+    "en": "System-versioned (temporal) tables",
+    "hinglish": "System-versioned (temporal) tables",
+    "hindi": "System-versioned (temporal) tables"
+   },
+   "terms": [
+    [
+     "system.versioning"
+    ],
+    [
+     "system.versioned"
+    ],
+    [
+     "system_time"
+    ],
+    [
+     "temporal table\\w*"
+    ],
+    [
+     "(history|old versions?)",
+     "(table|row)\\w*",
+     "(as of|point in time)"
+    ],
+    [
+     "(table|row)\\w*",
+     "(as it was|as of|kaisi thi|कैसी थी)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is a system versioned table",
+     "how to see a table as it was last week",
+     "what is for system_time as of"
+    ],
+    "hinglish": [
+     "system versioned table kya hai",
+     "table pichhle hafte kaisi thi kaise dekhe"
+    ],
+    "hindi": [
+     "system versioned table क्या है"
+    ]
+   },
+   "answer": {
+    "en": "A system-versioned table keeps every old version of every row with the time it was valid, so you can query the past. MariaDB (10.3+) has it built in: CREATE TABLE t (...) WITH SYSTEM VERSIONING (or ALTER TABLE t ADD SYSTEM VERSIONING) adds hidden row_start and row_end columns; an UPDATE or DELETE closes the old version instead of losing it. Then SELECT ... FROM t FOR SYSTEM_TIME AS OF TIMESTAMP '2024-06-01 10:00:00' shows the table at that moment; FOR SYSTEM_TIME BETWEEN ... AND ... or ALL shows history. It's the SQL:2011 standard (SQL Server has it too). MySQL and PostgreSQL don't have it: use a history table filled by triggers (PostgreSQL extensions such as temporal_tables do this).",
+    "hinglish": "System-versioned table har row ka har purana version uske valid samay ke saath rakhti hai. MariaDB (10.3+): CREATE TABLE ... WITH SYSTEM VERSIONING chhupe row_start aur row_end columns jodta hai; UPDATE/DELETE purana version band karta hai, mitata nahi. SELECT ... FOR SYSTEM_TIME AS OF TIMESTAMP '...' us samay ki table dikhata hai. MySQL aur PostgreSQL mein nahi hai: triggers wali history table banao.",
+    "hindi": "System-versioned table हर row का हर पुराना version उसके समय के साथ रखती है। MariaDB (10.3+): WITH SYSTEM VERSIONING छिपे row_start और row_end columns जोड़ता है। SELECT ... FOR SYSTEM_TIME AS OF TIMESTAMP '...' उस समय की table दिखाता है। MySQL और PostgreSQL में नहीं है: triggers वाली history table बनाइए।"
+   },
+   "mistake": {
+    "en": "Turning on versioning for a table that is updated constantly and never pruning it: history grows forever (use partitioning BY SYSTEM_TIME or DELETE HISTORY).",
+    "hinglish": "Har waqt update hone wali table pe versioning chalu karke history kabhi saaf na karna: history badhti rehti hai.",
+    "hindi": "हर समय update होने वाली table पर versioning चालू करके history कभी साफ न करना: history बढ़ती रहती है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, name FROM departments WHERE id = 1"
+     },
+     "columns": [
+      "id",
+      "name"
+     ],
+     "result": [
+      [
+       "1",
+       "Sales"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Not supported: use a history table and triggers.",
+    "mariadb": "WITH SYSTEM VERSIONING (10.3+); FOR SYSTEM_TIME AS OF / BETWEEN / FROM ... TO / ALL; DELETE HISTORY; PARTITION BY SYSTEM_TIME.",
+    "postgresql": "Not built in: trigger-filled history table, or an extension such as temporal_tables.",
+    "sqlserver": "Notes only: temporal tables: PERIOD FOR SYSTEM_TIME and FOR SYSTEM_TIME AS OF.",
+    "oracle": "Notes only: Flashback Query (AS OF TIMESTAMP) from undo.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "trigger",
+    "partition_table"
+   ],
+   "fundamentals": [
+    "time_ranges"
+   ],
+   "source": "https://mariadb.com/kb/en/system-versioned-tables/",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "replication_types",
+   "kind": "concept",
+   "title": {
+    "en": "Replication: how each database copies data",
+    "hinglish": "Replication: how each database copies data",
+    "hindi": "Replication: how each database copies data"
+   },
+   "terms": [
+    [
+     "replication"
+    ],
+    [
+     "replica\\w*",
+     "(lag|primary|master|slave|standby)"
+    ],
+    [
+     "galera"
+    ],
+    [
+     "streaming",
+     "(replication|wal)"
+    ],
+    [
+     "logical",
+     "replication"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what types of replication are there",
+     "how does postgresql replication work",
+     "what is galera cluster"
+    ],
+    "hinglish": [
+     "replication kitne tarah ki hoti hai",
+     "postgres replication kaise kaam karta hai"
+    ],
+    "hindi": [
+     "replication कितने तरह की होती है"
+    ]
+   },
+   "answer": {
+    "en": "PostgreSQL: physical streaming replication sends the WAL to standbys, which replay it byte for byte (a whole-server copy, read-only standbys, asynchronous by default, synchronous_commit/synchronous_standby_names for synchronous). Logical replication decodes the WAL into row changes and sends chosen tables (publications/subscriptions); it works across major versions. MySQL/MariaDB: the primary writes the binary log; replicas pull it (IO thread) and apply it (SQL/applier threads); asynchronous by default, semi-synchronous waits for at least one replica to receive it; GTIDs make failover easier. Galera (MariaDB Galera Cluster, Percona XtraDB Cluster) is multi-primary and virtually synchronous: a transaction's write set is sent to all nodes at commit and certified; if it conflicts with another node's write it is rolled back (certification failure, a deadlock error to the app). Replica lag: async replicas can be behind, so reads right after a write may be stale.",
+    "hinglish": "PostgreSQL: physical streaming replication WAL standby ko bhejti hai jo use byte-by-byte chalaata hai (poore server ki copy, default async). Logical replication WAL ko row changes mein badal ke chuni tables bhejti hai. MySQL/MariaDB: primary binary log likhta hai, replicas use padh ke chalaate hain; default async, semi-sync kam se kam ek replica ke paane ka intezaar karta hai. Galera multi-primary hai: commit pe write set sab nodes ko jaata hai aur certify hota hai; conflict ho to rollback.",
+    "hindi": "PostgreSQL: physical streaming replication WAL standby को भेजती है (पूरे server की copy)। Logical replication चुनी tables के row changes भेजती है। MySQL/MariaDB: primary binary log लिखता है, replicas उसे चलाते हैं; default async, semi-sync एक replica का इंतज़ार करता है। Galera multi-primary है: commit पर write set सब nodes को जाता है और certify होता है।"
+   },
+   "mistake": {
+    "en": "Reading from an async replica right after writing on the primary and treating it as current: replica lag can show old data.",
+    "hinglish": "Primary pe likhne ke turant baad async replica se padhna aur use taaza maanna: lag ke kaaran purana data.",
+    "hindi": "Primary पर लिखने के तुरंत बाद async replica से पढ़ना और उसे ताज़ा मानना: lag के कारण पुराना data।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT 1 AS ok"
+     },
+     "columns": [
+      "ok"
+     ],
+     "result": [
+      [
+       "1"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Binlog replication (async / semi-sync), GTID; Group Replication / InnoDB Cluster; SHOW REPLICA STATUS for lag.",
+    "mariadb": "Binlog replication with its own GTIDs; Galera Cluster (wsrep, certification-based, multi-primary).",
+    "postgresql": "Streaming (physical, WAL) and logical (publication/subscription); replication slots keep WAL for replicas; pg_stat_replication.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "binlog_format",
+    "split_brain",
+    "acid"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/high-availability.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "split_brain",
+   "kind": "concept",
+   "title": {
+    "en": "Split-brain, quorum and fencing in failover",
+    "hinglish": "Split-brain, quorum and fencing in failover",
+    "hindi": "Split-brain, quorum and fencing in failover"
+   },
+   "terms": [
+    [
+     "split.brain"
+    ],
+    [
+     "quorum"
+    ],
+    [
+     "fencing"
+    ],
+    [
+     "stonith"
+    ],
+    [
+     "(automatic )?failover",
+     "(cluster|primary|replica|node)\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is split brain in a database cluster",
+     "why does a cluster need quorum",
+     "what is fencing in failover"
+    ],
+    "hinglish": [
+     "split brain kya hota hai database cluster mein",
+     "quorum kyun chahiye"
+    ],
+    "hindi": [
+     "split brain क्या होता है"
+    ]
+   },
+   "answer": {
+    "en": "Split-brain is when a network split leaves two nodes each believing it is the primary and both accept writes; the data diverges and has to be reconciled by hand. Clusters prevent it with quorum: a node (or failover manager) may act as primary only while it can see a majority of voters, so an odd number of voters (or a witness node) is used and the minority side stops taking writes. Fencing makes sure the old primary really is out before the new one takes over: stop it, cut its network or storage (STONITH, 'shoot the other node in the head'), or have clients reach the primary only through a single virtual IP or proxy. Galera's minority partition becomes non-primary and refuses queries; Patroni (PostgreSQL) holds the leader key in a consensus store (etcd, Consul); MySQL Group Replication needs a majority.",
+    "hinglish": "Split-brain tab hota hai jab network toot ne se do nodes dono khud ko primary maan ke writes lene lagte hain; data alag ho jaata hai. Isse quorum bachata hai: node primary tabhi ban sakta hai jab bahumat (majority) dikhe, isliye votes odd rakhte hain ya witness node. Fencing pakka karta hai ki purana primary sach mein band hai (STONITH, network/storage kaatna, ek hi virtual IP). Patroni etcd/Consul mein leader key rakhta hai.",
+    "hindi": "Split-brain तब होता है जब network टूटने से दो nodes दोनों खुद को primary मानकर writes लेने लगते हैं; data अलग हो जाता है। इससे quorum बचाता है: node primary तभी बन सकता है जब बहुमत दिखे। Fencing पक्का करता है कि पुराना primary सच में बंद है (STONITH)।"
+   },
+   "mistake": {
+    "en": "A two-node cluster with automatic failover and no witness: when the link between them breaks, neither side has a majority, or both promote themselves.",
+    "hinglish": "Do node ka cluster, automatic failover, koi witness nahi: link tootne pe kisi ke paas majority nahi, ya dono primary ban jaate hain.",
+    "hindi": "दो node का cluster, automatic failover, कोई witness नहीं: link टूटने पर किसी के पास majority नहीं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT 1 AS ok"
+     },
+     "columns": [
+      "ok"
+     ],
+     "result": [
+      [
+       "1"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Group Replication / InnoDB Cluster need a majority; MySQL Router sends clients to the primary.",
+    "mariadb": "Galera: the partition without quorum is non-primary and refuses queries; garbd as an arbitrator; MaxScale for routing.",
+    "postgresql": "No built-in failover: Patroni (leader key in etcd/Consul/ZooKeeper), repmgr; pg_rewind to rejoin an old primary.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "replication_types"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/warm-standby-failover.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql",
+    "https://patroni.readthedocs.io/en/latest/"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "connection_model",
+   "kind": "concept",
+   "title": {
+    "en": "Connections: processes, threads and pooling",
+    "hinglish": "Connections: processes, threads and pooling",
+    "hindi": "Connections: processes, threads and pooling"
+   },
+   "terms": [
+    [
+     "(process|thread)\\w*",
+     "(per|each|every|one)",
+     "connection"
+    ],
+    [
+     "pgbouncer"
+    ],
+    [
+     "connection pool\\w*"
+    ],
+    [
+     "max_connections"
+    ],
+    [
+     "proxysql"
+    ],
+    [
+     "(handle\\w*|manage\\w*)",
+     "connections"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "why does postgres need a connection pooler",
+     "what is pgbouncer",
+     "how does mysql handle connections"
+    ],
+    "hinglish": [
+     "postgres ko connection pooler kyun chahiye",
+     "pgbouncer kya hai"
+    ],
+    "hindi": [
+     "Postgres को connection pooler क्यों चाहिए"
+    ]
+   },
+   "answer": {
+    "en": "PostgreSQL starts a separate operating-system process (backend) for each connection, each with its own memory (work_mem per sort or hash, caches). Hundreds or thousands of mostly idle connections cost memory and CPU, so max_connections is kept modest (100 by default) and a pooler sits in front: PgBouncer keeps a few real connections and lends them to many clients (session, transaction or statement pooling; in transaction mode session state such as SET, temp tables and some prepared statements can't be relied on). MySQL and MariaDB use one thread per connection inside one process, cheaper than a process, but thousands of active threads still contend; MariaDB and Percona have a thread pool, and ProxySQL pools in front. Application-side pools (HikariCP, Laravel's persistent connections) help both.",
+    "hinglish": "PostgreSQL har connection ke liye alag process chalaata hai jiski apni memory hoti hai. Sainkdon idle connections memory aur CPU khaate hain, isliye max_connections kam rakhte hain (default 100) aur aage pooler lagate hain: PgBouncer kuch asli connections rakh ke bahut clients ko udhaar deta hai (transaction mode mein SET, temp tables pe bharosa nahi). MySQL/MariaDB ek process ke andar har connection ka thread chalaate hain, sasta par hazaaron threads phir bhi takraate hain; thread pool aur ProxySQL madad karte hain.",
+    "hindi": "PostgreSQL हर connection के लिए अलग process चलाता है जिसकी अपनी memory होती है। सैकड़ों connections memory और CPU खाते हैं, इसलिए max_connections कम रखते हैं और आगे PgBouncer लगाते हैं जो कुछ असली connections बहुत clients को बाँटता है। MySQL/MariaDB हर connection का thread चलाते हैं।"
+   },
+   "mistake": {
+    "en": "Raising max_connections to thousands instead of pooling: each PostgreSQL backend reserves memory and the server slows down under load.",
+    "hinglish": "Pooling ki jagah max_connections hazaaron mein badhana: har backend memory leta hai aur load mein server dheema.",
+    "hindi": "Pooling की जगह max_connections हज़ारों में बढ़ाना: हर backend memory लेता है और load में server धीमा।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT 1 AS ok"
+     },
+     "columns": [
+      "ok"
+     ],
+     "result": [
+      [
+       "1"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Thread per connection (thread pool in Enterprise); max_connections 151 by default; ProxySQL / MySQL Router.",
+    "mariadb": "Thread per connection or thread_handling=pool-of-threads; max_connections 151.",
+    "postgresql": "Process per connection; max_connections 100; PgBouncer / Pgpool-II; pg_stat_activity shows each backend.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "long_transaction",
+    "kill_query"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/connect-estab.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "three_valued_logic",
+   "kind": "concept",
+   "title": {
+    "en": "NULL and three-valued logic (UNKNOWN, IS DISTINCT FROM, <=>)",
+    "hinglish": "NULL and three-valued logic (UNKNOWN, IS DISTINCT FROM, <=>)",
+    "hindi": "NULL and three-valued logic (UNKNOWN, IS DISTINCT FROM, <=>)"
+   },
+   "terms": [
+    [
+     "three.valued"
+    ],
+    [
+     "\\bunknown\\b",
+     "null"
+    ],
+    [
+     "is (not )?distinct from"
+    ],
+    [
+     "<=>"
+    ],
+    [
+     "null.safe"
+    ],
+    [
+     "three.valued( logic)?",
+     "(sql|what|kya|क्या|mean\\w*)"
+    ],
+    [
+     "compar\\w*",
+     "column\\w*",
+     "null\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is three valued logic in sql",
+     "how to compare two columns when either can be null",
+     "what does is distinct from do"
+    ],
+    "hinglish": [
+     "three valued logic kya hai sql mein",
+     "null wale do column kaise compare kare"
+    ],
+    "hindi": [
+     "SQL में three valued logic क्या है"
+    ]
+   },
+   "answer": {
+    "en": "SQL conditions have three results: TRUE, FALSE and UNKNOWN. Any comparison with NULL (x = NULL, x <> NULL, NULL = NULL) is UNKNOWN, and WHERE, ON and HAVING keep only TRUE rows, so UNKNOWN rows silently drop out; a CHECK constraint, by contrast, rejects only FALSE. NOT UNKNOWN is still UNKNOWN; TRUE OR UNKNOWN is TRUE; FALSE AND UNKNOWN is FALSE. To test for NULL use IS NULL. To compare two values treating NULLs as equal: standard a IS NOT DISTINCT FROM b (PostgreSQL; MySQL 8.0.36+ / MariaDB don't have it) or MySQL/MariaDB's null-safe a <=> b. This is also why NOT IN (subquery) returns nothing when the subquery has a NULL.",
+    "hinglish": "SQL conditions ke teen nateeje hote hain: TRUE, FALSE, UNKNOWN. NULL se koi bhi comparison (x = NULL, NULL = NULL) UNKNOWN hai, aur WHERE/ON/HAVING sirf TRUE rows rakhte hain, isliye UNKNOWN rows chupchaap hat jaati hain. NULL check ke liye IS NULL. NULL ko barabar maan ke compare karna ho to PostgreSQL mein a IS NOT DISTINCT FROM b, MySQL/MariaDB mein a <=> b.",
+    "hindi": "SQL conditions के तीन नतीजे होते हैं: TRUE, FALSE, UNKNOWN। NULL से कोई भी तुलना UNKNOWN है, और WHERE सिर्फ TRUE rows रखता है। NULL जाँचने के लिए IS NULL। NULL को बराबर मानकर तुलना: PostgreSQL में IS NOT DISTINCT FROM, MySQL/MariaDB में <=>।"
+   },
+   "mistake": {
+    "en": "Writing WHERE a <> b to find changed values: rows where one side is NULL are left out, though they did change.",
+    "hinglish": "Badli values dhoondhne ke liye WHERE a <> b: jahan ek taraf NULL hai wo rows chhoot jaati hain.",
+    "hindi": "बदली values ढूँढने के लिए WHERE a <> b: जहाँ एक तरफ NULL है वे rows छूट जाती हैं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT id FROM employees WHERE commission <=> NULL ORDER BY id",
+      "postgresql": "SELECT id FROM employees WHERE commission IS NOT DISTINCT FROM NULL ORDER BY id"
+     },
+     "columns": [
+      "id"
+     ],
+     "result": [
+      [
+       "1"
+      ],
+      [
+       "4"
+      ],
+      [
+       "6"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "<=> is the null-safe equal (NULL <=> NULL is 1); IS [NOT] DISTINCT FROM only from 8.0.36? check your version; use <=>.",
+    "mariadb": "<=> null-safe equal; no IS DISTINCT FROM.",
+    "postgresql": "IS [NOT] DISTINCT FROM; no <=>; NULL = NULL is null (unknown).",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "null",
+    "not_in_null",
+    "empty_vs_null"
+   ],
+   "fundamentals": [
+    "null_logic"
+   ],
+   "source": "https://www.postgresql.org/docs/current/functions-comparison.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "json_access",
+   "kind": "concept",
+   "title": {
+    "en": "Reading JSON values: ->, ->>, JSON_EXTRACT, containment",
+    "hinglish": "Reading JSON values: ->, ->>, JSON_EXTRACT, containment",
+    "hindi": "Reading JSON values: ->, ->>, JSON_EXTRACT, containment"
+   },
+   "terms": [
+    [
+     "->>"
+    ],
+    [
+     "json_(extract|unquote|value|contains)"
+    ],
+    [
+     "json\\w*",
+     "(key|field|value|path|attribute|operator|contain\\w*|search\\w*|extract\\w*)"
+    ],
+    [
+     "jsonb"
+    ],
+    [
+     "(difference|postgres\\w*|json\\w*|farak|अंतर)",
+     "->>"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "how to read a value from a json column",
+     "what is the difference between -> and ->> in postgres",
+     "how to search inside a json column"
+    ],
+    "hinglish": [
+     "json column se value kaise nikale",
+     "postgres mein -> aur ->> mein farak"
+    ],
+    "hindi": [
+     "JSON column से value कैसे निकालें"
+    ]
+   },
+   "answer": {
+    "en": "PostgreSQL: col->'key' returns json/jsonb (so comparing it with text fails or needs quotes), col->>'key' returns text; paths with #> and #>> or col->'a'->>'b'. To find rows containing something use jsonb containment, col @> '{\"tags\": [\"cloud\"]}', which a GIN index on the column speeds up; ? checks a key exists. MySQL: JSON_EXTRACT(col, '$.city') (shorthand col->'$.city') returns JSON with quotes; JSON_UNQUOTE(JSON_EXTRACT(...)) or col->>'$.city' returns plain text; JSON_CONTAINS(col, '\"cloud\"', '$.tags') searches; index a value through a generated column or a functional index on CAST(col->>'$.city' AS CHAR(50)). MariaDB: JSON is LONGTEXT with a check; JSON_VALUE(col, '$.city') and JSON_EXTRACT work, the -> and ->> operators don't.",
+    "hinglish": "PostgreSQL: col->'key' json deta hai, col->>'key' text deta hai; kisi cheez wali rows ke liye col @> '{\"tags\": [\"cloud\"]}' (GIN index se tez). MySQL: JSON_EXTRACT(col, '$.city') ya col->'$.city' quotes ke saath JSON deta hai; col->>'$.city' ya JSON_UNQUOTE(...) saadha text; JSON_CONTAINS se search. MariaDB: JSON_VALUE(col, '$.city'), -> aur ->> operators nahi.",
+    "hindi": "PostgreSQL: col->'key' json देता है, col->>'key' text देता है; खोज के लिए col @> '{...}' (GIN index)। MySQL: JSON_EXTRACT(col, '$.city') quotes के साथ, col->>'$.city' सादा text; JSON_CONTAINS से खोज। MariaDB: JSON_VALUE, -> और ->> नहीं।"
+   },
+   "mistake": {
+    "en": "Comparing col->'role' = 'Admin' in PostgreSQL or JSON_EXTRACT(col, '$.role') = 'Admin' in MySQL without unquoting: one side is JSON, the other text, so it errors or never matches. Use ->>.",
+    "hinglish": "PostgreSQL mein col->'role' = 'Admin' ya MySQL mein bina unquote JSON_EXTRACT = 'Admin': ek taraf JSON, ek taraf text. ->> use karo.",
+    "hindi": "PostgreSQL में col->'role' = 'Admin' या MySQL में बिना unquote JSON_EXTRACT = 'Admin': एक तरफ JSON, एक तरफ text। ->> इस्तेमाल करें।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT JSON_UNQUOTE(JSON_EXTRACT('{\"city\": \"Pune\"}', '$.city')) AS city",
+      "postgresql": "SELECT '{\"city\": \"Pune\"}'::jsonb->>'city' AS city"
+     },
+     "columns": [
+      "city"
+     ],
+     "result": [
+      [
+       "Pune"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "JSON type (binary); -> and ->> path operators (5.7.9+ / 5.7.13+); JSON_CONTAINS, MEMBER OF, multi-valued indexes (8.0.17+).",
+    "mariadb": "JSON = LONGTEXT + JSON_VALID check; JSON_VALUE / JSON_EXTRACT / JSON_CONTAINS; no -> / ->> operators (lab: syntax error).",
+    "postgresql": "json vs jsonb (binary, indexable); -> ->> #> #>> @> ? ?| ?&; jsonb_path_query; GIN index (jsonb_path_ops for @> only).",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "data_types",
+    "expression_index",
+    "index_types"
+   ],
+   "fundamentals": [
+    "engine_syntax"
+   ],
+   "source": "https://www.postgresql.org/docs/current/functions-json.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "returning_clause",
+   "kind": "concept",
+   "title": {
+    "en": "RETURNING: getting rows back from INSERT, UPDATE and DELETE",
+    "hinglish": "RETURNING: getting rows back from INSERT, UPDATE and DELETE",
+    "hindi": "RETURNING: getting rows back from INSERT, UPDATE and DELETE"
+   },
+   "terms": [
+    [
+     "returning"
+    ],
+    [
+     "output inserted"
+    ],
+    [
+     "(insert|update|delete)\\w*",
+     "(return|get back|give back)",
+     "(row|rows|id|values)"
+    ],
+    [
+     "(update\\w*|insert\\w*|delete\\w*)",
+     "rows?",
+     "(back|wapas|वापस)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what does returning do in sql",
+     "how to get the updated rows back from an update"
+    ],
+    "hinglish": [
+     "sql mein returning kya karta hai",
+     "update ke baad badli rows wapas kaise le"
+    ],
+    "hindi": [
+     "SQL में RETURNING क्या करता है"
+    ]
+   },
+   "answer": {
+    "en": "RETURNING makes a data-changing statement hand back the rows it touched, in the same statement and with no race: INSERT INTO departments (name) VALUES ('Legal') RETURNING id, or UPDATE ... SET ... RETURNING id, new_value, or DELETE ... RETURNING *. PostgreSQL has it for INSERT, UPDATE, DELETE (and MERGE in 17), and it can feed another statement through a CTE: WITH d AS (INSERT INTO departments (name) VALUES ('Legal') RETURNING id) INSERT INTO employees (department_id, ...) SELECT d.id, ... FROM d. MariaDB has INSERT ... RETURNING and DELETE ... RETURNING (10.5+), not UPDATE. MySQL has no RETURNING: use LAST_INSERT_ID() after the insert, or SELECT the rows in the same transaction. SQL Server uses OUTPUT inserted.id.",
+    "hinglish": "RETURNING data badalne wale statement se hi chhui rows wapas deta hai, usi statement mein: INSERT ... RETURNING id, UPDATE ... RETURNING ..., DELETE ... RETURNING *. PostgreSQL mein teeno ke liye, aur CTE se agle INSERT ko id de sakte ho. MariaDB mein INSERT aur DELETE ke liye (10.5+), UPDATE ke liye nahi. MySQL mein nahi: LAST_INSERT_ID() use karo.",
+    "hindi": "RETURNING data बदलने वाले statement से ही छुई rows वापस देता है: INSERT ... RETURNING id, UPDATE ... RETURNING, DELETE ... RETURNING *। PostgreSQL में तीनों के लिए; MariaDB में INSERT और DELETE (10.5+); MySQL में नहीं, LAST_INSERT_ID() इस्तेमाल करें।"
+   },
+   "mistake": {
+    "en": "Inserting and then running SELECT MAX(id) to find the new row: another session can insert in between. Use RETURNING or LAST_INSERT_ID().",
+    "hinglish": "Insert ke baad SELECT MAX(id) se nayi row dhoondhna: beech mein koi aur insert kar sakta hai.",
+    "hindi": "Insert के बाद SELECT MAX(id) से नई row ढूँढना: बीच में कोई और insert कर सकता है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT id, name FROM departments WHERE id = 4",
+      "postgresql": "SELECT id, name FROM departments WHERE id = 4"
+     },
+     "columns": [
+      "id",
+      "name"
+     ],
+     "result": [
+      [
+       "4",
+       "Research"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "No RETURNING: LAST_INSERT_ID() after INSERT; read rows before/after an UPDATE inside a transaction.",
+    "mariadb": "INSERT ... RETURNING and DELETE ... RETURNING (10.5+); REPLACE ... RETURNING; not UPDATE.",
+    "postgresql": "INSERT / UPDATE / DELETE ... RETURNING (and MERGE ... RETURNING in 17); usable in a data-modifying CTE.",
+    "sqlserver": "Notes only: OUTPUT inserted.* / deleted.*.",
+    "oracle": "Notes only: RETURNING ... INTO variables in PL/SQL.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "get_inserted_id",
+    "insert_into",
+    "cte_with_update"
+   ],
+   "fundamentals": [
+    "engine_syntax"
+   ],
+   "source": "https://www.postgresql.org/docs/current/dml-returning.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "version_functions",
+   "kind": "concept",
+   "title": {
+    "en": "Asking the database who and where you are",
+    "hinglish": "Asking the database who and where you are",
+    "hindi": "Asking the database who and where you are"
+   },
+   "terms": [
+    [
+     "version\\s?\\(\\)"
+    ],
+    [
+     "current_database"
+    ],
+    [
+     "database\\s?\\(\\)"
+    ],
+    [
+     "current_(user|schema)"
+    ],
+    [
+     "(current|which) (database|schema|user)",
+     "(function|query|sql|check|find)"
+    ],
+    [
+     "current database",
+     "(naam|name|नाम|function|how|kaise|कैसे)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "how to see the current database name in sql",
+     "which function shows the current schema",
+     "how to check the current user in mysql and postgres"
+    ],
+    "hinglish": [
+     "current database ka naam kaise dekhe",
+     "current user kaise dekhe sql mein"
+    ],
+    "hindi": [
+     "current database का नाम कैसे देखें"
+    ]
+   },
+   "answer": {
+    "en": "Each database has functions that describe the session. Version: SELECT VERSION() in MySQL/MariaDB, SELECT version() in PostgreSQL (SHOW server_version for just the number). Current database: MySQL/MariaDB SELECT DATABASE() (or SCHEMA()); PostgreSQL SELECT current_database(), and the current schema with current_schema() (MySQL has no separate schema: a schema is a database). Current user: MySQL/MariaDB SELECT CURRENT_USER() (the account the server matched) vs USER() (what the client sent); PostgreSQL SELECT current_user (no brackets) and session_user. Connection id: CONNECTION_ID() / pg_backend_pid().",
+    "hinglish": "Version: MySQL/MariaDB SELECT VERSION(), PostgreSQL SELECT version(). Current database: MySQL/MariaDB SELECT DATABASE(), PostgreSQL SELECT current_database() aur schema ke liye current_schema(). User: MySQL CURRENT_USER(), PostgreSQL current_user (bina brackets). Connection id: CONNECTION_ID() / pg_backend_pid().",
+    "hindi": "Version: MySQL/MariaDB SELECT VERSION(), PostgreSQL SELECT version()। Current database: MySQL/MariaDB DATABASE(), PostgreSQL current_database()। User: MySQL CURRENT_USER(), PostgreSQL current_user।"
+   },
+   "mistake": {
+    "en": "Writing SELECT DATABASE() on PostgreSQL or current_database() on MySQL: each name exists only in its own database.",
+    "hinglish": "PostgreSQL pe SELECT DATABASE() ya MySQL pe current_database(): har naam sirf apne database mein hai.",
+    "hindi": "PostgreSQL पर SELECT DATABASE() या MySQL पर current_database(): हर नाम सिर्फ अपने database में है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "mysql": "SELECT DATABASE() IS NOT NULL AS has_db",
+      "postgresql": "SELECT current_database() IS NOT NULL AS has_db"
+     },
+     "columns": [
+      "has_db"
+     ],
+     "result": [
+      [
+       "1"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "VERSION(), DATABASE() / SCHEMA(), CURRENT_USER(), USER(), CONNECTION_ID(), @@hostname.",
+    "mariadb": "Same as MySQL; VERSION() ends in -MariaDB.",
+    "postgresql": "version(), current_database(), current_schema(), current_user, session_user, pg_backend_pid(), inet_server_addr().",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "which_database",
+    "information_schema"
+   ],
+   "fundamentals": [
+    "engine_syntax"
+   ],
+   "source": "https://www.postgresql.org/docs/current/functions-info.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "partition_pruning",
+   "kind": "concept",
+   "title": {
+    "en": "Partition pruning (reading only the partitions you need)",
+    "hinglish": "Partition pruning (reading only the partitions you need)",
+    "hindi": "Partition pruning (reading only the partitions you need)"
+   },
+   "terms": [
+    [
+     "partition pruning"
+    ],
+    [
+     "prun\\w*",
+     "partition\\w*"
+    ],
+    [
+     "partition\\w*",
+     "(skip\\w*|only (read|scan)\\w*|eliminat\\w*)"
+    ],
+    [
+     "(scan|read|padh)\\w*",
+     "(every|all|har|हर) partition\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what is partition pruning",
+     "why does a query scan every partition"
+    ],
+    "hinglish": [
+     "partition pruning kya hai",
+     "query har partition kyun padh rahi hai"
+    ],
+    "hindi": [
+     "partition pruning क्या है"
+    ]
+   },
+   "answer": {
+    "en": "On a partitioned table the planner can skip partitions that can't hold matching rows: partition pruning. It works when the WHERE compares the partition key itself with constants or parameters (created_at >= '2024-01-01' AND created_at < '2024-02-01'). It fails when the key is wrapped in a function or cast (WHERE YEAR(created_at) = 2024, DATE(created_at) = ...), compared with a value of another type, or not mentioned at all; then every partition is read. PostgreSQL prunes while planning and also at run time (for prepared statements and joins; enable_partition_pruning). Check it with EXPLAIN: PostgreSQL lists only the scanned partitions ('Subplans Removed'), MySQL/MariaDB show them in the partitions column.",
+    "hinglish": "Partitioned table pe planner un partitions ko chhod deta hai jinmein matching rows ho hi nahi sakti: partition pruning. Ye tab chalta hai jab WHERE partition key ko seedhe constants se compare kare. Key function mein lipti ho (YEAR(created_at) = 2024) ya WHERE mein ho hi nahi, to har partition padhi jaati hai. EXPLAIN se check karo.",
+    "hindi": "Partitioned table पर planner उन partitions को छोड़ देता है जिनमें matching rows हो ही नहीं सकतीं। यह तब चलता है जब WHERE partition key को सीधे constants से तुलना करे; key function में हो (YEAR(created_at) = 2024) तो हर partition पढ़ी जाती है।"
+   },
+   "mistake": {
+    "en": "Partitioning by date and then filtering with YEAR(created_at) = 2024: no pruning, every partition is scanned. Write a range on the column.",
+    "hinglish": "Date se partition karke YEAR(created_at) = 2024 se filter: pruning nahi, har partition padhi jaati hai.",
+    "hindi": "Date से partition करके YEAR(created_at) = 2024 से filter: pruning नहीं, हर partition पढ़ी जाती है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT COUNT(*) AS n FROM orders WHERE order_date >= '2024-01-01' AND order_date < '2025-01-01'"
+     },
+     "columns": [
+      "n"
+     ],
+     "result": [
+      [
+       "8"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "EXPLAIN shows the partitions column; pruning on RANGE/LIST/HASH keys with constant comparisons.",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "Plan-time and run-time pruning (11+); EXPLAIN shows Subplans Removed; enable_partition_pruning.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "partition_table",
+    "sargable",
+    "partition_indexes"
+   ],
+   "fundamentals": [
+    "index_use"
+   ],
+   "source": "https://www.postgresql.org/docs/current/ddl-partitioning.html#DDL-PARTITION-PRUNING",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "partition_indexes",
+   "kind": "concept",
+   "title": {
+    "en": "Indexes and unique keys on partitioned tables",
+    "hinglish": "Indexes and unique keys on partitioned tables",
+    "hindi": "Indexes and unique keys on partitioned tables"
+   },
+   "terms": [
+    [
+     "(global|local)",
+     "index\\w*"
+    ],
+    [
+     "partition\\w*",
+     "(unique|primary key)"
+    ],
+    [
+     "partition key",
+     "(unique|index|primary)\\w*"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "can a partitioned table have a unique key",
+     "what is a global index on a partitioned table"
+    ],
+    "hinglish": [
+     "partitioned table pe unique key ho sakti hai kya",
+     "global index kya hai"
+    ],
+    "hindi": [
+     "partitioned table पर unique key हो सकती है क्या"
+    ]
+   },
+   "answer": {
+    "en": "MySQL, MariaDB and PostgreSQL only have local indexes on partitioned tables: each partition has its own index. So a PRIMARY KEY or UNIQUE constraint can only be guaranteed if it includes every column of the partition key; otherwise two partitions could each hold the same value without either index noticing. MySQL/MariaDB refuse it ('A PRIMARY KEY must include all columns in the table's partitioning function'), and PostgreSQL refuses a unique index that doesn't contain the partition key columns. Typical fix: make the key (id, created_at). Oracle has global indexes (one index over all partitions) that can enforce uniqueness on any column; elsewhere enforce it with a separate lookup table if you must. Indexes created on the parent in PostgreSQL (11+) are created on each partition automatically.",
+    "hinglish": "MySQL, MariaDB aur PostgreSQL mein partitioned table pe sirf local indexes hote hain: har partition ka apna index. Isliye PRIMARY KEY ya UNIQUE tabhi ban sakti hai jab usmein partition key ke saare columns hon; warna do partitions mein same value aa sakti hai. Fix: key (id, created_at). Oracle mein global indexes hote hain.",
+    "hindi": "MySQL, MariaDB और PostgreSQL में partitioned table पर सिर्फ local indexes होते हैं: हर partition का अपना index। इसलिए PRIMARY KEY या UNIQUE तभी बन सकती है जब उसमें partition key के सारे columns हों। Oracle में global indexes होते हैं।"
+   },
+   "mistake": {
+    "en": "Partitioning by created_at and expecting PRIMARY KEY (id) to stay unique across the table: the database refuses it; the key has to become (id, created_at).",
+    "hinglish": "created_at se partition karke PRIMARY KEY (id) ko poori table mein unique maanna: database mana kar deta hai.",
+    "hindi": "created_at से partition करके PRIMARY KEY (id) को पूरी table में unique मानना: database मना कर देता है।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT COUNT(DISTINCT id) AS ids FROM orders"
+     },
+     "columns": [
+      "ids"
+     ],
+     "result": [
+      [
+       "8"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Every unique key must include all partitioning columns; no global indexes; no foreign keys on partitioned InnoDB tables.",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "Unique / primary keys must include the partition key columns; indexes on the parent cascade to partitions (11+).",
+    "oracle": "Notes only: global and local partitioned indexes.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "partition_table",
+    "partition_pruning",
+    "unique"
+   ],
+   "fundamentals": [
+    "table_keys"
+   ],
+   "source": "https://www.postgresql.org/docs/current/ddl-partitioning.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "count_star_speed",
+   "kind": "why",
+   "title": {
+    "en": "Why COUNT(*) on a big table is slow (InnoDB, PostgreSQL)",
+    "hinglish": "Why COUNT(*) on a big table is slow (InnoDB, PostgreSQL)",
+    "hindi": "Why COUNT(*) on a big table is slow (InnoDB, PostgreSQL)"
+   },
+   "terms": [
+    [
+     "count\\s?\\(\\s?\\*\\s?\\)",
+     "(slow\\w*|fast\\w*|myisam|big|large|million\\w*)"
+    ],
+    [
+     "(row|exact) count",
+     "(slow\\w*|fast\\w*|estimat\\w*)"
+    ],
+    [
+     "(count star|count\\s?\\*)",
+     "(slow\\w*|धीम\\w*|fast\\w*|big|large|badi|बड़ी|million\\w*)"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "why is count star slow on a big table",
+     "how to get a fast row count"
+    ],
+    "hinglish": [
+     "badi table pe count star slow kyun hai"
+    ],
+    "hindi": [
+     "बड़ी table पर COUNT(*) धीमा क्यों है"
+    ]
+   },
+   "answer": {
+    "en": "InnoDB and PostgreSQL use MVCC: different transactions may see different numbers of rows at the same moment, so there is no single stored row count; COUNT(*) has to scan (InnoDB walks the smallest index; PostgreSQL scans the table or an index, and an index-only scan still checks visibility). MyISAM kept an exact count because it has no transactions, which is why COUNT(*) without WHERE was instant there. Options: accept an estimate (PostgreSQL pg_class.reltuples or the planner's estimate, MySQL information_schema.TABLES.TABLE_ROWS, roughly right after ANALYZE), keep a counter table updated by triggers or the app, or count only what you need with an indexed WHERE. COUNT(*) and COUNT(1) are the same; COUNT(col) skips NULLs.",
+    "hinglish": "InnoDB aur PostgreSQL MVCC use karte hain: alag transactions ek hi samay alag row count dekh sakte hain, isliye ek saved count nahi hota aur COUNT(*) ko scan karna padta hai. MyISAM mein transactions nahi the, isliye wahan count turant tha. Upaay: andaza (pg_class.reltuples, information_schema.TABLES.TABLE_ROWS), triggers wali counter table, ya indexed WHERE ke saath count.",
+    "hindi": "InnoDB और PostgreSQL MVCC इस्तेमाल करते हैं: अलग transactions एक ही समय अलग row count देख सकते हैं, इसलिए एक saved count नहीं होता और COUNT(*) को scan करना पड़ता है। MyISAM में transactions नहीं थे, इसलिए वहाँ count तुरंत था।"
+   },
+   "mistake": {
+    "en": "Showing an exact COUNT(*) of a huge table on every page load: use an estimate or a maintained counter.",
+    "hinglish": "Har page load pe badi table ka exact COUNT(*): andaza ya counter use karo.",
+    "hindi": "हर page load पर बड़ी table का exact COUNT(*): अनुमान या counter इस्तेमाल करें।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT COUNT(*) AS n FROM orders"
+     },
+     "columns": [
+      "n"
+     ],
+     "result": [
+      [
+       "8"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "InnoDB scans the smallest secondary index; TABLE_ROWS is an estimate; MyISAM stores the exact count.",
+    "mariadb": "Same as MySQL; Aria/MyISAM keep exact counts.",
+    "postgresql": "No stored count; SELECT reltuples FROM pg_class WHERE relname = 't' for an estimate; index-only scan helps when the table is vacuumed.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "count_big_table",
+    "mvcc",
+    "visibility_map"
+   ],
+   "fundamentals": [
+    "aggregation"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql",
+    "https://wiki.postgresql.org/wiki/Slow_Counting"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "serialization_failure",
+   "kind": "why",
+   "title": {
+    "en": "'could not serialize access': serialization failures and retries",
+    "hinglish": "'could not serialize access': serialization failures and retries",
+    "hindi": "'could not serialize access': serialization failures and retries"
+   },
+   "terms": [
+    [
+     "could not serialize"
+    ],
+    [
+     "serializ\\w*",
+     "(failure|error|fail\\w*|retry)"
+    ],
+    [
+     "40001"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "what does could not serialize access mean",
+     "why do serializable transactions fail"
+    ],
+    "hinglish": [
+     "could not serialize access ka matlab kya hai"
+    ],
+    "hindi": [
+     "could not serialize access का मतलब क्या है"
+    ]
+   },
+   "answer": {
+    "en": "Under REPEATABLE READ and SERIALIZABLE, PostgreSQL gives each transaction a snapshot. If it then tries to UPDATE or DELETE a row that another transaction changed and committed after that snapshot, PostgreSQL can't apply the change without breaking the snapshot, so it aborts with SQLSTATE 40001 'could not serialize access due to concurrent update'. SERIALIZABLE also aborts transactions whose combined reads and writes could not have happened in any one-after-another order ('due to read/write dependencies'). This is expected, not a bug: the application must retry the whole transaction. Under READ COMMITTED (the default) PostgreSQL instead waits for the other transaction and re-reads the latest row. InnoDB's REPEATABLE READ doesn't raise this: an UPDATE waits for the row lock and then works on the latest committed version (a 'current read'), while its SELECTs keep the old snapshot; InnoDB SERIALIZABLE turns plain SELECTs into locking reads, so you see lock waits and deadlocks (1213) instead.",
+    "hinglish": "REPEATABLE READ aur SERIALIZABLE mein PostgreSQL har transaction ko snapshot deta hai. Agar wo aisi row badalne ki koshish kare jo kisi aur ne snapshot ke baad badal ke commit kar di, to 40001 'could not serialize access due to concurrent update' aata hai. Ye bug nahi, app ko poora transaction dobara chalana chahiye. READ COMMITTED mein PostgreSQL intezaar karke nayi row padhta hai. InnoDB REPEATABLE READ mein UPDATE lock ka intezaar karke latest version pe chalta hai.",
+    "hindi": "REPEATABLE READ और SERIALIZABLE में PostgreSQL हर transaction को snapshot देता है। अगर वह ऐसी row बदले जो किसी और ने बाद में बदलकर commit कर दी, तो 40001 आता है। App को पूरा transaction दोबारा चलाना चाहिए।"
+   },
+   "mistake": {
+    "en": "Raising the isolation level to SERIALIZABLE without retry logic in the application: users get random 40001 errors under load.",
+    "hinglish": "App mein retry ke bina SERIALIZABLE lagana: load mein users ko 40001 errors milte hain.",
+    "hindi": "App में retry के बिना SERIALIZABLE लगाना: load में users को 40001 errors मिलते हैं।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, stock FROM products WHERE id = 3"
+     },
+     "columns": [
+      "id",
+      "stock"
+     ],
+     "result": [
+      [
+       "3",
+       "5"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "No 40001 on update conflict under REPEATABLE READ: UPDATE waits for the lock and uses the latest version; deadlocks give 1213.",
+    "mariadb": "Same as MySQL (innodb_snapshot_isolation in 11.6+ makes it raise an error instead).",
+    "postgresql": "40001 under REPEATABLE READ / SERIALIZABLE (SSI); retry the transaction; READ COMMITTED re-checks the updated row.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "isolation_levels",
+    "deadlock",
+    "mvcc"
+   ],
+   "fundamentals": [
+    "transactions"
+   ],
+   "source": "https://www.postgresql.org/docs/current/transaction-iso.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
+  },
+  {
+   "id": "lock_on_plain_select",
+   "kind": "why",
+   "title": {
+    "en": "Does a plain SELECT wait for a row locked FOR UPDATE?",
+    "hinglish": "Does a plain SELECT wait for a row locked FOR UPDATE?",
+    "hindi": "Does a plain SELECT wait for a row locked FOR UPDATE?"
+   },
+   "terms": [
+    [
+     "for update",
+     "(plain|normal|simple|ordinary) select"
+    ],
+    [
+     "(select|read\\w*)",
+     "(block\\w*|wait\\w*)",
+     "for update"
+    ],
+    [
+     "(read\\w*|select\\w*)",
+     "block\\w*",
+     "lock\\w* rows?"
+    ]
+   ],
+   "phrasings": {
+    "en": [
+     "does a plain select wait for select for update",
+     "do reads block on a locked row"
+    ],
+    "hinglish": [
+     "plain select for update wali row ka intezaar karta hai kya"
+    ],
+    "hindi": [
+     "plain SELECT FOR UPDATE वाली row का इंतज़ार करता है क्या"
+    ]
+   },
+   "answer": {
+    "en": "No. SELECT ... FOR UPDATE takes a row lock that blocks other writers and other locking reads (FOR UPDATE, FOR SHARE, UPDATE, DELETE) until the transaction ends. A plain SELECT takes no row lock: under MVCC it reads a snapshot, the last committed version, so it returns immediately and doesn't see the locker's uncommitted changes. That holds for InnoDB (REPEATABLE READ and READ COMMITTED) and PostgreSQL at every level. Exceptions: InnoDB SERIALIZABLE turns plain SELECTs (outside autocommit) into FOR SHARE reads, which do wait; LOCK TABLE ... and DDL take table locks that can block everything.",
+    "hinglish": "Nahi. SELECT ... FOR UPDATE row lock leta hai jo doosre writers aur locking reads ko rokta hai. Saadha SELECT koi row lock nahi leta: MVCC se aakhri committed version padhta hai, turant lautta hai aur uncommitted badlaav nahi dekhta. InnoDB SERIALIZABLE mein plain SELECT bhi FOR SHARE ban jaata hai aur rukta hai.",
+    "hindi": "नहीं। SELECT ... FOR UPDATE row lock लेता है जो दूसरे writers और locking reads को रोकता है। सादा SELECT कोई lock नहीं लेता: MVCC से आखिरी committed version पढ़ता है और तुरंत लौटता है।"
+   },
+   "mistake": {
+    "en": "Using a plain SELECT to check a value before changing it while another session holds FOR UPDATE: the plain read doesn't wait, so it can act on a value that is about to change. Lock it with FOR UPDATE too.",
+    "hinglish": "Doosra session FOR UPDATE rakhe ho aur aap plain SELECT se check karke badlo: wo intezaar nahi karta, badalne wali value pe faisla.",
+    "hindi": "दूसरा session FOR UPDATE रखे हो और आप plain SELECT से जाँचकर बदलें: वह इंतज़ार नहीं करता।"
+   },
+   "examples": [
+    {
+     "sql": {
+      "all": "SELECT id, stock FROM products WHERE id = 1"
+     },
+     "columns": [
+      "id",
+      "stock"
+     ],
+     "result": [
+      [
+       "1",
+       "12"
+      ]
+     ]
+    }
+   ],
+   "engines": {
+    "mysql": "Consistent nonlocking read; SERIALIZABLE makes it FOR SHARE (with autocommit off).",
+    "mariadb": "Same as MySQL.",
+    "postgresql": "Plain SELECT never waits on row locks; only an ACCESS EXCLUSIVE table lock (DDL, LOCK TABLE) blocks it.",
+    "sqlserver": "Notes only: no lab note; the answer above is general.",
+    "oracle": "Notes only: no lab note; the answer above is general.",
+    "sqlite": "Notes only: not covered for SQLite here."
+   },
+   "related": [
+    "select_for_update",
+    "mvcc",
+    "shared_exclusive_lock"
+   ],
+   "fundamentals": [
+    "locking"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html",
+   "seen_at": [
+    "https://dba.stackexchange.com/",
+    "https://stackoverflow.com/questions/tagged/sql"
+   ],
+   "proven": [
+    "mariadb",
+    "postgresql"
+   ]
   }
  ]
 }

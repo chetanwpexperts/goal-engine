@@ -145,14 +145,16 @@ class IntentModel:
             return self._pipeline
 
     def _refresh(self) -> None:
-        """Background job: train on what people have taught since, then swap the new model in."""
-        texts, labels = training_examples()
-        wanted = _fingerprint(texts, labels)
-        if wanted == self._fp:
-            return
-        pipeline = self.train(texts, labels)
-        with self._lock:
-            self._pipeline, self._fp = pipeline, wanted
+        """Background job: train on what people have taught since, then swap the new model in. Teachings that arrive
+        while it trains are picked up by the next round."""
+        for _ in range(3):
+            texts, labels = training_examples()
+            wanted = _fingerprint(texts, labels)
+            if wanted == self._fp:
+                return
+            pipeline = self.train(texts, labels)
+            with self._lock:
+                self._pipeline, self._fp = pipeline, wanted
 
     def reload(self) -> None:
         with self._lock:

@@ -116,15 +116,17 @@ def _train():
 
 
 def _refresh() -> None:
-    """Background job: train on what people have taught since, then swap the new model in."""
+    """Background job: train on what people have taught since, then swap the new model in. Teachings that arrive
+    while it trains are picked up by the next round, so nothing waits for another message to notice them."""
     global _model, _fingerprint
-    texts, labels = _training()
-    fp = _fingerprint_of(texts, labels)
-    if fp == _fingerprint:
-        return
-    pipe = _fit(texts, labels, fp)
-    with _lock:
-        _model, _fingerprint = pipe, fp
+    for _ in range(3):
+        texts, labels = _training()
+        fp = _fingerprint_of(texts, labels)
+        if fp == _fingerprint:
+            return
+        pipe = _fit(texts, labels, fp)
+        with _lock:
+            _model, _fingerprint = pipe, fp
 
 
 def _current():

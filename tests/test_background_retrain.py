@@ -39,6 +39,7 @@ def test_recogniser_answers_with_the_old_model_while_the_new_one_trains(module, 
     import importlib
 
     brain = importlib.import_module(module)
+    brain._retrainer.wait(60)                 # nothing left over from an earlier test
     old = brain._train()                      # the start-up model
     texts, labels = brain._training()
     taught = (texts + ["ek bilkul naya sawaal jo kisi ne sikhaya"], labels + [labels[0]])

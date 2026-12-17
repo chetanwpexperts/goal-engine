@@ -82,8 +82,8 @@ def _respond(db: Session, visitor_id: str, text: str, goal: Goal | None, reply: 
     }
 
 
-def _handle_ml(db: Session, visitor_id: str, text: str, brain, goal_id: int | None) -> dict[str, Any]:
-    focus = focus_goal(db, visitor_id, goal_id)
+def _handle_ml(db: Session, visitor_id: str, text: str, brain, goal_id: int | None, fresh: bool = False) -> dict[str, Any]:
+    focus = None if fresh else focus_goal(db, visitor_id, goal_id)   # a new chat starts its own goal
     try:                                   # the mind reads the person before any agent answers
         from app.engine import mind
 
@@ -209,7 +209,7 @@ def _handle_ml(db: Session, visitor_id: str, text: str, brain, goal_id: int | No
 
 
 def handle_message(db: Session, visitor_id: str, text: str, router: AIRouter, settings: Settings,
-                   brain=None, goal_id: int | None = None, client_ip: str = "") -> dict[str, Any]:
+                   brain=None, goal_id: int | None = None, client_ip: str = "", fresh: bool = False) -> dict[str, Any]:
     text = validate_message(text, settings.max_message_chars)
 
     if LIST_GOALS.match(text):
@@ -223,9 +223,9 @@ def handle_message(db: Session, visitor_id: str, text: str, router: AIRouter, se
 
     reserve_ai_call(db, visitor_id, settings, client_ip)
     if settings.engine_mode == "ml" and brain is not None:
-        return _handle_ml(db, visitor_id, text, brain, goal_id)
+        return _handle_ml(db, visitor_id, text, brain, goal_id, fresh)
 
-    context = active_goals(db, visitor_id, MAX_CONTEXT_GOALS)
+    context = [] if fresh else active_goals(db, visitor_id, MAX_CONTEXT_GOALS)
     prompt = build_user_prompt(text, [g.as_dict() for g in context], recent_messages(db, visitor_id))
     try:
         data, provider = router.interpret(prompt)

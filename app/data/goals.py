@@ -59,10 +59,12 @@ def replace_last_reply(db, visitor_id, reply):
         db.commit()
 
 
-def messages(db: Session, visitor: str, goal_id: int | None = None, limit: int = 100) -> list[dict]:
+def messages(db: Session, visitor: str, goal_id: int | None = None, limit: int = 100, since: int = 0) -> list[dict]:
     query = select(Message).where(Message.visitor_id == visitor)
     if goal_id is not None:
         query = query.where(Message.goal_id == goal_id)
+    if since:
+        query = query.where(Message.id > since)
     rows = list(db.scalars(query.order_by(Message.id.desc()).limit(limit)))
     return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id}
             for m in reversed(rows)]
@@ -72,3 +74,14 @@ def is_hindi_goal(db: Session, goal_id: int) -> bool:
     """Whether the goal uses Hindi or Hinglish."""
     goal = db.get(Goal, goal_id)
     return bool(goal and goal.detected_language in ("Hinglish", "Hindi"))
+
+
+def last_message_id(db: Session, visitor: str) -> int:
+    """The newest message id of this visitor (0 if none): where a new chat starts."""
+    return db.scalar(select(Message.id).where(Message.visitor_id == visitor).order_by(Message.id.desc()).limit(1)) or 0
+
+
+def has_goal_messages_after(db: Session, visitor: str, since: int) -> bool:
+    """Whether anything said after `since` already belongs to a goal (a new chat that has its topic)."""
+    return db.scalar(select(Message.id).where(Message.visitor_id == visitor, Message.id > since,
+                                              Message.goal_id.is_not(None)).limit(1)) is not None

@@ -13,8 +13,8 @@ router = APIRouter()
 
 
 @router.get("/api/state", dependencies=[Depends(require("visitor"))])
-def state(db: Session = Depends(get_db), visitor: str = Depends(visitor_id)) -> dict:
-    return service.state(db, visitor)
+def state(request: Request, db: Session = Depends(get_db), visitor: str = Depends(visitor_id)) -> dict:
+    return service.state(db, visitor, request)
 
 
 @router.post("/api/message", dependencies=[Depends(require("visitor"))])
@@ -23,8 +23,8 @@ def post_message(body: MessageIn, request: Request, db: Session = Depends(get_db
 
 
 @router.post("/api/new-chat", dependencies=[Depends(require("visitor"))])
-def new_chat(request: Request) -> JSONResponse:
-    return service.new_chat(request)
+def new_chat(request: Request, db: Session = Depends(get_db), visitor: str = Depends(visitor_id)) -> JSONResponse:
+    return service.new_chat(request, db, visitor)
 
 
 @router.get("/api/goals/{goal_id}", dependencies=[Depends(require("visitor"))])

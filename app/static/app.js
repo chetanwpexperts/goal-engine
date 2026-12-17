@@ -2123,6 +2123,17 @@
     return form;
   }
 
+  // the first answer of each new goal says it was saved, and a tap opens Your goals
+  const savedShown = new Set();
+  function savedNote(goal) {
+    if (!goal || savedShown.has(goal.id)) return null;
+    savedShown.add(goal.id);
+    const b = el("button", "saved-note", lastLang === "en" ? "Saved to Your goals" : "Your goals mein save ho gaya");
+    b.type = "button";
+    b.addEventListener("click", () => $("#open-goals").click());
+    return b;
+  }
+
   async function sendMessage(text) {
     text = text.trim();
     if (!text) return;
@@ -2159,6 +2170,8 @@
         quietUntil = Date.now() + 1500;             // the new answer scrolls into view: its agents stay shown
         hideConcept();
       }
+      const saved = savedNote(data.goal);
+      if (saved) box.append(saved);
       if (data.offer_expert && data.goal) box.append(expertOffer(data.goal, text, data.goal.detected_language !== "English"));
       if (data.next && data.next.length) box.append(nextChips(data.next, lastLang !== "en"));
       showOptions(data.options || []);
@@ -2794,6 +2807,7 @@
     drawer.hidden = true;
     const data = await api(`/api/goals/${id}`);
     currentGoalId = id;
+    savedShown.add(id);
     setActive();
     thread.replaceChildren();
     rememberCards(data.goal);
@@ -2848,11 +2862,15 @@
     openDrawer([el("h2", "panel-title", "Your agents"), ...nodes]);
   });
 
-  $("#new-chat").addEventListener("click", async () => {
+  // New chat, and the logo from inside a chat: back to the home screen. Nothing is deleted: earlier chats stay in Your goals.
+  async function goHome() {
     try { localStorage.removeItem("ge_chat"); } catch (_) { /* fine */ }
-    try { await api("/api/new-chat", { method: "POST" }); } catch (_) { /* reload anyway */ }
-    window.location.reload();
-  });
+    try { await api("/api/new-chat", { method: "POST" }); } catch (_) { /* go home anyway */ }
+    window.location.href = "/";
+  }
+  $("#new-chat").addEventListener("click", goHome);
+  const mark = document.querySelector(".bar .mark");
+  if (mark) mark.addEventListener("click", (e) => { if (body.dataset.state === "active") { e.preventDefault(); goHome(); } });
 
   // ---------------------------------------------------------------- start
   (async () => {
@@ -2861,6 +2879,7 @@
     input.focus();
     try {
       const state = await api("/api/state");
+      for (const g of state.goals || []) savedShown.add(g.id);   // already saved: no "Saved" line for these
       if (!state.messages.length) setIdle();          // remembered a chat that isn't there any more (new chat, logout, deleted)
       if (state.messages.length) {
         setActive();

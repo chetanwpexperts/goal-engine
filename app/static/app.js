@@ -2516,7 +2516,10 @@
   let voiceLang = "en-IN";
   try { voiceLang = localStorage.getItem("ge_voice_lang") || "en-IN"; } catch (_) { /* storage blocked */ }
   function stopListening() { if (recognition && listening) recognition.stop(); }
-  function paintMicLang() { micLang.textContent = voiceLang === "hi-IN" ? "हिंदी" : "English"; }
+  function paintMicLang() {
+    micLang.textContent = voiceLang === "hi-IN" ? "Voice: हिंदी" : "Voice: English";
+    micLang.title = "Language for speaking. Tap to switch between English and Hindi.";
+  }
   if (Recognition) {
     mic.hidden = false;
     micLang.hidden = false;

@@ -12,18 +12,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/notice.js" defer></script>
+  <script src="/static/nav.js" defer></script>
 </head>
 <body class="site">
   <div class="site site-head"><header class="snav"><div class="wrap">
     <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Goal Engine</a>
-    <nav class="snav-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works" aria-current="page">How it works</a><a href="/self-hosted">Self-hosted</a><a href="/enquiry?from=nav">Contact</a></nav>
+    <nav class="snav-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works" aria-current="page">How it works</a><a href="/self-hosted">Self-hosted</a></nav>
     <a class="talk-s" href="/enquiry?from=how-it-works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Talk to us</span></a>
+    <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
   </div></header></div>
   <main>
     <section class="page-hero center"><div class="wrap">
       <p class="kick">How it works</p>
       <h1 class="h1">A model to understand.<br>Real engines to prove.</h1>
-      <p class="lead">A trained classifier works out what you are asking. Written rules and real database engines decide what is true, so every answer comes with evidence instead of a guess.</p>
+      <p class="lead">Goal Engine's own model works out what you are asking. Written rules and real database engines decide what is true, so every answer comes with evidence instead of a guess.</p>
     </div></section>
 
     <section class="band soft"><div class="wrap">
@@ -42,20 +44,18 @@
       <div class="split2">
         <div>
           <p class="kick">The model</p>
-          <h2 class="h2">Small, fast and trained on confirmed examples.</h2>
+          <h2 class="h2">Our own model, built for database problems.</h2>
           <ul class="list-check">
-            <li>Character and word n-grams with TF-IDF, then logistic regression. Character n-grams cope with Hinglish spellings like "chal rha" and "chl raha".</li>
-            <li>It retrains in about a second and runs on Goal Engine's own server. No outside AI service is called.</li>
-            <li>When three different people confirm what a sentence meant, it becomes a training example and the model retrains within minutes. One person alone can't teach it, so it can't be poisoned.</li>
-            <li>Only that one sentence is kept, with emails, numbers and passwords removed, and without who sent it.</li>
+            <li>Trained by Goal Engine for database and spreadsheet problems, in English, Hindi and Hinglish.</li>
+            <li>Runs on Goal Engine's own servers. No outside AI service is called.</li>
+            <li>Learns only from examples that have been checked and confirmed, so one person alone can't teach it something wrong.</li>
+            <li>Only the sentence it learns from is kept, with emails, numbers and passwords removed, and without who sent it.</li>
           </ul>
         </div>
-<pre class="code-s"><span class="d"># what the model sees</span>
-<span class="k">input</span>   "mera query bahut slow chal rha"
-<span class="k">tokens</span>  mera · query · slow · chal · rha
-        + character n-grams: "slo", "low", "cha" ...
+<pre class="code-s"><span class="d"># you type</span>
+"mera query bahut slow chal rha"
 
-<span class="d"># what it returns</span>
+<span class="d"># it understands</span>
 slow query   <span class="g">0.91</span>
 lock wait    0.06
 error        0.03

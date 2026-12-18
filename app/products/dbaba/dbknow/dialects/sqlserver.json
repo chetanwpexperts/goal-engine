@@ -1,6 +1,6 @@
 {
   "name": "SQL Server",
-  "notes_only": true,
+  "notes_only": false,
   "family": "relational",
   "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Night 3 lab-tested its table designs ('schema_rules', tests/practice/test_e2_sqlserver3.py). Night 4 lab-tested its transactions ('txn_rules', tests/practice/test_e2_sqlserver4.py).",
   "named": [
@@ -581,8 +581,8 @@
     ]
   },
   "proven_parts": {
-    "en": "its error messages (numbers, wording and fixes), the MySQL/PostgreSQL words it refuses (with rewrites), its table designs (sizes, keys, reserved names, cascades, links, Unicode, dates) and its transactions (BEGIN/COMMIT, savepoints, XACT_ABORT, isolation), run on SQL Server 2022",
-    "hi": "iske error messages, MySQL/PostgreSQL ke shabd jo ye nahi maanta (rewrites ke saath), table designs aur transactions, sab SQL Server 2022 pe chalaye"
+    "en": "its error messages (numbers, wording and fixes), the MySQL/PostgreSQL words it refuses (with rewrites), its table designs (sizes, keys, reserved names, cascades, links, Unicode, dates) and its transactions (BEGIN/COMMIT, savepoints, XACT_ABORT, isolation), run on SQL Server 2022, and its query rules (all of it lab-tested on SQL Server 2022)",
+    "hi": "iske error messages, MySQL/PostgreSQL ke shabd jo ye nahi maanta (rewrites ke saath), table designs aur transactions, sab SQL Server 2022 pe chalaye, aur query rules (sab SQL Server 2022 lab mein test hue)"
   },
   "port": {
     "about": "What SQL Server refuses from other databases' SQL and how to say it in T-SQL; its DATEADD units and FORMAT codes. Every entry was run on SQL Server 2022 (Developer edition, lab: tests/practice/test_e2_sqlserver2.py).",
@@ -1649,6 +1649,20 @@
         "sqlserver"
       ],
       "unless": "\\boffset\\b"
+    },
+    {
+      "id": "offset_no_rows",
+      "re": "\\boffset\\s+(\\d+)\\b(?!\\s*rows?\\b)",
+      "to": "OFFSET \\1 ROWS",
+      "error": "Msg 102: Incorrect syntax near the number.",
+      "title_en": "{db} writes OFFSET n ROWS",
+      "title_hi": "{db} mein OFFSET n ROWS likhte hain",
+      "fix_en": "{db}'s OFFSET needs the word ROWS, and an ORDER BY before it (FETCH NEXT n ROWS ONLY after it for a page).",
+      "fix_hi": "OFFSET ke baad ROWS likho, aur usse pehle ORDER BY ho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "unless": "\\blimit\\b"
     },
     {
       "id": "concat_pipes",
@@ -3379,5 +3393,1776 @@
     "proven": [
       "sqlserver"
     ]
-  }
+  },
+  "query_rules_proven": true,
+  "query_lab_setup": [
+    "CREATE TABLE t (id INT PRIMARY KEY, name NVARCHAR(50), amount DECIMAL(10,2), discount DECIMAL(10,2), code VARCHAR(10), cat INT, email NVARCHAR(100))",
+    "INSERT INTO t VALUES (1,N'Asha',100,NULL,'098',1,N'aarav@mail.test'),(2,N'Ravi',250.5,10,'98',1,N'AARAV@mail.test'),(3,N'Meera',75,5,'7',2,N'm@x.test'),(4,N'Zed',1000,NULL,'12',NULL,N'z@x.test')",
+    "CREATE TABLE u (id INT PRIMARY KEY, t_id INT, v NVARCHAR(50))",
+    "INSERT INTO u VALUES (1,1,N'a'),(2,1,N'b'),(3,2,N'c')",
+    "CREATE INDEX t_code ON t (code)",
+    "CREATE INDEX t_name ON t (name)",
+    "CREATE INDEX t_cat ON t (cat)",
+    "CREATE TABLE g (i INT PRIMARY KEY)",
+    "WITH n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300) INSERT INTO g SELECT i FROM n OPTION (MAXRECURSION 0)"
+  ],
+  "query_rules": {
+    "type_compare": {
+      "behaviour": "converts_to_number",
+      "says": "SQL Server converts by type rank: text compared with a number becomes a number, so '098' = 98 is true, and a text value that isn't a number stops the query (Msg 245: Conversion failed).",
+      "says_hi": "SQL Server type ke rank se badalta hai: text ko number se milao to text number ban jaata hai ('098' = 98 sach), aur jo text number nahi wo query rok deta hai (Msg 245).",
+      "lab": [
+        [
+          "SELECT CASE WHEN '1' = 1 THEN 1 ELSE 0 END, CASE WHEN '098' = 98 THEN 1 ELSE 0 END",
+          [
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        [
+          "SELECT id FROM t WHERE code = 98 ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        [
+          "INSERT INTO t (id, code) VALUES (9, 'A1');\nSELECT COUNT(*) FROM t WHERE code = 98",
+          {
+            "error": "Conversion failed when converting the varchar value 'A1' to data type int."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "date_shape": {
+      "behaviour": "typed",
+      "says": "SQL Server has real DATE types: a text date is converted, and 'YYYY-MM-DD' (or 'YYYYMMDD') is read the same under every language setting; '15/06/2024' fails (Msg 241) unless CONVERT gets its style number.",
+      "says_hi": "SQL Server mein asli DATE type hai: 'YYYY-MM-DD' har setting mein sahi padha jaata hai; '15/06/2024' fail hota hai (Msg 241), CONVERT ko style number do.",
+      "lab": [
+        [
+          "SELECT CASE WHEN CAST('2024-3-1' AS DATE) = '2024-03-01' THEN 1 ELSE 0 END",
+          [
+            [
+              1
+            ]
+          ]
+        ],
+        [
+          "SELECT CAST('15/06/2024' AS DATE)",
+          {
+            "error": "Conversion failed when converting date and/or time from character string."
+          }
+        ],
+        [
+          "SELECT CONVERT(DATE, '15/06/2024', 103)",
+          [
+            [
+              "2024-06-15"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "pipes": {
+      "behaviour": "error",
+      "says": "SQL Server 2022 has no || operator (Incorrect syntax near '|'): it joins text with + or CONCAT().",
+      "says_hi": "SQL Server 2022 mein || nahi hai: text + ya CONCAT() se judta hai.",
+      "lab": [
+        [
+          "SELECT 'a' || 'b'",
+          {
+            "error": "Incorrect syntax near '|'."
+          }
+        ],
+        [
+          "SELECT 'a' + 'b', CONCAT('a', 'b')",
+          [
+            [
+              "ab",
+              "ab"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "plus_on_text": {
+      "behaviour": "concat",
+      "says": "On SQL Server + joins text ('3' + '4' is '34'), but if one side is a number the text is turned into a number instead, and a word stops the query (Msg 245); a NULL part makes the whole result NULL.",
+      "says_hi": "SQL Server pe + text jodta hai ('3' + '4' = '34'), par ek taraf number ho to text number banta hai aur shabd ho to query ruk jaati hai (Msg 245); NULL ho to poora NULL.",
+      "lab": [
+        [
+          "SELECT 'a' + 'b', '3' + '4'",
+          [
+            [
+              "ab",
+              "34"
+            ]
+          ]
+        ],
+        [
+          "SELECT 'Order #' + 1",
+          {
+            "error": "Conversion failed when converting the varchar value 'Order #' to data type int."
+          }
+        ],
+        [
+          "SELECT 'a' + NULL",
+          [
+            [
+              null
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "int_division": {
+      "behaviour": "truncates",
+      "says": "On SQL Server a whole number divided by a whole number drops the fraction (7 / 2 is 3): COUNT(), SUM() of an INT column and INT columns are whole numbers.",
+      "says_hi": "SQL Server pe poora number / poora number ka decimal kat jaata hai (7 / 2 = 3): COUNT() aur INT column poore number hain.",
+      "lab": [
+        [
+          "SELECT 7 / 2, 7 / 2.0",
+          [
+            [
+              3,
+              3.5
+            ]
+          ]
+        ],
+        [
+          "SELECT SUM(cat) / COUNT(*) FROM t WHERE id IN (1, 3)",
+          [
+            [
+              1
+            ]
+          ]
+        ],
+        [
+          "SELECT 1.0 * SUM(cat) / COUNT(*) FROM t WHERE id IN (1, 3)",
+          [
+            [
+              1.5
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "nulls_in_desc": {
+      "behaviour": "last",
+      "says": "On SQL Server NULL sorts as the smallest value: first in ASC, last in DESC.",
+      "says_hi": "SQL Server pe NULL sabse chhota maana jaata hai: ASC mein pehle, DESC mein aakhir.",
+      "lab": [
+        [
+          "SELECT id FROM t ORDER BY discount, id",
+          [
+            [
+              1
+            ],
+            [
+              4
+            ],
+            [
+              3
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        [
+          "SELECT id FROM t ORDER BY discount DESC, id",
+          [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              1
+            ],
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "nulls_sort_order": {
+      "behaviour": "error",
+      "says": "SQL Server has no NULLS FIRST / NULLS LAST: sort by CASE WHEN x IS NULL THEN 1 ELSE 0 END first.",
+      "says_hi": "SQL Server mein NULLS LAST nahi: pehle CASE WHEN x IS NULL THEN 1 ELSE 0 END se sort karo.",
+      "lab": [
+        [
+          "SELECT id FROM t ORDER BY discount NULLS LAST, id",
+          {
+            "error": "Incorrect syntax near 'NULLS'."
+          }
+        ],
+        [
+          "SELECT id FROM t ORDER BY CASE WHEN discount IS NULL THEN 1 ELSE 0 END, discount, id",
+          [
+            [
+              3
+            ],
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "isnull_args": {
+      "behaviour": 2,
+      "says": "SQL Server's ISNULL(x, y) takes two values and returns y when x is NULL (COALESCE does the same and takes more).",
+      "says_hi": "SQL Server ka ISNULL(x, y) do value leta hai: x NULL ho to y.",
+      "lab": [
+        [
+          "SELECT ISNULL(discount, 0), COALESCE(discount, 0) FROM t WHERE id = 1",
+          [
+            [
+              0.0,
+              0.0
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "ifnull": {
+      "behaviour": false,
+      "says": "SQL Server has no IFNULL ('IFNULL' is not a recognized built-in function name): use ISNULL(x, y) or COALESCE(x, y).",
+      "says_hi": "SQL Server mein IFNULL nahi: ISNULL(x, y) ya COALESCE lagao.",
+      "lab": [
+        [
+          "SELECT IFNULL(discount, 0) FROM t",
+          {
+            "error": "'IFNULL' is not a recognized built-in function name."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "nvl": {
+      "behaviour": false,
+      "says": "SQL Server has no NVL: use ISNULL(x, y) or COALESCE(x, y).",
+      "says_hi": "SQL Server mein NVL nahi: ISNULL(x, y) ya COALESCE lagao.",
+      "lab": [
+        [
+          "SELECT NVL(discount, 0) FROM t",
+          {
+            "error": "'NVL' is not a recognized built-in function name."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "double_quotes": {
+      "behaviour": "identifier",
+      "says": "On SQL Server (QUOTED_IDENTIFIER is ON by default) double quotes name a column, so \"paid\" is read as a column (Msg 207: Invalid column name); text goes in single quotes.",
+      "says_hi": "SQL Server pe double quotes column ka naam hai, isliye \"paid\" column samjha jaata hai (Msg 207); text single quotes mein likho.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE name = \"Asha\"",
+          {
+            "error": "Invalid column name 'Asha'."
+          }
+        ],
+        [
+          "SELECT \"name\" FROM t WHERE id = 1",
+          [
+            [
+              "Asha"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "concat_null": {
+      "behaviour": "ignored",
+      "says": "On SQL Server CONCAT() skips NULL parts, while + makes the whole result NULL.",
+      "says_hi": "SQL Server pe CONCAT() NULL hisse chhod deta hai, par + se poora NULL ho jaata hai.",
+      "lab": [
+        [
+          "SELECT CONCAT('a', NULL, 'b'), 'a' + NULL + 'b'",
+          [
+            [
+              "ab",
+              null
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "like_case": {
+      "behaviour": "collation",
+      "says": "On SQL Server LIKE and = follow the column's collation; the default one (..._CI_AS) ignores case, so 'Asha' LIKE 'asha' matches.",
+      "says_hi": "SQL Server pe LIKE column ke collation pe chalta hai; default (_CI_) case nahi dekhta.",
+      "lab": [
+        [
+          "SELECT CASE WHEN 'Asha' LIKE 'asha' THEN 1 ELSE 0 END",
+          [
+            [
+              1
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "limit_in_subquery": {
+      "behaviour": "error",
+      "says": "SQL Server has no LIMIT (Incorrect syntax near 'LIMIT'); inside a subquery use TOP (n) with its ORDER BY.",
+      "says_hi": "SQL Server mein LIMIT nahi; subquery mein TOP (n) aur ORDER BY lagao.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE id IN (SELECT id FROM t ORDER BY amount LIMIT 2)",
+          {
+            "error": "Incorrect syntax near 'LIMIT'."
+          }
+        ],
+        [
+          "SELECT id FROM t WHERE id IN (SELECT TOP (2) id FROM t ORDER BY amount) ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "any_all": {
+      "behaviour": "works",
+      "says": "SQL Server has > ANY (...) / > ALL (...) and = ANY / <> ALL with a subquery.",
+      "says_hi": "SQL Server mein subquery ke saath ANY / ALL chalta hai.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE amount > ANY (SELECT amount FROM t) ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "derived_alias": {
+      "behaviour": "error",
+      "says": "On SQL Server a subquery in FROM must have a name (Incorrect syntax near ')'): (SELECT ...) AS x.",
+      "says_hi": "SQL Server pe FROM wali subquery ka naam zaroori hai: (SELECT ...) AS x.",
+      "lab": [
+        [
+          "SELECT COUNT(*) FROM (SELECT id FROM t)",
+          {
+            "error": "Incorrect syntax near ')'."
+          }
+        ],
+        [
+          "SELECT COUNT(*) FROM (SELECT id FROM t) AS x",
+          [
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "sum_boolean": {
+      "behaviour": "error",
+      "says": "SQL Server has no true/false value to add up: SUM(amount > 100) is refused (Incorrect syntax); use SUM(CASE WHEN ... THEN 1 ELSE 0 END).",
+      "says_hi": "SQL Server mein SUM(shart) nahi chalta: SUM(CASE WHEN ... THEN 1 ELSE 0 END) lagao.",
+      "lab": [
+        [
+          "SELECT SUM(amount > 100) FROM t",
+          {
+            "error": "Incorrect syntax near ')'."
+          }
+        ],
+        [
+          "SELECT SUM(CASE WHEN amount > 100 THEN 1 ELSE 0 END) FROM t",
+          [
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "having_alias": {
+      "behaviour": "error",
+      "says": "SQL Server doesn't know a SELECT name in HAVING (Msg 207: Invalid column name): repeat the aggregate, HAVING SUM(amount) > 200.",
+      "says_hi": "SQL Server HAVING mein SELECT ka naam nahi pehchanta (Msg 207): wahi aggregate dobara likho.",
+      "lab": [
+        [
+          "SELECT cat, SUM(amount) AS s FROM t GROUP BY cat HAVING s > 200",
+          {
+            "error": "Invalid column name 's'."
+          }
+        ],
+        [
+          "SELECT cat, SUM(amount) AS s FROM t GROUP BY cat HAVING SUM(amount) > 200 ORDER BY cat",
+          [
+            [
+              null,
+              1000.0
+            ],
+            [
+              1,
+              350.5
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "alias_where": {
+      "behaviour": "error",
+      "says": "SQL Server doesn't know a SELECT name in WHERE (Msg 207: Invalid column name), and a name that is also a column means the column.",
+      "says_hi": "SQL Server WHERE mein SELECT ka naam nahi pehchanta (Msg 207); naam column jaisa ho to column hi maana jaata hai.",
+      "lab": [
+        [
+          "SELECT amount * 2 AS dbl FROM t WHERE dbl > 300",
+          {
+            "error": "Invalid column name 'dbl'."
+          }
+        ],
+        [
+          "SELECT amount * 2 AS amount FROM t WHERE amount > 300 ORDER BY id",
+          [
+            [
+              2000.0
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "count_distinct_multi": {
+      "behaviour": "error",
+      "says": "SQL Server's COUNT(DISTINCT ...) takes one value (Incorrect syntax near ','): count the rows of a SELECT DISTINCT a, b.",
+      "says_hi": "SQL Server ka COUNT(DISTINCT ...) ek hi value leta hai: SELECT DISTINCT a, b ki rows gino.",
+      "lab": [
+        [
+          "SELECT COUNT(DISTINCT cat, name) FROM t",
+          {
+            "error": "Incorrect syntax near ','."
+          }
+        ],
+        [
+          "SELECT COUNT(*) FROM (SELECT DISTINCT cat, name FROM t WHERE cat IS NOT NULL AND name IS NOT NULL) AS x",
+          [
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "window_over_ungrouped": {
+      "behaviour": "error",
+      "says": "On SQL Server a window over a grouped query sees the groups, so SUM(amount) OVER () with GROUP BY is refused (Msg 8120); SUM(SUM(amount)) OVER () is the grand total.",
+      "says_hi": "SQL Server pe GROUP BY ke saath SUM(amount) OVER () mana hai (Msg 8120); SUM(SUM(amount)) OVER () lagao.",
+      "lab": [
+        [
+          "SELECT cat, SUM(amount) OVER () FROM t GROUP BY cat",
+          {
+            "error": "Column 't.amount' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause."
+          }
+        ],
+        [
+          "SELECT cat, SUM(SUM(amount)) OVER () FROM t GROUP BY cat ORDER BY cat",
+          [
+            [
+              null,
+              1425.5
+            ],
+            [
+              1,
+              1425.5
+            ],
+            [
+              2,
+              1425.5
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "bare_columns": {
+      "behaviour": "error",
+      "says": "SQL Server refuses a column that is neither grouped nor inside an aggregate (Msg 8120: not contained in either an aggregate function or the GROUP BY clause).",
+      "says_hi": "SQL Server aisa column mana karta hai jo na GROUP BY mein ho na aggregate mein (Msg 8120).",
+      "lab": [
+        [
+          "SELECT cat, name, SUM(amount) FROM t GROUP BY cat",
+          {
+            "error": "Column 't.name' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause."
+          }
+        ],
+        [
+          "SELECT name, COUNT(*) FROM t",
+          {
+            "error": "Column 't.name' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "update_join": {
+      "behaviour": "error",
+      "says": "SQL Server refuses UPDATE a JOIN b ... SET (Incorrect syntax near JOIN): write UPDATE a SET ... FROM a JOIN b ON ....",
+      "says_hi": "SQL Server UPDATE a JOIN b SET nahi leta: UPDATE a SET ... FROM a JOIN b ON ... likho.",
+      "lab": [
+        [
+          "UPDATE t JOIN u ON u.t_id = t.id SET t.name = 'x'",
+          {
+            "error": "Incorrect syntax near the keyword 'JOIN'."
+          }
+        ],
+        [
+          "UPDATE t SET name = u.v FROM t JOIN u ON u.t_id = t.id WHERE u.id = 3;\nSELECT name FROM t WHERE id = 2",
+          [
+            [
+              "c"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "update_from": {
+      "behaviour": "works",
+      "says": "SQL Server has UPDATE a SET ... FROM b WHERE ... (and FROM a JOIN b ON ...).",
+      "says_hi": "SQL Server mein UPDATE a SET ... FROM b WHERE ... chalta hai.",
+      "lab": [
+        [
+          "UPDATE t SET name = u.v FROM u WHERE u.t_id = t.id AND u.id = 3;\nSELECT name FROM t WHERE id = 2",
+          [
+            [
+              "c"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "set_qualified": {
+      "behaviour": "works",
+      "says": "SQL Server lets SET name the table: UPDATE t SET t.name = ... works.",
+      "says_hi": "SQL Server mein SET t.name = ... chalta hai.",
+      "lab": [
+        [
+          "UPDATE t SET t.name = 'x' WHERE id = 1;\nSELECT name FROM t WHERE id = 1",
+          [
+            [
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "delete_join": {
+      "behaviour": "works",
+      "says": "SQL Server has DELETE a FROM a JOIN b ON ....",
+      "says_hi": "SQL Server mein DELETE a FROM a JOIN b ON ... chalta hai.",
+      "lab": [
+        [
+          "DELETE t FROM t JOIN u ON u.t_id = t.id;\nSELECT COUNT(*) FROM t",
+          [
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "delete_using": {
+      "behaviour": "error",
+      "says": "SQL Server has no DELETE ... USING (Incorrect syntax near 'USING'): write DELETE a FROM a JOIN b ON ..., or WHERE EXISTS (...).",
+      "says_hi": "SQL Server mein DELETE ... USING nahi: DELETE a FROM a JOIN b ON ... likho.",
+      "lab": [
+        [
+          "DELETE FROM t USING u WHERE u.t_id = t.id",
+          {
+            "error": "Incorrect syntax near 'USING'."
+          }
+        ],
+        [
+          "DELETE FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.t_id = t.id);\nSELECT COUNT(*) FROM t",
+          [
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "on_duplicate_key": {
+      "behaviour": "error",
+      "says": "SQL Server has no ON DUPLICATE KEY UPDATE (Incorrect syntax near the keyword 'ON'): use MERGE, or UPDATE and then INSERT ... WHERE NOT EXISTS.",
+      "says_hi": "SQL Server mein ON DUPLICATE KEY UPDATE nahi: MERGE, ya UPDATE ke baad INSERT ... WHERE NOT EXISTS.",
+      "lab": [
+        [
+          "INSERT INTO t (id, name) VALUES (1, 'n') ON DUPLICATE KEY UPDATE name = 'n'",
+          {
+            "error": "Incorrect syntax near the keyword 'ON'."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "on_conflict": {
+      "behaviour": "error",
+      "says": "SQL Server has no ON CONFLICT (Incorrect syntax near the keyword 'ON'): use MERGE, or UPDATE and then INSERT ... WHERE NOT EXISTS.",
+      "says_hi": "SQL Server mein ON CONFLICT nahi: MERGE lagao.",
+      "lab": [
+        [
+          "INSERT INTO u (id, t_id, v) VALUES (1, 1, 'aa') ON CONFLICT (id) DO UPDATE SET v = excluded.v",
+          {
+            "error": "Incorrect syntax near the keyword 'ON'."
+          }
+        ],
+        [
+          "MERGE u AS d USING (SELECT 1 AS id, 1 AS t_id, 'aa' AS v) AS s ON d.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v WHEN NOT MATCHED THEN INSERT (id, t_id, v) VALUES (s.id, s.t_id, s.v);;\nSELECT v FROM u WHERE id = 1",
+          [
+            [
+              "aa"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "change_limit": {
+      "behaviour": "error",
+      "says": "SQL Server has no UPDATE/DELETE ... LIMIT (Incorrect syntax). UPDATE TOP (n) picks any n rows; for 'the first n by a column' change a CTE: WITH x AS (SELECT TOP (n) * FROM t ORDER BY ...) UPDATE x SET ....",
+      "says_hi": "SQL Server mein UPDATE/DELETE ... LIMIT nahi. Kram se pehli n rows ke liye: WITH x AS (SELECT TOP (n) * FROM t ORDER BY ...) UPDATE x SET ....",
+      "lab": [
+        [
+          "UPDATE t SET name = 'y' WHERE cat = 1 ORDER BY id LIMIT 1",
+          {
+            "error": "Incorrect syntax near the keyword 'ORDER'."
+          }
+        ],
+        [
+          "DELETE FROM t WHERE cat = 1 LIMIT 1",
+          {
+            "error": "Incorrect syntax near 'LIMIT'."
+          }
+        ],
+        [
+          "WITH x AS (SELECT TOP (1) * FROM t WHERE cat = 1 ORDER BY id) UPDATE x SET name = 'y';\nSELECT id, name FROM t WHERE cat = 1 ORDER BY id",
+          [
+            [
+              1,
+              "y"
+            ],
+            [
+              2,
+              "Ravi"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "insert_ignore": {
+      "behaviour": "error",
+      "says": "SQL Server has no INSERT IGNORE (Incorrect syntax near the keyword 'INTO'): use INSERT ... SELECT ... WHERE NOT EXISTS (...).",
+      "says_hi": "SQL Server mein INSERT IGNORE nahi: INSERT ... SELECT ... WHERE NOT EXISTS lagao.",
+      "lab": [
+        [
+          "INSERT IGNORE INTO t (id, name) VALUES (1, 'q')",
+          {
+            "error": "Incorrect syntax near the keyword 'INTO'."
+          }
+        ],
+        [
+          "INSERT INTO t (id, name) SELECT 1, 'q' WHERE NOT EXISTS (SELECT 1 FROM t WHERE id = 1);\nSELECT name FROM t WHERE id = 1",
+          [
+            [
+              "Asha"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "replace_into": {
+      "behaviour": "error",
+      "says": "SQL Server has no REPLACE INTO (Incorrect syntax near the keyword 'INTO'): MERGE ... WHEN MATCHED THEN UPDATE changes only the columns you name.",
+      "says_hi": "SQL Server mein REPLACE INTO nahi: MERGE ... WHEN MATCHED THEN UPDATE lagao.",
+      "lab": [
+        [
+          "REPLACE INTO t (id, name) VALUES (1, 'New')",
+          {
+            "error": "Incorrect syntax near the keyword 'INTO'."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "join_without_on": {
+      "behaviour": "error",
+      "says": "SQL Server refuses JOIN without ON (Incorrect syntax); every row with every row is CROSS JOIN.",
+      "says_hi": "SQL Server ON ke bina JOIN nahi leta; har row ke saath har row ke liye CROSS JOIN.",
+      "lab": [
+        [
+          "SELECT COUNT(*) FROM t JOIN u",
+          {
+            "error": "Incorrect syntax near 'u'."
+          }
+        ],
+        [
+          "SELECT COUNT(*) FROM t CROSS JOIN u",
+          [
+            [
+              12
+            ]
+          ]
+        ],
+        [
+          "SELECT COUNT(*) FROM t JOIN u ON u.t_id = t.id",
+          [
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "star_dup_derived": {
+      "behaviour": "error",
+      "says": "SQL Server refuses a subquery or CTE whose * brings the same column name twice (Msg 8156: The column 'id' was specified multiple times): list the columns with their own names.",
+      "says_hi": "SQL Server aisi subquery/CTE mana karta hai jisme * se ek naam do baar aaye (Msg 8156): column naam se likho.",
+      "lab": [
+        [
+          "SELECT * FROM (SELECT * FROM t JOIN u ON u.t_id = t.id) AS x",
+          {
+            "error": "The column 'id' was specified multiple times for 'x'."
+          }
+        ],
+        [
+          "WITH x AS (SELECT * FROM t JOIN u ON u.t_id = t.id) SELECT x.id FROM x",
+          {
+            "error": "The column 'id' was specified multiple times for 'x'."
+          }
+        ],
+        [
+          "SELECT x.id FROM (SELECT t.id, u.id AS u_id FROM t JOIN u ON u.t_id = t.id) AS x ORDER BY x.id",
+          [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "union_collation": {
+      "behaviour": "collation",
+      "says": "On SQL Server UNION compares by the column's collation; the default one ignores case, so 'aarav@mail.test' and 'AARAV@mail.test' come out as one row.",
+      "says_hi": "SQL Server pe UNION collation se milata hai; default case nahi dekhta, isliye dono email ek row ban jaate hain.",
+      "lab": [
+        [
+          "SELECT email FROM t WHERE id = 1 UNION SELECT email FROM t WHERE id = 2",
+          [
+            [
+              "AARAV@mail.test"
+            ]
+          ]
+        ],
+        [
+          "SELECT email COLLATE Latin1_General_CS_AS FROM t WHERE id = 1 UNION SELECT email COLLATE Latin1_General_CS_AS FROM t WHERE id = 2 ORDER BY 1",
+          [
+            [
+              "aarav@mail.test"
+            ],
+            [
+              "AARAV@mail.test"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "case_mixed_types": {
+      "behaviour": "error",
+      "says": "On SQL Server a CASE has one type, the highest-ranked of its branches: text mixed with a number is turned into the number, so 'none' stops the query (Msg 8114 / 245). Cast the number to text.",
+      "says_hi": "SQL Server pe CASE ka ek hi type hota hai: text aur number mile to text number banta hai aur 'none' se query ruk jaati hai. Number ko text mein CAST karo.",
+      "lab": [
+        [
+          "SELECT id, CASE WHEN discount IS NULL THEN 'none' ELSE discount END AS d FROM t",
+          {
+            "error": "Error converting data type varchar to numeric."
+          }
+        ],
+        [
+          "SELECT id, CASE WHEN discount IS NULL THEN 'none' ELSE CAST(discount AS VARCHAR(20)) END AS d FROM t ORDER BY id",
+          [
+            [
+              1,
+              "none"
+            ],
+            [
+              2,
+              "10.00"
+            ],
+            [
+              3,
+              "5.00"
+            ],
+            [
+              4,
+              "none"
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "text_vs_number": {
+      "behaviour": "converts_to_number",
+      "says": "On SQL Server a text column compared with a number is turned into numbers row by row: the index on it can only be scanned, and one value that isn't a number stops the query (Msg 245). Compare with text: code = '98'.",
+      "says_hi": "SQL Server pe text column ko number se milao to har row number banti hai: index scan hota hai aur ek bhi gair-number value se query ruk jaati hai (Msg 245). Text se milao: code = '98'.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE code = 98 ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE code = 98",
+          [
+            "Index Scan t.t_code"
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE code = '98'",
+          [
+            "Index Seek t.t_code"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "row_comparison": {
+      "behaviour": "error",
+      "says": "SQL Server has no row comparison (cat, id) > (1, 1) (Msg 4145): write cat > 1 OR (cat = 1 AND id > 1).",
+      "says_hi": "SQL Server mein (a, b) > (1, 1) nahi chalta: a > 1 OR (a = 1 AND b > 1) likho.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE (cat, id) > (1, 1)",
+          {
+            "error": "An expression of non-boolean type specified in a context where a condition is expected, near ','."
+          }
+        ],
+        [
+          "SELECT id FROM t WHERE cat > 1 OR (cat = 1 AND id > 1) ORDER BY id",
+          [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "window_needs_order": {
+      "behaviour": "error",
+      "says": "SQL Server refuses RANK(), ROW_NUMBER(), LAG() and LEAD() without ORDER BY in OVER (Msg 4112: must have an OVER clause with ORDER BY).",
+      "says_hi": "SQL Server RANK()/ROW_NUMBER()/LAG() ko OVER mein ORDER BY ke bina mana karta hai (Msg 4112).",
+      "lab": [
+        [
+          "SELECT DISTINCT RANK() OVER () FROM t",
+          {
+            "error": "The function 'RANK' must have an OVER clause with ORDER BY."
+          }
+        ],
+        [
+          "SELECT LAG(id) OVER () FROM t",
+          {
+            "error": "The function 'LAG' must have an OVER clause with ORDER BY."
+          }
+        ],
+        [
+          "SELECT ROW_NUMBER() OVER () FROM t",
+          {
+            "error": "The function 'ROW_NUMBER' must have an OVER clause with ORDER BY."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "recursion_limit": {
+      "behaviour": "limit_100",
+      "says": "SQL Server stops a recursive CTE after 100 rounds (Msg 530: The maximum recursion 100 has been exhausted): add OPTION (MAXRECURSION n) at the end of the query, 0 for no limit.",
+      "says_hi": "SQL Server recursive CTE ko 100 round pe rok deta hai (Msg 530): query ke aakhir mein OPTION (MAXRECURSION n) lagao.",
+      "lab": [
+        [
+          "WITH n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5000) SELECT COUNT(*) FROM n",
+          {
+            "error": "The statement terminated. The maximum recursion 100 has been exhausted before statement completion."
+          }
+        ],
+        [
+          "WITH n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5000) SELECT COUNT(*) FROM n OPTION (MAXRECURSION 0)",
+          [
+            [
+              5000
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "recursive_text_width": {
+      "behaviour": "error",
+      "says": "SQL Server refuses a recursive CTE whose text grows past the first row's type (Msg 240: Types don't match between the anchor and the recursive part): CAST both parts to the same wide type.",
+      "says_hi": "SQL Server recursive CTE mana karta hai jab text pehli row ke type se bada ho (Msg 240): dono hisson ko ek hi bade type mein CAST karo.",
+      "lab": [
+        [
+          "WITH p(n, s) AS (SELECT 1, CAST('x' AS VARCHAR(1)) UNION ALL SELECT n + 1, s + 'yy' FROM p WHERE n < 5) SELECT MAX(LEN(s)) FROM p",
+          {
+            "error": "Types don't match between the anchor and the recursive part in column \"s\" of recursive query \"p\"."
+          }
+        ],
+        [
+          "WITH p(n, s) AS (SELECT 1, CAST('x' AS VARCHAR(20)) UNION ALL SELECT n + 1, CAST(s + 'yy' AS VARCHAR(20)) FROM p WHERE n < 5) SELECT MAX(LEN(s)) FROM p",
+          [
+            [
+              9
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "volatile_once": {
+      "behaviour": "once_per_query",
+      "says": "On SQL Server RAND() without a seed is worked out once per query, so every row gets the same value; NEWID() is new on every row.",
+      "says_hi": "SQL Server pe RAND() ek query mein ek hi baar banta hai (har row ko same value); NEWID() har row pe naya.",
+      "lab": [
+        [
+          "SELECT COUNT(DISTINCT r) FROM (SELECT RAND() AS r FROM g) AS x",
+          [
+            [
+              1
+            ]
+          ]
+        ],
+        [
+          "SELECT COUNT(DISTINCT r) FROM (SELECT NEWID() AS r FROM g) AS x",
+          [
+            [
+              300
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "skip_locked": {
+      "behaviour": "error",
+      "says": "SQL Server has no FOR UPDATE SKIP LOCKED (FOR UPDATE clause allowed only for DECLARE CURSOR): read with WITH (UPDLOCK, READPAST) inside the transaction.",
+      "says_hi": "SQL Server mein FOR UPDATE SKIP LOCKED nahi: transaction mein WITH (UPDLOCK, READPAST) se padho.",
+      "lab": [
+        [
+          "SELECT id FROM t FOR UPDATE SKIP LOCKED",
+          {
+            "error": "Line 1: FOR UPDATE clause allowed only for DECLARE CURSOR."
+          }
+        ],
+        [
+          "SELECT id FROM t WITH (UPDLOCK, READPAST) ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "lock_scan": {
+      "behaviour": "locks_rows",
+      "says": "SQL Server locks the rows (keys) a statement reads under UPDLOCK or a write; with no usable index it reads and locks the whole table, and past about 5,000 locks it can lock the table instead (lock escalation).",
+      "says_hi": "SQL Server padhi gayi rows lock karta hai; index na ho to poori table padh kar lock hoti hai, aur ~5000 lock ke baad poori table lock ho sakti hai.",
+      "lab": [],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "gap_locks": {
+      "behaviour": "key_range",
+      "says": "SQL Server locks the gaps between keys (key-range locks) only under SERIALIZABLE (or HOLDLOCK); the default READ COMMITTED doesn't.",
+      "says_hi": "SQL Server keys ke beech ke gap sirf SERIALIZABLE (ya HOLDLOCK) mein lock karta hai.",
+      "lab": [],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "deadlock": {
+      "behaviour": "victim",
+      "says": "SQL Server finds a deadlock and stops one transaction (Msg 1205: chosen as the deadlock victim), undoing it; run it again.",
+      "says_hi": "SQL Server deadlock mein ek transaction rok kar wapas karta hai (Msg 1205); use dobara chalao.",
+      "lab": [],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "like_prefix_index": {
+      "behaviour": "fast",
+      "says": "On SQL Server LIKE 'As%' (a fixed start) uses the column's index (Index Seek); LIKE '%as' can't.",
+      "says_hi": "SQL Server pe LIKE 'As%' index use karta hai (Index Seek); LIKE '%as' nahi.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE name LIKE 'As%'",
+          [
+            "Index Seek t.t_name"
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE name LIKE '%ha'",
+          [
+            "Index Scan t.t_name"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "expression_index": {
+      "behaviour": "computed_column",
+      "says": "SQL Server has no index on an expression: add a computed column (ALTER TABLE t ADD x AS LOWER(email)) and index it; the same expression in WHERE then uses it.",
+      "says_hi": "SQL Server mein expression pe index nahi: computed column banao (ALTER TABLE t ADD x AS LOWER(email)) aur us pe index lagao.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE LOWER(email) = 'm@x.test'",
+          [
+            "Clustered Index Scan t"
+          ]
+        ],
+        [
+          "ALTER TABLE t ADD email_lower AS LOWER(email);\nCREATE INDEX t_el ON t (email_lower);\nSET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE LOWER(email) = 'm@x.test'",
+          [
+            "Index Seek t.t_el"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "optimizer_sargable": {
+      "behaviour": "no",
+      "says": "SQL Server can't seek an index through a function on the column: LEFT(name, 2) = 'As' scans it, name LIKE 'As%' seeks.",
+      "says_hi": "SQL Server column pe function ho to index seek nahi karta: LEFT(name, 2) scan, LIKE 'As%' seek.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE LEFT(name, 2) = 'As'",
+          [
+            "Index Scan t.t_name"
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE name LIKE 'As%'",
+          [
+            "Index Seek t.t_name"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "or_same_table": {
+      "behaviour": "check",
+      "says": "SQL Server can answer an OR on two indexed columns by seeking both indexes and joining the results, or by scanning the table; which one depends on the table's size (this lab's 4-row table was scanned).",
+      "says_hi": "SQL Server do indexed column ke OR pe dono index seek kar sakta hai ya poori table scan; table ke size pe depend hai.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE name = 'Asha' OR code = '7'",
+          [
+            "Clustered Index Scan t"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "offset_reads": {
+      "behaviour": "slow",
+      "says": "On SQL Server OFFSET n ROWS still reads the n rows it skips, so deep pages get slower; WHERE id > last_id with TOP reads only the page.",
+      "says_hi": "SQL Server pe OFFSET n ROWS chhodi gayi rows bhi padhta hai; WHERE id > last_id aur TOP sirf page padhta hai.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t ORDER BY id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY",
+          [
+            "Top",
+            "Clustered Index Scan t"
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT TOP (2) id FROM t WHERE id > 2 ORDER BY id",
+          [
+            "Top",
+            "Clustered Index Seek t"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "repeated_subquery": {
+      "behaviour": "slow",
+      "says": "SQL Server works out the same correlated subquery again for each place it is written (the plan reads u twice): name it once with CROSS APPLY or a join.",
+      "says_hi": "SQL Server same subquery har jagah alag se chalata hai (plan mein u do baar): CROSS APPLY ya join se ek baar likho.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id, (SELECT COUNT(*) FROM u WHERE u.t_id = t.id) FROM t ORDER BY (SELECT COUNT(*) FROM u WHERE u.t_id = t.id)",
+          [
+            "Sort",
+            "Compute Scalar",
+            "Nested Loops",
+            "Nested Loops",
+            "Clustered Index Scan t",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Clustered Index Scan u",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Clustered Index Scan u"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "same_subquery": {
+      "behaviour": "slow",
+      "says": "SQL Server works out a repeated subquery once for each place it is written (the plan reads t three times): put it in a variable or a CTE joined once.",
+      "says_hi": "SQL Server dohraayi subquery har jagah alag chalata hai: variable ya CTE mein ek baar rakho.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE amount > (SELECT AVG(amount) FROM t) AND discount < (SELECT AVG(amount) FROM t)",
+          [
+            "Nested Loops",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Clustered Index Scan t",
+            "Nested Loops",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Clustered Index Scan t",
+            "Clustered Index Scan t"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "cte_read_twice": {
+      "behaviour": "inlined",
+      "says": "SQL Server never stores a CTE: one used twice is worked out twice (the plan aggregates t twice). Put it in a #temp table if it is expensive.",
+      "says_hi": "SQL Server CTE ko store nahi karta: do baar use ho to do baar chalta hai. Mehnga ho to #temp table mein rakho.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nWITH x AS (SELECT cat, COUNT(*) AS n FROM t GROUP BY cat) SELECT * FROM x a JOIN x b ON a.cat = b.cat WHERE a.cat = 1",
+          [
+            "Nested Loops",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Index Seek t.t_cat",
+            "Compute Scalar",
+            "Stream Aggregate",
+            "Index Seek t.t_cat"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "exists_to_in": {
+      "behaviour": "works",
+      "says": "SQL Server plans IN (subquery) and EXISTS (subquery) as the same semi join.",
+      "says_hi": "SQL Server IN (subquery) aur EXISTS ko ek jaisa chalata hai.",
+      "lab": [
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE id IN (SELECT t_id FROM u)",
+          [
+            "Nested Loops",
+            "Clustered Index Scan t",
+            "Clustered Index Scan u"
+          ]
+        ],
+        [
+          "SET SHOWPLAN_ALL ON;\nSELECT id FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.t_id = t.id)",
+          [
+            "Nested Loops",
+            "Clustered Index Scan t",
+            "Clustered Index Scan u"
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "scalar_subquery_rows": {
+      "behaviour": "error",
+      "says": "SQL Server stops a query whose = (subquery) finds more than one row (Msg 512: Subquery returned more than 1 value): use IN, or make the subquery return one row.",
+      "says_hi": "SQL Server = (subquery) ki ek se zyada row pe query rok deta hai (Msg 512): IN lagao.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE id = (SELECT t_id FROM u)",
+          {
+            "error": "Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, <, <= , >, >= or when the subquery is used as an expression."
+          }
+        ],
+        [
+          "SELECT id FROM t WHERE id IN (SELECT t_id FROM u) ORDER BY id",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "division_by_zero": {
+      "behaviour": "error",
+      "says": "SQL Server stops the query at a division by zero (Msg 8134: Divide by zero error encountered): x / NULLIF(y, 0) gives NULL instead.",
+      "says_hi": "SQL Server zero se bhaag pe query rok deta hai (Msg 8134): x / NULLIF(y, 0) lagao.",
+      "lab": [
+        [
+          "SELECT 5 / 0",
+          {
+            "error": "Divide by zero error encountered."
+          }
+        ],
+        [
+          "SELECT 5 % 0",
+          {
+            "error": "Divide by zero error encountered."
+          }
+        ],
+        [
+          "SELECT 5 / NULLIF(0, 0)",
+          [
+            [
+              null
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "union_part_order": {
+      "behaviour": "error",
+      "says": "SQL Server refuses ORDER BY inside a UNION part (Incorrect syntax near the keyword 'UNION'): sort once at the end, or use TOP in a named subquery.",
+      "says_hi": "SQL Server UNION ke hisse mein ORDER BY nahi leta: aakhir mein ek baar sort karo.",
+      "lab": [
+        [
+          "SELECT id FROM t ORDER BY id UNION SELECT id FROM u",
+          {
+            "error": "Incorrect syntax near the keyword 'UNION'."
+          }
+        ],
+        [
+          "SELECT id FROM (SELECT TOP (1) id FROM t ORDER BY id) AS x UNION SELECT id FROM u ORDER BY 1",
+          [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "offset_alone": {
+      "behaviour": "needs_rows",
+      "says": "SQL Server's OFFSET needs ORDER BY and the word ROWS: ORDER BY id OFFSET 2 ROWS (then FETCH NEXT n ROWS ONLY for a page).",
+      "says_hi": "SQL Server ke OFFSET ko ORDER BY aur ROWS chahiye: ORDER BY id OFFSET 2 ROWS.",
+      "lab": [
+        [
+          "SELECT id FROM t ORDER BY id OFFSET 2",
+          {
+            "error": "Incorrect syntax near '2'."
+          }
+        ],
+        [
+          "SELECT id FROM t OFFSET 2 ROWS",
+          {
+            "error": "Incorrect syntax near '2'."
+          }
+        ],
+        [
+          "SELECT id FROM t ORDER BY id OFFSET 2 ROWS",
+          [
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "cast_prefix": {
+      "behaviour": "error",
+      "says": "SQL Server's CAST stops the query at text that isn't a whole number (Msg 245), even '1.9' to INT; TRY_CAST gives NULL instead.",
+      "says_hi": "SQL Server ka CAST gair-number text pe query rok deta hai (Msg 245); TRY_CAST NULL deta hai.",
+      "lab": [
+        [
+          "SELECT CAST('12abc' AS INT)",
+          {
+            "error": "Conversion failed when converting the varchar value '12abc' to data type int."
+          }
+        ],
+        [
+          "SELECT CAST('1.9' AS INT)",
+          {
+            "error": "Conversion failed when converting the varchar value '1.9' to data type int."
+          }
+        ],
+        [
+          "SELECT TRY_CAST('12abc' AS INT), CAST(CAST('1.9' AS DECIMAL(5,1)) AS INT)",
+          [
+            [
+              null,
+              1
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "recursive_keyword": {
+      "behaviour": "error",
+      "says": "SQL Server has no WITH RECURSIVE (Incorrect syntax): a plain WITH may refer to itself.",
+      "says_hi": "SQL Server mein WITH RECURSIVE nahi: seedha WITH apne aap ko bula sakta hai.",
+      "lab": [
+        [
+          "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 3) SELECT COUNT(*) FROM n",
+          {
+            "error": "Incorrect syntax near 'n'."
+          }
+        ],
+        [
+          "WITH n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 3) SELECT COUNT(*) FROM n",
+          [
+            [
+              3
+            ]
+          ]
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    "double_equals": {
+      "behaviour": "error",
+      "says": "SQL Server refuses == and =< (Incorrect syntax): equal is =, at most is <=.",
+      "says_hi": "SQL Server == aur =< nahi leta: = aur <= likho.",
+      "lab": [
+        [
+          "SELECT id FROM t WHERE cat == 1",
+          {
+            "error": "Incorrect syntax near '='."
+          }
+        ],
+        [
+          "SELECT id FROM t WHERE amount =< 100",
+          {
+            "error": "Incorrect syntax near '<'."
+          }
+        ]
+      ],
+      "proven": [
+        "sqlserver"
+      ]
+    }
+  },
+  "wording": [
+    {
+      "re": "MySQL/MariaDB stop with error 1241 \\(Operand should contain 1 column\\(s\\)\\), PostgreSQL with 42601 \\(subquery has too many columns\\)",
+      "to": "SQL Server stops with Msg 116 (Only one expression can be specified in the select list when the subquery is not introduced with EXISTS)"
+    },
+    {
+      "re": "MySQL/MariaDB error 1241, PostgreSQL 42601",
+      "to": "SQL Server Msg 116 deta hai"
+    },
+    {
+      "re": "MySQL/MariaDB stop with error 1242 \\(Subquery returns more than 1 row\\) and PostgreSQL with 21000 \\(more than one row returned by a subquery used as an expression\\)",
+      "to": "SQL Server stops with Msg 512 (Subquery returned more than 1 value)"
+    },
+    {
+      "re": "MySQL/MariaDB error 1242 aur PostgreSQL 21000",
+      "to": "SQL Server Msg 512 deta hai"
+    },
+    {
+      "re": "MySQL stops with error 1242 \\(Subquery returns more than 1 row\\) and PostgreSQL with '[^']*'",
+      "to": "SQL Server stops with Msg 512 (Subquery returned more than 1 value)"
+    },
+    {
+      "re": "MySQL error 1242 deta hai aur PostgreSQL '[^']*'",
+      "to": "SQL Server Msg 512 deta hai"
+    },
+    {
+      "re": "PostgreSQL never stops, MariaDB stops after 1000 rounds with repeated rows",
+      "to": "SQL Server stops after 100 rounds with Msg 530 (The maximum recursion 100 has been exhausted), having already sent repeated rows"
+    },
+    {
+      "re": "\\(PostgreSQL 14\\+ and MariaDB 10\\.5\\+ also have a CYCLE clause\\)",
+      "to": "(SQL Server has no CYCLE clause)"
+    },
+    {
+      "re": "MariaDB stops with error 4008 / 1235, PostgreSQL with 42P19 / 0A000 \\(aggregate functions are not allowed in a recursive query's recursive term; ORDER BY in a recursive query is not implemented\\)",
+      "to": "SQL Server stops with Msg 467 (GROUP BY, HAVING, or aggregate functions are not allowed in the recursive part) or Msg 1033 (ORDER BY is invalid in a common table expression)"
+    },
+    {
+      "re": "MySQL/MariaDB stop with error 4002, PostgreSQL with 42P10 \\(has 1 columns available but 2 columns specified\\)",
+      "to": "SQL Server stops with Msg 8158 (more columns than were specified in the column list) or Msg 8159 (fewer columns)"
+    },
+    {
+      "re": "\\(4002 / 42P10\\)",
+      "to": "(SQL Server: Msg 8158 / 8159)"
+    },
+    {
+      "re": "MySQL/MariaDB stop with error 4004 \\(Duplicate query name\\), PostgreSQL with 42712 \\(WITH query name specified more than once\\)",
+      "to": "SQL Server stops with Msg 239 (Duplicate common table expression name)"
+    },
+    {
+      "re": "\\(MySQL/MariaDB 4004, PostgreSQL 42712\\)",
+      "to": "(SQL Server: Msg 239)"
+    },
+    {
+      "re": "MariaDB stops with error 4074, PostgreSQL with 42P20 \\(window function calls cannot be nested\\)",
+      "to": "SQL Server stops with Msg 4109 (Windowed functions cannot be used in the context of another windowed function or aggregate)"
+    },
+    {
+      "re": "\\(4074 / 42P20\\)",
+      "to": "(SQL Server: Msg 4109)"
+    },
+    {
+      "re": "MySQL/MariaDB stop with error 1054 \\(Unknown column '([^']*)'\\), PostgreSQL with 42703",
+      "to": "SQL Server stops with Msg 207 (Invalid column name '\\1')"
+    },
+    {
+      "re": "MariaDB stops with error 4015 \\(allowed only in SELECT list and ORDER BY clause\\), PostgreSQL with 42P20 \\([^)]*\\)",
+      "to": "SQL Server stops with Msg 4108 (Windowed functions can only appear in the SELECT or ORDER BY clauses)"
+    },
+    {
+      "re": "MySQL/MariaDB refuse it \\(error 1111, Invalid use of group function\\), PostgreSQL too \\(42803, aggregate function calls cannot be nested\\)",
+      "to": "SQL Server refuses it (Msg 130, Cannot perform an aggregate function on an expression containing an aggregate)"
+    },
+    {
+      "re": "MySQL error 1111, PostgreSQL 42803",
+      "to": "SQL Server Msg 130 deta hai"
+    },
+    {
+      "re": "\\(MySQL error 1054 Unknown column '([^']*)', PostgreSQL: column \\\"[^\\\"]*\\\" does not exist\\)",
+      "to": "(SQL Server: Msg 207, Invalid column name '\\1')"
+    },
+    {
+      "re": "\\(MySQL error 1054, PostgreSQL: column does not exist\\)",
+      "to": "(SQL Server: Msg 207, Invalid column name)"
+    },
+    {
+      "re": "MySQL only knows the alias \\(error 1054 Unknown column '([^']*)'\\)",
+      "to": "SQL Server only knows the alias (Msg 4104, The multi-part identifier \\1 could not be bound)"
+    },
+    {
+      "re": "MySQL sirf alias pehchanta hai \\(error 1054\\)",
+      "to": "SQL Server sirf alias pehchanta hai (Msg 4104)"
+    },
+    {
+      "re": "\\bMySQL stops with error 1054(?: \\(Unknown column '([^']*)'\\))?",
+      "to": "SQL Server stops with Msg 207 (Invalid column name)"
+    },
+    {
+      "re": "\\bMySQL reads joins top to bottom",
+      "to": "SQL Server reads joins top to bottom"
+    },
+    {
+      "re": "\\bMySQL joins upar se neeche padhta hai",
+      "to": "SQL Server joins upar se neeche padhta hai"
+    },
+    {
+      "re": "\\bMySQL error 1054 dega",
+      "to": "SQL Server Msg 207 dega"
+    },
+    {
+      "re": "\\bMySQL error 1054\\b",
+      "to": "SQL Server's Msg 207"
+    },
+    {
+      "re": "\\(error 1054(?: Unknown column '[^']*')?\\)",
+      "to": "(Msg 207, Invalid column name)"
+    },
+    {
+      "re": "\\berror 1054\\b",
+      "to": "Msg 207"
+    },
+    {
+      "re": "\\bMySQL stops \\(error 1052\\)",
+      "to": "SQL Server stops (Msg 209, Ambiguous column name)"
+    },
+    {
+      "re": "\\bMySQL stops \\(error 1052, ambiguous\\)",
+      "to": "SQL Server stops (Msg 209, Ambiguous column name)"
+    },
+    {
+      "re": "\\bMySQL stops with error 1052",
+      "to": "SQL Server stops with Msg 209 (Ambiguous column name)"
+    },
+    {
+      "re": "\\bMySQL error 1052 dega",
+      "to": "SQL Server Msg 209 dega"
+    },
+    {
+      "re": "\\bMySQL error 1052\\b",
+      "to": "SQL Server's Msg 209"
+    },
+    {
+      "re": "\\berror 1052\\b",
+      "to": "Msg 209"
+    },
+    {
+      "re": "\\(MySQL and PostgreSQL\\)",
+      "to": "(SQL Server too)"
+    },
+    {
+      "re": "\\(MySQL and PostgreSQL alike\\)",
+      "to": "(SQL Server too)"
+    },
+    {
+      "re": "\\(MySQL, MariaDB and PostgreSQL alike\\)",
+      "to": "(SQL Server too)"
+    },
+    {
+      "re": "MySQL error 1111, PostgreSQL '[^']*'",
+      "to": "SQL Server Msg 147 deta hai"
+    },
+    {
+      "re": "MySQL/MariaDB stop with error 1136 \\(Column count doesn't match value count\\), PostgreSQL with 'INSERT has more target columns than expressions' \\(or more expressions than target columns\\)",
+      "to": "SQL Server stops with Msg 109 (more columns in the INSERT statement than values) or Msg 110 (fewer columns than values)"
+    },
+    {
+      "re": "MySQL/MariaDB error 1136, PostgreSQL 'INSERT has more target columns than expressions'",
+      "to": "SQL Server Msg 109 / 110 deta hai"
+    },
+    {
+      "re": "ek value kam ho to MariaDB error 1136, PostgreSQL baaki columns ko default de deta hai",
+      "to": "ek value kam ho to SQL Server Msg 213 deta hai"
+    },
+    {
+      "re": "PostgreSQL ruke bina chalta rehta hai, MariaDB 1000 round par chupchaap ruk jaata hai, MySQL error 3636 deta hai",
+      "to": "SQL Server 100 round par Msg 530 deta hai (OPTION (MAXRECURSION n) se badlo)"
+    },
+    {
+      "re": "\\(4008 / 1235, 42P19 / 0A000\\)",
+      "to": "(SQL Server: Msg 467 / 1033)"
+    },
+    {
+      "re": "\\(4015 / 42P20\\)",
+      "to": "(SQL Server: Msg 4108)"
+    },
+    {
+      "re": "\\(1054 / 42703\\)",
+      "to": "(SQL Server: Msg 207)"
+    },
+    {
+      "re": "\\(MySQL/MariaDB 1146, PostgreSQL 42P01\\)",
+      "to": "(SQL Server: Msg 208, Invalid object name)"
+    },
+    {
+      "re": "MariaDB/MySQL derived table / CTE mein ise mana karte hain \\(1060\\); PostgreSQL chala deta hai par naam use karte hi 42702",
+      "to": "SQL Server subquery / CTE mein ise mana karta hai (Msg 8156)"
+    }
+  ],
+  "not_here": [
+    "^FULL OUTER JOIN .*: MySQL doesn't have FULL OUTER JOIN",
+    "^window functions \\(OVER\\) need MySQL"
+  ]
 }

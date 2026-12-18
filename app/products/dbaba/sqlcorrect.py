@@ -491,12 +491,17 @@ def _value_slips(sql: str, s: str, known: set) -> tuple[list, list]:
         else:
             continue
         ev = sql[m.start():m.end()]
+        from app.products.dbaba import sqlbasics as _B
+
+        _ms = _B.engine_seen(sql) == "sqlserver"
         F.append(Finding("error" if sure else "check", "value",
                          f"{w} needs quotes: without them it's read as a column name" if sure else f"{w}: a value or a column?",
                          f"{w} ko quotes chahiye: bina quotes ke ise column ka naam samjha jata hai" if sure else f"{w}: value hai ya column?",
                          ev,
-                         f"{left} = {w} makes the database look for a column called {w} (MySQL error 1054 Unknown column '{w}', "
-                         f"PostgreSQL: column \"{w}\" does not exist). For the text value write {left} = '{w}'.",
+                         (f"{left} = {w} makes SQL Server look for a column called {w} (Msg 207, Invalid column name '{w}'). "
+                          if _ms else
+                          f"{left} = {w} makes the database look for a column called {w} (MySQL error 1054 Unknown column '{w}', "
+                          f"PostgreSQL: column \"{w}\" does not exist). ") + f"For the text value write {left} = '{w}'.",
                          f"{left} = {w} se database {w} naam ka column dhoondhta hai (MySQL error 1054, PostgreSQL: column does not exist). "
                          f"Text value ke liye {left} = '{w}' likho."))
         if sure:
@@ -617,10 +622,15 @@ def _statement_slips(sql: str, s: str, is_select: bool, intent: str = "") -> tup
         vals = [sql[m.start(2):m.end(2)]] + [sql[m.start(3) + x.start(1):m.start(3) + x.end(1)]
                                              for x in re.finditer(r"or\s+('[^']*'|-?\d+(?:\.\d+)?)", s[m.start(3):m.end(3)], re.I)]
         fixed = f"{col} IN ({', '.join(vals)})"
-        F.append(Finding("wrong", "or", f"{sql[m.start():m.end()].strip()}: OR needs the column again",
+        from app.products.dbaba import sqlbasics as _B
+
+        _ms = _B.engine_seen(sql) == "sqlserver"
+        F.append(Finding("error" if _ms else "wrong", "or", f"{sql[m.start():m.end()].strip()}: OR needs the column again",
                          f"{sql[m.start():m.end()].strip()}: OR ke baad column dobara chahiye", sql[m.start():m.end()].strip(),
-                         f"OR {vals[1]} doesn't compare {col}: MySQL turns {vals[1]} into a number (0 for text) and silently keeps only "
-                         f"{col} = {vals[0]}; PostgreSQL refuses it. Write {fixed}.",
+                         (f"OR {vals[1]} doesn't compare {col}: SQL Server refuses it (Msg 4145, an expression of non-boolean type "
+                          f"where a condition is expected). Write {fixed}." if _ms else
+                          f"OR {vals[1]} doesn't compare {col}: MySQL turns {vals[1]} into a number (0 for text) and silently keeps only "
+                          f"{col} = {vals[0]}; PostgreSQL refuses it. Write {fixed}."),
                          f"OR {vals[1]} {col} se compare nahi karta: MySQL use number (text ke liye 0) bana deta hai aur chupchaap sirf "
                          f"{col} = {vals[0]} rakhta hai; PostgreSQL mana karta hai. {fixed} likho."))
         edits.append((m.start(), m.end(), fixed))
@@ -653,10 +663,15 @@ def _statement_slips(sql: str, s: str, is_select: bool, intent: str = "") -> tup
         am = AGG.search(_no_scalar_minmax(wtext))
         if am:
             fn = am.group(1).upper()
+            from app.products.dbaba import sqlbasics as _B
+
+            _ms = _B.engine_seen(sql) == "sqlserver"
             F.append(Finding("error", "where", f"{fn}() can't be used in WHERE", f"WHERE mein {fn}() nahi chalta",
                              re.sub(r"\s+", " ", sql[wm.end() + am.start():wm.end() + am.start() + 60]).strip(),
-                             f"WHERE looks at one row at a time, before any totals exist: MySQL stops with error 1111 (Invalid use of "
-                             f"group function), PostgreSQL with 'aggregate functions are not allowed in WHERE'. A condition on a total goes "
+                             ("WHERE looks at one row at a time, before any totals exist: SQL Server refuses it (Msg 147, an aggregate "
+                              "may not appear in the WHERE clause). " if _ms else
+                              f"WHERE looks at one row at a time, before any totals exist: MySQL stops with error 1111 (Invalid use of "
+                              f"group function), PostgreSQL with 'aggregate functions are not allowed in WHERE'. ") + f"A condition on a total goes "
                              f"in HAVING after GROUP BY; in UPDATE/DELETE, compare with a subquery, e.g. salary < (SELECT AVG(salary) FROM ...).",
                              f"WHERE ek-ek row dekhta hai, totals se pehle: MySQL error 1111, PostgreSQL 'aggregate functions are not allowed "
                              f"in WHERE'. Total pe condition GROUP BY ke baad HAVING mein; UPDATE/DELETE mein subquery se compare karo."))
@@ -1548,7 +1563,10 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
 
             fam, says = sqlstruct._says("join_without_on")
             link = sqlstruct.guess_link(x, srcs[:i]) if x.name else None
-            add("error" if fam == "postgresql" else "wrong", "join", f"{x.name} {x.alias} is joined without ON",
+            from app.products.dbaba import sqlbasics as _B
+
+            add("error" if fam == "postgresql" or (fam and _B.verdict("join_without_on", fam) == "error") else "wrong", "join",
+                f"{x.name} {x.alias} is joined without ON",
                 f"{x.name} {x.alias} bina ON ke joda hai", line_of(x.start),
                 f"Without ON every row is paired with every row of this table (rows multiply). {says} Add ON with the matching "
                 "columns" + (f": ON {link} (guessed from the table names: check it)." if link else "."),
@@ -1747,9 +1765,11 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
                     not re.match(r"\s*\.", wtext[m.end():]) and not any(w.lower() == c.lower() for _q, c, _p in all_refs) and \
                     not re.search(rf"(?<![\w.]){re.escape(w)}(?!\w)", re.sub(r"\s+as\s+\S+\s*$", "", sel_aliases[w.lower()]["text"], flags=re.I), re.I):
                 # SUM(total) AS total: 'total' is also a real column, and WHERE total means that column (MySQL and PostgreSQL)
+                _own = _B.own_rules(_B.engine_seen(sql))
                 add("error", "alias", f"WHERE uses {w}, a name made in SELECT", f"WHERE mein {w}, jo SELECT mein banaya naam hai",
-                    line_of(where[0] + m.start()), "WHERE runs before SELECT, so it can't see SELECT's names (error 1054). Repeat the "
-                    "expression itself in WHERE.", "WHERE, SELECT se pehle chalta hai, use SELECT ke naam nahi dikhte (error 1054). "
+                    line_of(where[0] + m.start()), "WHERE runs before SELECT, so it can't see SELECT's names"
+                    + (f". {_B.says('alias_where', _B.engine_seen(sql))} Repeat the expression itself in WHERE." if _own else
+                       " (error 1054). Repeat the expression itself in WHERE."), "WHERE, SELECT se pehle chalta hai, use SELECT ke naam nahi dikhte (error 1054). "
                     "Wahi expression WHERE mein likho.")
                 edits.append((where[0] + m.start(), where[0] + m.end(), f"\x01{w.lower()}\x01"))   # filled in at the end
         for q, c, p in firm:
@@ -1998,6 +2018,16 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
                     if group else "Add GROUP BY for the plain columns, or take them out.")),
                 f"{', '.join(loose[:6])} ek group mein kai value ho sakti hain. {_B.says_hi('bare_columns', _eng)} "
                 + ("Yahan ek MIN()/MAX() hai, isliye wahi row. " if minmax else "Total sirf group wale columns ke saath dikhao."))
+        elif aggs and loose and _B.own_rules(_eng) and _B.verdict("bare_columns", _eng) == "error":
+            add("error", "group", "Columns in SELECT that aren't grouped" if group else
+                "A total (COUNT/SUM) next to plain columns, without GROUP BY",
+                "SELECT mein aise columns jo group nahi hue" if group else "Bina GROUP BY ke total (COUNT/SUM) aur plain columns saath",
+                "GROUP BY " + re.sub(r"\s+", " ", sql[group[0]:group[1]].strip()) if group else items[0]["text"][:60],
+                f"{', '.join(loose[:6])}{' …' if len(loose) > 6 else ''} can have many values in one group. {_B.says('bare_columns', _eng)} "
+                + ("Either list rows without totals (drop the total and GROUP BY), or show totals with only the grouped columns."
+                   if group else "Add GROUP BY for the plain columns, or take them out."),
+                f"{', '.join(loose[:6])} ek group mein kai value ho sakti hain. {_B.says_hi('bare_columns', _eng)} "
+                "Total sirf group wale columns ke saath dikhao.")
         elif aggs and loose and group:
             add("error", "group", "Columns in SELECT that aren't grouped", "SELECT mein aise columns jo group nahi hue",
                 "GROUP BY " + re.sub(r"\s+", " ", sql[group[0]:group[1]].strip()),
@@ -2421,7 +2451,7 @@ def _in_engine_words(out: dict, engine: str) -> dict:
     from app.products.dbaba.dbknow import engines as E
 
     fam = E.query_family(engine)
-    if fam not in ("postgresql", "sqlite"):
+    if fam not in ("postgresql", "sqlite", "sqlserver"):
         return out
     d = json.loads((Path(__file__).resolve().parent / "dbknow" / "dialects" / f"{fam}.json").read_text(encoding="utf-8"))
     words = [(re.compile(w["re"]), w["to"]) for w in d.get("wording", [])]

@@ -543,7 +543,9 @@ def _case_rules(sql: str, s: str, intent: str, F, eng, levels) -> list:
             nums = sure + [i for i in named if i not in sure]
             if words and nums:
                 kind = ("error" if sure else "check") if eng == "postgresql" else "check"
-                cast = {"postgresql": "TEXT", "mysql": "CHAR"}.get(eng or "")      # SQLite: text vs number compares wrongly either way
+                if _behaviour("case_mixed_types", eng) == "error":
+                    kind = "error"                          # SQL Server: the word is turned into the number (lab: Msg 8114)
+                cast = {"postgresql": "TEXT", "mysql": "CHAR", "sqlserver": "VARCHAR(40)"}.get(eng or "")
                 edits = []
                 if cast:
                     for i in nums:
@@ -706,16 +708,32 @@ def _cte_rules(sql: str, s: str, intent: str, F, eng, chosen) -> list:
         for k, ri in enumerate(r_items):
             if k >= len(a_items):
                 break
-            grow = re.search(r"\bconcat\s*\(|\|\|", ri["expr"], re.I)
+            ms = eng == "sqlserver"                  # + joins text there, and both parts must have the very same type
+            grow = re.search(r"\bconcat\s*\(|\|\||'\s*\+|\+\s*'" if ms else r"\bconcat\s*\(|\|\|", ri["expr"], re.I)
             if not grow:
                 continue
             ax = a_items[k]["expr"].strip()
             lit = re.fullmatch(r"'[^']*'", ax)
             colm = re.fullmatch(r"(?:[`\"]?\w+[`\"]?\.)?[`\"]?[A-Za-z_]\w*[`\"]?", ax)
-            if not (lit or colm) or ax.lower() in ("null",):
+            narrow = ms and re.fullmatch(r"cast\s*\((.+?)\s+as\s+n?(?:var)?char\s*\(\s*\d+\s*\)\s*\)", ax, re.I | re.S)
+            if not (lit or colm or narrow) or ax.lower() in ("null",):
                 continue
             if lit and eng == "postgresql" or _behaviour("recursive_text_width", eng) == "works":
                 continue                             # SQLite gives text no width (lab, E1 night 3)
+            if ms:
+                if re.match(r"\s*cast\s*\(", ri["expr"], re.I):
+                    continue
+                st = a_items[k]["start"] + (len(a_items[k]["text"]) - len(a_items[k]["text"].lstrip()))
+                rx = ri["expr"].strip()
+                rs = ri["start"] + (len(ri["text"]) - len(ri["text"].lstrip()))
+                inner = narrow.group(1).strip() if narrow else ax
+                edits = [(st, st + len(ax), f"CAST({inner} AS VARCHAR(1000))"), (rs, rs + len(rx), f"CAST({rx} AS VARCHAR(1000))")]
+                out.append((F("error", "cte_width", f"{n}.{cols[k] if k < len(cols) else ax}: the two parts must have the same type on SQL Server",
+                              f"SQL Server pe {n} ke dono hisson ka type ek hona chahiye", _short(ax + " ... " + ri["expr"], 90),
+                              f"{_says('recursive_text_width', eng)} Here: CAST({inner} AS VARCHAR(1000)) before UNION ALL and "
+                              f"CAST({rx} AS VARCHAR(1000)) after it.",
+                              f"{_says_hi('recursive_text_width', eng)}"), edits))
+                continue
             kind = "error" if lit and eng == "mysql" else "check"
             cast = {"mysql": "CHAR(1000)", "postgresql": "TEXT"}.get(eng or "")
             st = a_items[k]["start"] + (len(a_items[k]["text"]) - len(a_items[k]["text"].lstrip()))
@@ -729,8 +747,21 @@ def _cte_rules(sql: str, s: str, intent: str, F, eng, chosen) -> list:
                           f"Anchor (UNION se pehle wala hissa) har column ka type aur size tay karta hai; recursive hissa jo lamba text "
                           f"banata hai wo usme fit hona chahiye. Anchor ko jagah do: MySQL/MariaDB par CAST(... AS CHAR(1000)), "
                           f"PostgreSQL par CAST(... AS TEXT)."), edits))
+        # ---- SQL Server's 100-round limit (lab: Msg 530 past 100 rounds; OPTION (MAXRECURSION n) at the query's end)
+        if has_where and _behaviour("recursion_limit", eng) == "limit_100" and not re.search(r"\bmaxrecursion\b", s, re.I):
+            for bm in re.finditer(r"([\w.]+)\s*(<|<=)\s*(\d+)\b", rtext[rcl["where"][0]:rcl["where"][1]]):
+                lim = int(bm.group(3))
+                if lim <= 101 or bm.group(1).split(".")[-1].lower() not in cols:
+                    continue
+                end = len(sql.rstrip().rstrip(";").rstrip())
+                out.append((F("error", "cte_depth", f"{n} needs about {lim} rounds; SQL Server stops at 100",
+                              f"{n} ko lagbhag {lim} round chahiye; SQL Server 100 pe rok deta hai", _short(bm.group(0), 60),
+                              f"{_says('recursion_limit', eng)} Here: OPTION (MAXRECURSION {lim + 10}).",
+                              f"{_says_hi('recursion_limit', eng)} Yahan: OPTION (MAXRECURSION {lim + 10})."),
+                            [(end, end, f" OPTION (MAXRECURSION {lim + 10})")]))
+                break
         # ---- MariaDB's / MySQL's 1000-round limit
-        if has_where and eng != "postgresql" and _behaviour("recursion_limit", eng) != "endless":
+        if has_where and eng not in ("postgresql", "sqlserver") and _behaviour("recursion_limit", eng) != "endless":
             for bm in re.finditer(r"([\w.]+)\s*(<|<=)\s*(\d+)\b", rtext[rcl["where"][0]:rcl["where"][1]]):
                 lim = int(bm.group(3))
                 if lim <= 1001 or bm.group(1).split(".")[-1].lower() not in cols:

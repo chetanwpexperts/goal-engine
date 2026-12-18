@@ -1,0 +1,40 @@
+{
+ "name": "planner",
+ "priority": 4,
+ "recipes": ["startup_plan"],
+ "first": "p_idea",
+ "about": "planning a new business or startup",
+ "words": {
+  "about": ["startup idea", "business idea", "business plan", "startup plan", "start a business", "start my own business",
+            "new business", "business shuru", "startup shuru", "स्टार्टअप", "बिजनेस आइडिया"]
+ },
+ "expert_words": ["unit economics", "cac", "ltv", "mvp", "go to market", "go-to-market", "burn rate", "runway"],
+ "chains": {
+  "p_idea": {"p_payer": 0.7, "p_budget": 0.3},
+  "p_payer": {"p_budget": 1.0},
+  "p_budget": {"p_team": 1.0},
+  "p_team": {"p_where": 0.4, "p_plan": 0.6},
+  "p_where": {"p_plan": 1.0},
+  "p_plan": {"p_db": 0.5, "p_change": 0.3, "p_idea": 0.2},
+  "p_change": {"p_plan": 1.0},
+  "p_db": {"p_plan": 1.0},
+  "other": {"p_idea": 1.0}
+ },
+ "patterns": {
+  "p_idea": ["i want to start a business", "i have a startup idea", "mujhe apna business shuru karna hai", "business idea hai",
+             "मेरे पास एक स्टार्टअप आइडिया है", "help me plan my startup", "naya kaam shuru karna hai"],
+  "p_payer": ["who pays", "customers or businesses", "log ya business", "b2b or b2c"],
+  "p_budget": ["my budget is 2 lakh", "under 1 lakh", "kitna paisa lagega", "budget 5 lakh hai"],
+  "p_team": ["just me", "two of us", "sirf main", "3 log hain"],
+  "p_where": ["online", "local shop", "dono", "online and offline"],
+  "p_plan": ["give me the plan", "one page plan", "plan dikhao", "startup structure"],
+  "p_change": ["change the budget", "budget badlo", "start a new plan", "naya plan"],
+  "p_db": ["design the database for my idea", "idea ka database design karo"]
+ },
+ "hooks": {
+  "holds": "app.products.planner.planner:holds_conversation",
+  "continue": "app.products.planner.planner:continue_turn",
+  "wants": "app.products.planner.planner:wants_turn",
+  "take": "app.products.planner.planner:take_turn"
+ }
+}

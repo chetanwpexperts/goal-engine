@@ -1,0 +1,1326 @@
+{
+ "kinds": {
+  "food": {
+   "en": "food business",
+   "hi": "food business",
+   "where": null,
+   "split": [
+    [
+     "Setup and equipment",
+     "Setup aur saaman",
+     45
+    ],
+    [
+     "Stock and running costs",
+     "Stock aur roz ka kharcha",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "food delivery",
+   "words": [
+    "tiffin",
+    "dabba",
+    "cloud kitchen",
+    "home kitchen",
+    "food delivery",
+    "home food",
+    "restaurant",
+    "cafe",
+    "bakery",
+    "catering",
+    "food truck",
+    "meal",
+    "meals",
+    "thali",
+    "dhaba",
+    "khana",
+    "khaana",
+    "pickle",
+    "achaar",
+    "achar",
+    "sweets",
+    "mithai",
+    "snacks",
+    "juice",
+    "food",
+    "टिफिन",
+    "खाना",
+    "रेस्टोरेंट",
+    "कैफे",
+    "बेकरी",
+    "अचार",
+    "मिठाई"
+   ],
+   "value": [
+    "Good, fresh food delivered on time, at a fair price.",
+    "Accha, taaza khana time par, sahi daam mein."
+   ],
+   "customer": {
+    "b2c": [
+     "Working people, students and families near you.",
+     "Aas paas ke working log, students aur families."
+    ],
+    "b2b": [
+     "Offices and companies that feed their staff.",
+     "Offices aur companies jo staff ko khana dete hain."
+    ]
+   },
+   "money": [
+    "Per-meal price, plus weekly and monthly plans paid in advance.",
+    "Har meal ka daam, aur weekly/monthly plan jiske paise pehle aate hain."
+   ],
+   "first": {
+    "lean": [
+     "Cook from a home kitchen, take orders on WhatsApp, deliver yourself within 3 km.",
+     "Ghar ki kitchen se banao, orders WhatsApp par lo, 3 km ke andar khud deliver karo."
+    ],
+    "mid": [
+     "A small rented kitchen, a fixed weekly menu, one delivery rider, and listing on food apps.",
+     "Chhoti kiraye ki kitchen, fixed weekly menu, ek delivery rider, aur food apps par listing."
+    ],
+    "big": [
+     "A full kitchen with 2 to 3 cooks, your own order page and app listings, and riders for 2 to 3 areas.",
+     "Poori kitchen, 2-3 cooks, apna order page aur apps par listing, aur 2-3 areas ke liye riders."
+    ]
+   },
+   "test": [
+    "Sell 30 trial meals to people you know and ask each one what to change.",
+    "Jaan-pehchaan walo ko 30 trial meals becho aur har ek se poocho kya badlein."
+   ],
+   "roles": [
+    [
+     "Cook and kitchen",
+     "Cook aur kitchen"
+    ],
+    [
+     "Orders and WhatsApp",
+     "Orders aur WhatsApp"
+    ],
+    [
+     "Delivery",
+     "Delivery"
+    ],
+    [
+     "Marketing and tie-ups",
+     "Marketing aur tie-ups"
+    ]
+   ],
+   "track": [
+    [
+     "meals sold per day",
+     "roz kitne meal bike"
+    ],
+    [
+     "customers who order again within 2 weeks",
+     "2 hafte mein dobara order karne wale"
+    ],
+    [
+     "food cost per meal (aim under 35% of price)",
+     "har meal ka saaman ka kharcha (daam ka 35% se kam rakho)"
+    ],
+    [
+     "on-time deliveries",
+     "time par hui deliveries"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Food cost creeping up: fix your menu prices every month.",
+     "Saaman mehenga hota hai: har mahine menu ke daam dekho."
+    ],
+    [
+     "Keeping taste the same every day: write down each recipe.",
+     "Har din same swaad: har recipe likh kar rakho."
+    ]
+   ],
+   "register": [
+    [
+     "FSSAI: basic registration for yearly sales up to ₹12 lakh, state licence above that. Get it before you sell food.",
+     "FSSAI: ₹12 lakh tak ki saalana sale par basic registration, usse upar state licence. Khana bechne se pehle le lo."
+    ]
+   ]
+  },
+  "retail": {
+   "en": "shop / online store",
+   "hi": "dukaan / online store",
+   "where": null,
+   "split": [
+    [
+     "Setup and equipment",
+     "Setup aur saaman",
+     45
+    ],
+    [
+     "Stock and running costs",
+     "Stock aur roz ka kharcha",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "online store",
+   "words": [
+    "ecommerce",
+    "e-commerce",
+    "online store",
+    "online shop",
+    "store",
+    "shop",
+    "dukaan",
+    "dukan",
+    "kirana",
+    "boutique",
+    "clothing",
+    "clothes",
+    "kapde",
+    "shoes",
+    "jewellery",
+    "jewelry",
+    "electronics",
+    "grocery",
+    "handmade",
+    "candles",
+    "retail",
+    "sell products",
+    "sell online",
+    "selling",
+    "reselling",
+    "dropshipping",
+    "दुकान",
+    "कपड़े"
+   ],
+   "value": [
+    "The right products, easy to find, at a price people trust.",
+    "Sahi products, aasaani se milein, bharose wale daam par."
+   ],
+   "customer": {
+    "b2c": [
+     "Shoppers who want this product and buy it often.",
+     "Wo log jo ye product chahte hain aur baar baar lete hain."
+    ],
+    "b2b": [
+     "Shops and businesses that buy in bulk.",
+     "Dukaanein aur businesses jo bulk mein lete hain."
+    ]
+   },
+   "money": [
+    "Margin on each product (aim for 30% or more after delivery and returns).",
+    "Har product par margin (delivery aur returns ke baad 30% ya zyada rakho)."
+   ],
+   "first": {
+    "lean": [
+     "20 to 30 products, sold on Instagram and WhatsApp, packed and shipped from home.",
+     "20-30 products, Instagram aur WhatsApp par becho, ghar se pack karke bhejo."
+    ],
+    "mid": [
+     "A simple online store with payments, 50 to 100 products, and a courier tie-up.",
+     "Payment ke saath simple online store, 50-100 products, aur courier tie-up."
+    ],
+    "big": [
+     "Your own store plus marketplace listings, a small warehouse, and paid ads for top products.",
+     "Apna store aur marketplace listing, chhota godown, aur top products ke liye paid ads."
+    ]
+   },
+   "test": [
+    "Sell your first 20 orders to people you know and see which products they pick.",
+    "Jaan-pehchaan walo ko pehle 20 orders becho aur dekho kaun se products chalte hain."
+   ],
+   "roles": [
+    [
+     "Buying and stock",
+     "Kharidari aur stock"
+    ],
+    [
+     "Online selling and photos",
+     "Online selling aur photos"
+    ],
+    [
+     "Packing and shipping",
+     "Packing aur shipping"
+    ],
+    [
+     "Customer chats and returns",
+     "Customer baat-cheet aur returns"
+    ]
+   ],
+   "track": [
+    [
+     "orders per day",
+     "roz ke orders"
+    ],
+    [
+     "margin after delivery and returns",
+     "delivery aur returns ke baad margin"
+    ],
+    [
+     "repeat buyers",
+     "dobara kharidne wale"
+    ],
+    [
+     "stock that hasn't sold in 60 days",
+     "60 din se na bika stock"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Money stuck in stock: buy small lots and reorder what sells.",
+     "Paisa stock mein na fase: chhote lot lo, jo bike wahi dobara mangao."
+    ],
+    [
+     "Returns: write a clear return rule before your first sale.",
+     "Returns: pehli sale se pehle saaf return rule likho."
+    ]
+   ],
+   "register": []
+  },
+  "marketplace": {
+   "en": "marketplace",
+   "hi": "marketplace",
+   "where": "online",
+   "split": [
+    [
+     "Building the product",
+     "Product banana",
+     45
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     25
+    ],
+    [
+     "Running costs (servers, tools)",
+     "Chalane ka kharcha (server, tools)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     15
+    ]
+   ],
+   "db": "marketplace",
+   "words": [
+    "marketplace",
+    "multi vendor",
+    "multi-vendor",
+    "multivendor",
+    "sellers and buyers",
+    "buyers and sellers",
+    "like amazon",
+    "like flipkart",
+    "like olx",
+    "like urban company",
+    "connects",
+    "platform for sellers",
+    "aggregator"
+   ],
+   "value": [
+    "One place where buyers find trusted sellers fast.",
+    "Ek jagah jahan buyers ko bharose wale sellers jaldi milein."
+   ],
+   "customer": {
+    "b2c": [
+     "Buyers on one side, sellers on the other: both have to want it.",
+     "Ek taraf buyers, doosri taraf sellers: dono ko faayda dikhna chahiye."
+    ],
+    "b2b": [
+     "Businesses buying from verified suppliers.",
+     "Businesses jo verified suppliers se kharidte hain."
+    ]
+   },
+   "money": [
+    "A commission on each sale (often 5 to 20%), and paid listings later.",
+    "Har sale par commission (aksar 5-20%), aur baad mein paid listings."
+   ],
+   "first": {
+    "lean": [
+     "Start in one city and one category: list 10 sellers yourself and match orders on WhatsApp.",
+     "Ek shehar aur ek category se shuru: 10 sellers khud list karo aur orders WhatsApp par milao."
+    ],
+    "mid": [
+     "A simple website where sellers list and buyers pay, with you checking every seller.",
+     "Simple website jahan sellers list karein aur buyers pay karein, har seller ko aap check karo."
+    ],
+    "big": [
+     "Web and app with seller payouts, reviews and support, in 2 to 3 cities.",
+     "Web aur app, seller payouts, reviews aur support ke saath, 2-3 shehron mein."
+    ]
+   },
+   "test": [
+    "Get 10 sellers and 30 buyers in one area and match the first 20 orders by hand.",
+    "Ek area mein 10 sellers aur 30 buyers lao, pehle 20 orders haath se milao."
+   ],
+   "roles": [
+    [
+     "Bringing in sellers",
+     "Sellers laana"
+    ],
+    [
+     "Bringing in buyers",
+     "Buyers laana"
+    ],
+    [
+     "Product and tech",
+     "Product aur tech"
+    ],
+    [
+     "Support and seller checks",
+     "Support aur seller checking"
+    ]
+   ],
+   "track": [
+    [
+     "orders per week",
+     "hafte ke orders"
+    ],
+    [
+     "share of sellers who get an order each month",
+     "har mahine order paane wale sellers"
+    ],
+    [
+     "repeat buyers",
+     "dobara aane wale buyers"
+    ],
+    [
+     "commission earned",
+     "kamaya hua commission"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Both sides at once: win one small area fully before the next.",
+     "Dono taraf ek saath: ek chhota area poora jeeto, phir agla."
+    ],
+    [
+     "Trust: check sellers and keep payments on your platform.",
+     "Bharosa: sellers check karo aur payment apne platform par rakho."
+    ]
+   ],
+   "register": []
+  },
+  "saas": {
+   "en": "software / app",
+   "hi": "software / app",
+   "where": "online",
+   "split": [
+    [
+     "Building the product",
+     "Product banana",
+     45
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     25
+    ],
+    [
+     "Running costs (servers, tools)",
+     "Chalane ka kharcha (server, tools)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     15
+    ]
+   ],
+   "db": "saas",
+   "words": [
+    "saas",
+    "software",
+    "app",
+    "application",
+    "subscription",
+    "crm",
+    "erp",
+    "tool for",
+    "platform",
+    "dashboard",
+    "ai tool",
+    "chatbot",
+    "website builder",
+    "सॉफ्टवेयर",
+    "ऐप"
+   ],
+   "value": [
+    "Saves your customers time or money every week, and shows it.",
+    "Customer ka har hafte time ya paisa bachaye, aur dikhe bhi."
+   ],
+   "customer": {
+    "b2c": [
+     "People who feel this problem every week.",
+     "Wo log jinhe ye dikkat har hafte hoti hai."
+    ],
+    "b2b": [
+     "Small businesses with this exact problem, and the one person there who decides.",
+     "Chhote businesses jinhe yahi dikkat hai, aur wahan ka wo insaan jo decide karta hai."
+    ]
+   },
+   "money": [
+    "Monthly or yearly plans, with a free trial and a discount for yearly payment.",
+    "Monthly ya yearly plans, free trial ke saath, aur yearly par discount."
+   ],
+   "first": {
+    "lean": [
+     "One core feature that solves the main problem, built in 4 to 6 weeks, sold to 5 early users.",
+     "Ek main feature jo asli dikkat suljhaye, 4-6 hafte mein bana, 5 shuruaati users ko becho."
+    ],
+    "mid": [
+     "The core feature plus sign-up, payments and a help page, with a small paid pilot.",
+     "Main feature ke saath sign-up, payments aur help page, aur chhota paid pilot."
+    ],
+    "big": [
+     "A full first version with plans, onboarding, support and steady marketing.",
+     "Plans, onboarding, support aur lagatar marketing ke saath poora pehla version."
+    ]
+   },
+   "test": [
+    "Talk to 20 likely users and get 5 to agree to pay before you build much.",
+    "20 sambhavit users se baat karo, aur zyada banane se pehle 5 ko pay karne ke liye haan karwao."
+   ],
+   "roles": [
+    [
+     "Product and building",
+     "Product aur banana"
+    ],
+    [
+     "Sales and demos",
+     "Sales aur demos"
+    ],
+    [
+     "Customer onboarding and support",
+     "Customer onboarding aur support"
+    ],
+    [
+     "Marketing and content",
+     "Marketing aur content"
+    ]
+   ],
+   "track": [
+    [
+     "paying customers",
+     "pay karne wale customers"
+    ],
+    [
+     "monthly recurring revenue (MRR)",
+     "har mahine ki pakki kamai (MRR)"
+    ],
+    [
+     "customers who cancel each month",
+     "har mahine cancel karne wale"
+    ],
+    [
+     "trial to paid conversion",
+     "trial se paid banne wale"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Building too long: ship the one feature people pay for first.",
+     "Zyada lamba banana: pehle wahi feature do jiske paise milein."
+    ],
+    [
+     "Getting users: plan where your first 100 come from before you build.",
+     "Users laana: banane se pehle socho pehle 100 kahan se aayenge."
+    ]
+   ],
+   "register": []
+  },
+  "bookings": {
+   "en": "appointment business",
+   "hi": "appointment business",
+   "where": "local",
+   "split": [
+    [
+     "Setup and equipment",
+     "Setup aur saaman",
+     45
+    ],
+    [
+     "Stock and running costs",
+     "Stock aur roz ka kharcha",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "salon",
+   "words": [
+    "salon",
+    "parlour",
+    "parlor",
+    "spa",
+    "clinic",
+    "dentist",
+    "physio",
+    "appointment",
+    "appointments",
+    "booking",
+    "bookings",
+    "barber",
+    "beauty",
+    "photographer",
+    "makeup",
+    "nail",
+    "सैलून",
+    "क्लिनिक",
+    "पार्लर"
+   ],
+   "value": [
+    "Easy booking, no waiting, and a result people come back for.",
+    "Aasaan booking, intezaar nahi, aur aisa kaam ki log wapas aayein."
+   ],
+   "customer": {
+    "b2c": [
+     "People nearby who book this every few weeks.",
+     "Paas ke log jo ye har kuch hafte book karte hain."
+    ],
+    "b2b": [
+     "Businesses that book this for their staff or clients.",
+     "Businesses jo staff ya clients ke liye book karte hain."
+    ]
+   },
+   "money": [
+    "Per-visit price, packages paid in advance, and products sold at the counter.",
+    "Har visit ka daam, pehle pay hone wale packages, aur counter par products."
+   ],
+   "first": {
+    "lean": [
+     "Start from home or a shared space, take bookings on WhatsApp, 1 to 2 chairs.",
+     "Ghar ya shared jagah se shuru, bookings WhatsApp par, 1-2 chair."
+    ],
+    "mid": [
+     "A small rented place with 2 to 4 chairs, an online booking link and a Google listing.",
+     "Chhoti kiraye ki jagah, 2-4 chair, online booking link aur Google listing."
+    ],
+    "big": [
+     "A full place with trained staff, packages, and a booking app.",
+     "Trained staff ke saath poori jagah, packages aur booking app."
+    ]
+   },
+   "test": [
+    "Give 20 people a first visit at an intro price and ask them to book the next one.",
+    "20 logon ko intro daam par pehli visit do aur agli booking wahin karwao."
+   ],
+   "roles": [
+    [
+     "Main service (you or a trained hand)",
+     "Main service (aap ya trained insaan)"
+    ],
+    [
+     "Bookings and front desk",
+     "Bookings aur front desk"
+    ],
+    [
+     "Local marketing and reviews",
+     "Local marketing aur reviews"
+    ],
+    [
+     "Helper",
+     "Helper"
+    ]
+   ],
+   "track": [
+    [
+     "bookings per day",
+     "roz ki bookings"
+    ],
+    [
+     "chairs or slots filled (aim 70%+)",
+     "bhare hue slots (70%+ rakho)"
+    ],
+    [
+     "customers who come back in 6 weeks",
+     "6 hafte mein wapas aane wale"
+    ],
+    [
+     "Google rating",
+     "Google rating"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Empty slots on weekdays: offer weekday packages.",
+     "Weekdays ke khaali slots: weekday packages do."
+    ],
+    [
+     "Staff leaving: write each service as steps so a new hand learns fast.",
+     "Staff badle to: har service ke steps likho taaki naya jaldi seekhe."
+    ]
+   ],
+   "register": [
+    [
+     "Shop & Establishment registration under your state's law once you open a place.",
+     "Jagah kholte hi apne state ke kanoon ke hisaab se Shop & Establishment registration."
+    ]
+   ]
+  },
+  "gym": {
+   "en": "gym / fitness",
+   "hi": "gym / fitness",
+   "where": "local",
+   "split": [
+    [
+     "Setup and equipment",
+     "Setup aur saaman",
+     45
+    ],
+    [
+     "Stock and running costs",
+     "Stock aur roz ka kharcha",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "gym",
+   "words": [
+    "gym",
+    "fitness",
+    "fitness center",
+    "fitness centre",
+    "crossfit",
+    "yoga",
+    "zumba",
+    "dance class",
+    "swimming",
+    "martial arts",
+    "personal training",
+    "health club",
+    "जिम",
+    "योग"
+   ],
+   "value": [
+    "A place people enjoy coming to, with results they can see.",
+    "Aisi jagah jahan aana accha lage, aur result dikhe."
+   ],
+   "customer": {
+    "b2c": [
+     "People within 3 km who want to get fit.",
+     "3 km ke andar ke log jo fit hona chahte hain."
+    ],
+    "b2b": [
+     "Companies that pay for staff fitness.",
+     "Companies jo staff ki fitness ke paise deti hain."
+    ]
+   },
+   "money": [
+    "Monthly, quarterly and yearly memberships, plus personal training.",
+    "Monthly, quarterly aur yearly membership, aur personal training."
+   ],
+   "first": {
+    "lean": [
+     "Group classes in a rented hall or park at fixed times, 20 to 30 members.",
+     "Kiraye ke hall ya park mein fixed time par group classes, 20-30 members."
+    ],
+    "mid": [
+     "A small studio with basic equipment and 2 trainers.",
+     "Basic equipment ke saath chhota studio aur 2 trainers."
+    ],
+    "big": [
+     "A full gym with equipment, changing rooms, trainers and a members app.",
+     "Equipment, changing rooms, trainers aur members app ke saath poora gym."
+    ]
+   },
+   "test": [
+    "Run a free 2-week batch for 20 people and see how many sign up for a month.",
+    "20 logon ke liye 2 hafte ka free batch chalao aur dekho kitne mahine ke liye judte hain."
+   ],
+   "roles": [
+    [
+     "Trainer",
+     "Trainer"
+    ],
+    [
+     "Front desk and memberships",
+     "Front desk aur membership"
+    ],
+    [
+     "Local marketing",
+     "Local marketing"
+    ],
+    [
+     "Cleaning and upkeep",
+     "Safai aur dekh-rekh"
+    ]
+   ],
+   "track": [
+    [
+     "active members",
+     "active members"
+    ],
+    [
+     "members who renew",
+     "renew karne wale"
+    ],
+    [
+     "visits per member per week",
+     "har member hafte mein kitni baar aata hai"
+    ],
+    [
+     "new joins per month",
+     "har mahine naye members"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Members stopping after month 2: check in with anyone who misses a week.",
+     "Doosre mahine ke baad chhodna: jo hafta miss kare usse baat karo."
+    ],
+    [
+     "Rent and equipment cost: start small and add machines as members grow.",
+     "Kiraya aur equipment: chhota shuru karo, members badhein to machines jodo."
+    ]
+   ],
+   "register": [
+    [
+     "Shop & Establishment registration under your state's law once you open a place.",
+     "Jagah kholte hi apne state ke kanoon ke hisaab se Shop & Establishment registration."
+    ]
+   ]
+  },
+  "services": {
+   "en": "service business",
+   "hi": "service business",
+   "where": null,
+   "split": [
+    [
+     "Tools, website and setup",
+     "Tools, website aur setup",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     35
+    ],
+    [
+     "Running costs",
+     "Roz ka kharcha",
+     25
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "agency",
+   "words": [
+    "agency",
+    "freelance",
+    "freelancing",
+    "consultancy",
+    "consulting",
+    "marketing agency",
+    "digital marketing",
+    "web development",
+    "it services",
+    "cleaning",
+    "repair",
+    "plumbing",
+    "electrician",
+    "interior",
+    "event management",
+    "construction",
+    "contractor",
+    "service business",
+    "accounting",
+    "ca firm",
+    "एजेंसी"
+   ],
+   "value": [
+    "Gets a job done well, on time, without the client chasing you.",
+    "Kaam accha aur time par, bina client ke peeche pade."
+   ],
+   "customer": {
+    "b2c": [
+     "Households that need this done a few times a year.",
+     "Ghar wale jinhe ye saal mein kuch baar chahiye."
+    ],
+    "b2b": [
+     "Small businesses that need this done every month.",
+     "Chhote businesses jinhe ye har mahine chahiye."
+    ]
+   },
+   "money": [
+    "Fixed-price packages and monthly retainers; avoid only hourly work.",
+    "Fixed daam ke packages aur monthly retainer; sirf ghante ke hisaab se kaam kam rakho."
+   ],
+   "first": {
+    "lean": [
+     "You do the work yourself for 3 to 5 clients, found through people you know.",
+     "Jaan-pehchaan se 3-5 clients, kaam khud karo."
+    ],
+    "mid": [
+     "A simple website, 2 fixed packages, and one helper or freelancer.",
+     "Simple website, 2 fixed packages, aur ek helper ya freelancer."
+    ],
+    "big": [
+     "A small team with a lead for each service and a steady sales process.",
+     "Har service ka ek lead, chhoti team aur lagatar sales ka tareeka."
+    ]
+   },
+   "test": [
+    "Get 3 paying clients from people you know and ask each for one referral.",
+    "Jaan-pehchaan se 3 paying clients lo aur har ek se ek referral maango."
+   ],
+   "roles": [
+    [
+     "Doing the work",
+     "Kaam karna"
+    ],
+    [
+     "Finding clients",
+     "Clients dhoondhna"
+    ],
+    [
+     "Accounts and invoices",
+     "Hisaab aur invoices"
+    ],
+    [
+     "Second pair of hands",
+     "Doosra haath (helper)"
+    ]
+   ],
+   "track": [
+    [
+     "new clients per month",
+     "har mahine naye clients"
+    ],
+    [
+     "monthly income from retainers",
+     "retainer se har mahine ki kamai"
+    ],
+    [
+     "days until an invoice is paid",
+     "invoice ke paise aane mein kitne din"
+    ],
+    [
+     "referrals",
+     "referrals"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Late payments: take 30 to 50% in advance.",
+     "Der se payment: 30-50% advance lo."
+    ],
+    [
+     "Everything depends on you: write your steps so a helper can take over.",
+     "Sab aap par: apne steps likho taaki helper sambhal sake."
+    ]
+   ],
+   "register": []
+  },
+  "education": {
+   "en": "coaching / courses",
+   "hi": "coaching / courses",
+   "where": null,
+   "split": [
+    [
+     "Tools, website and setup",
+     "Tools, website aur setup",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     35
+    ],
+    [
+     "Running costs",
+     "Roz ka kharcha",
+     25
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "coaching",
+   "words": [
+    "coaching",
+    "tuition",
+    "tuitions",
+    "course",
+    "courses",
+    "online classes",
+    "classes",
+    "institute",
+    "academy",
+    "training",
+    "edtech",
+    "teaching",
+    "padhai",
+    "school",
+    "कोचिंग",
+    "ट्यूशन"
+   ],
+   "value": [
+    "Students learn faster and get results they can show.",
+    "Students jaldi seekhein aur result dikha sakein."
+   ],
+   "customer": {
+    "b2c": [
+     "Students and the parents who pay.",
+     "Students, aur unke parents jo paise dete hain."
+    ],
+    "b2b": [
+     "Schools and companies training their people.",
+     "Schools aur companies jo apne logon ko training dete hain."
+    ]
+   },
+   "money": [
+    "Monthly or course fees paid in advance, with a small demo class first.",
+    "Monthly ya course fees pehle, aur shuru mein chhoti demo class."
+   ],
+   "first": {
+    "lean": [
+     "One batch of 10 to 15 students, taught at home or online, in one subject.",
+     "Ek subject, 10-15 students ka ek batch, ghar se ya online."
+    ],
+    "mid": [
+     "2 to 3 batches in a rented room or online, with notes and weekly tests.",
+     "Kiraye ke kamre ya online 2-3 batch, notes aur weekly tests ke saath."
+    ],
+    "big": [
+     "A centre with several teachers and subjects, plus recorded courses online.",
+     "Kai teachers aur subjects wala centre, aur online recorded courses."
+    ]
+   },
+   "test": [
+    "Run a free demo week for 20 students and see how many join the paid batch.",
+    "20 students ke liye free demo hafta chalao aur dekho kitne paid batch mein judte hain."
+   ],
+   "roles": [
+    [
+     "Teaching",
+     "Padhana"
+    ],
+    [
+     "Admissions and parents",
+     "Admission aur parents se baat"
+    ],
+    [
+     "Notes, tests and content",
+     "Notes, tests aur content"
+    ],
+    [
+     "Fees and accounts",
+     "Fees aur hisaab"
+    ]
+   ],
+   "track": [
+    [
+     "students enrolled",
+     "jude hue students"
+    ],
+    [
+     "fees collected on time",
+     "time par aayi fees"
+    ],
+    [
+     "demo to paid joins",
+     "demo se paid banne wale"
+    ],
+    [
+     "test score improvement",
+     "test marks mein sudhaar"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Fees paid late: collect at the start of each month.",
+     "Fees der se: har mahine ki shuruaat mein lo."
+    ],
+    [
+     "Results are your marketing: share student results (with permission).",
+     "Result hi marketing hai: students ke results share karo (permission ke saath)."
+    ]
+   ],
+   "register": []
+  },
+  "rental": {
+   "en": "rental business",
+   "hi": "rental business",
+   "where": "local",
+   "split": [
+    [
+     "Setup and equipment",
+     "Setup aur saaman",
+     45
+    ],
+    [
+     "Stock and running costs",
+     "Stock aur roz ka kharcha",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     15
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": "rental",
+   "words": [
+    "rental",
+    "rent out",
+    "on rent",
+    "kiraye",
+    "kiraya",
+    "car rental",
+    "bike rental",
+    "self drive",
+    "equipment rental",
+    "camera rental",
+    "costume",
+    "furniture rental",
+    "hire",
+    "किराया",
+    "किराए"
+   ],
+   "value": [
+    "The thing people need, for just the days they need it.",
+    "Jo cheez chahiye, sirf utne din ke liye."
+   ],
+   "customer": {
+    "b2c": [
+     "People who need it for a short time: travellers, students, events.",
+     "Thode time ke liye chahne wale: travellers, students, events."
+    ],
+    "b2b": [
+     "Businesses that rent instead of buying.",
+     "Businesses jo khareedne ki jagah kiraye par lete hain."
+    ]
+   },
+   "money": [
+    "Daily or weekly rent, a refundable deposit, and late-return charges.",
+    "Roz ya hafte ka kiraya, wapas milne wala deposit, aur der se lautane par charge."
+   ],
+   "first": {
+    "lean": [
+     "Start with 3 to 5 items you own or buy used, booked on WhatsApp.",
+     "3-5 cheezon se shuru jo aapke paas hain ya purani li hain, booking WhatsApp par."
+    ],
+    "mid": [
+     "10 to 20 items, an online booking page with ID check and deposit.",
+     "10-20 cheezein, ID check aur deposit ke saath online booking page."
+    ],
+    "big": [
+     "A fleet with tracking, insurance, a pickup point and an app.",
+     "Tracking, insurance, pickup point aur app ke saath poori fleet."
+    ]
+   },
+   "test": [
+    "Rent your first items 20 times and note what breaks and what people ask for.",
+    "Pehli cheezein 20 baar kiraye par do aur likho kya toot-ta hai aur log kya maangte hain."
+   ],
+   "roles": [
+    [
+     "Bookings and ID checks",
+     "Booking aur ID check"
+    ],
+    [
+     "Pickup, return and cleaning",
+     "Pickup, wapsi aur safai"
+    ],
+    [
+     "Repairs and upkeep",
+     "Repair aur dekh-rekh"
+    ],
+    [
+     "Marketing",
+     "Marketing"
+    ]
+   ],
+   "track": [
+    [
+     "share of days each item is rented (aim 50%+)",
+     "har cheez kitne din kiraye par rahi (50%+ rakho)"
+    ],
+    [
+     "income per item per month",
+     "har cheez ki mahine ki kamai"
+    ],
+    [
+     "damage and late returns",
+     "nuksaan aur der se wapsi"
+    ],
+    [
+     "repeat customers",
+     "dobara aane wale"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Damage and theft: take ID and a deposit every time, and insure costly items.",
+     "Nuksaan aur chori: har baar ID aur deposit lo, mehengi cheezon ka insurance karo."
+    ],
+    [
+     "Idle items: rent out more of what's booked out and sell what isn't.",
+     "Khaali padi cheezein: jo zyada chalti hain wo badhao, baaki becho."
+    ]
+   ],
+   "register": [
+    [
+     "Vehicles rented out need a rent-a-cab or rent-a-motorcycle permit from your state transport department, and commercial insurance.",
+     "Gaadiyan kiraye par dene ke liye state transport department se rent-a-cab/rent-a-motorcycle permit aur commercial insurance chahiye."
+    ]
+   ]
+  },
+  "general": {
+   "en": "business",
+   "hi": "business",
+   "where": null,
+   "split": [
+    [
+     "Tools, website and setup",
+     "Tools, website aur setup",
+     20
+    ],
+    [
+     "Getting customers",
+     "Customer laana (marketing)",
+     35
+    ],
+    [
+     "Running costs",
+     "Roz ka kharcha",
+     25
+    ],
+    [
+     "Kept aside for 3 slow months",
+     "3 dheeme mahino ke liye bachat",
+     20
+    ]
+   ],
+   "db": null,
+   "words": [],
+   "value": [
+    "Solves one clear problem for one clear group of people.",
+    "Ek saaf dikkat, ek saaf group ke logon ke liye suljhaye."
+   ],
+   "customer": {
+    "b2c": [
+     "The people who feel this problem most, and pay to fix it today.",
+     "Wo log jinhe ye dikkat sabse zyada hai aur aaj bhi iske paise dete hain."
+    ],
+    "b2b": [
+     "Businesses that feel this problem, and the person there who decides.",
+     "Businesses jinhe ye dikkat hai, aur wahan decide karne wala insaan."
+    ]
+   },
+   "money": [
+    "A price per sale or a monthly plan; pick the one your customers already pay in.",
+    "Har sale ka daam ya monthly plan; wahi chuno jismein aapke customer pehle se pay karte hain."
+   ],
+   "first": {
+    "lean": [
+     "The smallest version you can sell in 30 days, sold through WhatsApp and people you know.",
+     "Sabse chhota version jo 30 din mein bik sake, WhatsApp aur jaan-pehchaan se."
+    ],
+    "mid": [
+     "A simple first version with a website, payments and a small marketing test.",
+     "Website aur payments ke saath simple pehla version, aur chhota marketing test."
+    ],
+    "big": [
+     "A full first version with a small team and steady marketing in one city or niche.",
+     "Chhoti team aur lagatar marketing ke saath poora pehla version, ek shehar ya niche mein."
+    ]
+   },
+   "test": [
+    "Talk to 20 likely customers and get your first 5 paying ones.",
+    "20 sambhavit customers se baat karo aur pehle 5 paying customers lao."
+   ],
+   "roles": [
+    [
+     "Making or delivering the product",
+     "Product banana ya dena"
+    ],
+    [
+     "Sales",
+     "Sales"
+    ],
+    [
+     "Customers and support",
+     "Customers aur support"
+    ],
+    [
+     "Accounts",
+     "Hisaab"
+    ]
+   ],
+   "track": [
+    [
+     "paying customers",
+     "pay karne wale customers"
+    ],
+    [
+     "money in vs money out each month",
+     "har mahine aaya vs gaya paisa"
+    ],
+    [
+     "customers who come back",
+     "wapas aane wale customers"
+    ],
+    [
+     "cost to get one customer",
+     "ek customer laane ka kharcha"
+    ]
+   ],
+   "plan_for": [
+    [
+     "Spending before selling: sell first, then build more.",
+     "Bechne se pehle kharcha: pehle becho, phir aur banao."
+    ],
+    [
+     "Too many ideas at once: one product, one customer group, for 90 days.",
+     "Ek saath bahut kuch: 90 din ek product, ek customer group."
+    ]
+   ],
+   "register": []
+  }
+ }
+}

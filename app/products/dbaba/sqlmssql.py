@@ -34,6 +34,9 @@ REPLACED = {"reserved_name", "fk_no_index", "utf8mb3", "myisam_fk", "row_too_big
 UNICODE_NAMES = re.compile(r"(^|_)(name|names|title|description|desc|address|addr|city|note|notes|comment|comments|message|msg|"
                            r"remark|remarks|bio|about|label|caption|subject|body|content|text|feedback|review|reason|village|"
                            r"district|state|landmark|father|mother|guardian)($|_)", re.I)
+# guardian_phone, state_code, father_email: a number or a code that only names whose it is, never text in a language
+CODE_NAMES = re.compile(r"(^|_)(phone|mobile|contact_no|number|no|num|code|pin|pincode|zip|email|mail|id|ids|sku|gstin|gst|pan|"
+                        r"ifsc|url|uuid)$", re.I)
 CASCADE = re.compile(r"\bon\s+(delete|update)\s+(cascade|set\s+null|set\s+default)\b", re.I)
 
 
@@ -237,7 +240,8 @@ def design(sql: str, d: dict, F, found: list) -> list:
 
         # ---- text in other languages, dates, TIMESTAMP
         for c in cols:
-            if c["base"] in ("varchar", "char", "text") and UNICODE_NAMES.search(c["name"]):
+            if c["base"] in ("varchar", "char", "text") and UNICODE_NAMES.search(c["name"]) and not CODE_NAMES.search(c["name"]) \
+                    and not _codes_only(sql, c["name"]):
                 new = "N" + c["type_text"].upper() if c["base"] != "text" else "NVARCHAR(MAX)"
                 add("check", "not_unicode", f"{c['raw']} {c['type_text'].upper()} turns Hindi and other scripts into ????",
                     f"{c['raw']} {c['type_text'].upper()} Hindi ko ???? bana deta hai", f"{c['raw']} {c['type_text']}",
@@ -367,6 +371,15 @@ def _move_before(sql, parent, child, moved):
     moved.add(parent["name"])
     prev_end = len(sql[:parent["start"]].rstrip())
     return [(child["start"], child["start"], sql[parent["start"]:parent["end"]] + ";\n"), (prev_end, parent["stmt_end"], "")]
+
+
+def _codes_only(sql: str, name: str) -> bool:
+    """A CHECK (col IN ('pending', 'paid', ...)) with only plain-letter codes: no Hindi can ever be stored, so VARCHAR is right."""
+    m = re.search(rf"\bcheck\s*\(\s*\[?{re.escape(name)}\]?\s+in\s*\(([^()]*)\)\s*\)", sql, re.I)
+    if not m:
+        return False
+    vals = re.findall(r"N?'((?:[^']|'')*)'", m.group(1))
+    return bool(vals) and all(v.isascii() for v in vals) and not re.search(r"\bN'", m.group(1))
 
 
 def _col(t, name):

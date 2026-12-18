@@ -706,6 +706,72 @@ def _concept_turn(db: Session, goal: Goal, text: str, hi: bool, m: dict):
     return reply, taps, "concept"
 
 
+def design_wanted(goal: Goal, text: str) -> bool:
+    """'design a database for my tiffin idea', its follow-ups ('Same design for PostgreSQL', 'Add expenses and profit') and
+    the answer to 'what does the business do?'."""
+    from app.products.dbaba import sqldesign
+
+    if sqldesign.is_request(text):
+        return True
+    slots = (loads(goal.slots, {}) or {}) if goal is not None else {}
+    st = slots.get("_design")
+    if st and (sqldesign.switch_engine(text) or sqldesign.added_extras(text, st.get("extras", []))):
+        return True
+    if slots.get("_design_wait") and sqldesign.business_type(text) is not None and len(text or "") <= 200:
+        return True
+    return False
+
+
+def _design_turn(db: Session, goal: Goal, text: str, hi: bool):
+    """A database designed from the idea: the tables, keys and rules in the chat, the script and the report queries in the
+    panel (app/products/dbaba/sqldesign.py)."""
+    from app.products.dbaba import sqldesign
+    from app.products.dbaba.dbknow import engines as E
+
+    hi = hi or E.lang_of(text) != "en"
+    slots = loads(goal.slots, {}) or {}
+    st = slots.get("_design") or {}
+    kind = word = None
+    more = None
+    named = E.named(text) or sqldesign.switch_engine(text)
+    if st and not sqldesign.is_request(text) and not slots.get("_design_wait"):
+        kind, word = st.get("kind"), st.get("word")               # a follow-up on the design already given
+        more = list(dict.fromkeys(st.get("extras", []) + sqldesign.added_extras(text, st.get("extras", []))))
+        base = st.get("text", "")
+        named = named or st.get("engine")
+    else:
+        bt = sqldesign.business_type(text)
+        if bt is None and not slots.get("_design_wait"):
+            slots["_design_wait"] = True                          # no idea named yet: asked once, in a line, with examples
+            slots["_design_idea"] = (text or "")[:300]
+            goal.slots = dumps(slots)
+            goal.title = "Database design for a new idea"[:200]
+            goal.intent = goal.intent or "db_design"
+            goal.missing_info, goal.pending = "[]", None
+            db.commit()
+            return (sqldesign.ASK_HI if hi else sqldesign.ASK_EN), sqldesign.ASK_TAPS["hi" if hi else "en"], "agent_plan"
+        base = ((slots.get("_design_idea") or "") + " " + text).strip() if slots.get("_design_wait") else text
+    if named:
+        E.remember(goal, named, "named")
+    rec = E.remembered(goal)
+    eng = named or (rec["id"] if rec and rec.get("id") in sqldesign.FAMILIES else None)
+    reply, keep, taps = sqldesign.reply(base, eng, hi, kind=kind, word=word, more=more)
+    head = reply.split("\n", 1)[0]
+    title = _card_title(goal, head)
+    reply = title + reply[len(head):]
+    _keep_card(goal, sqldesign.card(title, keep["design"], keep["state"]["engine"], hi))
+    slots = loads(goal.slots, {}) or {}
+    slots.pop("_design_wait", None)
+    slots.pop("_design_idea", None)
+    slots["_design"] = keep["state"]
+    goal.slots = dumps(slots)
+    goal.title = ("Database design: " + (keep["state"]["word"] or "new business"))[:200]
+    goal.intent = goal.intent or "db_design"
+    goal.missing_info, goal.pending = "[]", None
+    db.commit()
+    return reply, taps, "concept"
+
+
 def wants_turn(db: Session, goal: Goal, text: str, relation: str, held: bool) -> bool:
     from app.products.shared.core import query_in
 
@@ -713,6 +779,8 @@ def wants_turn(db: Session, goal: Goal, text: str, relation: str, held: bool) ->
 
     from app.products.dbaba import sqlpuzzle
 
+    if relation != "safety" and design_wanted(goal, text):
+        return True                       # 'design a database for my tiffin idea': tables, rules and reports from the idea
     if relation != "safety" and (sqlpuzzle.is_puzzle(text) or sqlwrite.is_request(text)):
         return True                       # 'write a query to list ...': written from the words (night S1)
     if relation != "safety" and concept_question(text) is not None:
@@ -857,6 +925,8 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
 
     from app.products.dbaba import sqlpuzzle
 
+    if design_wanted(goal, text):         # a database designed from a business idea, before any connect or check step
+        return _design_turn(db, goal, text, turn.hi)
     if sqlpuzzle.is_puzzle(text):         # 'a column holds (1, NULL, 3): what does AVG give?': worked out by running it
         out = sqlpuzzle.reply(text, turn.hi)
         res = sqlpuzzle.solve(text) if out else None

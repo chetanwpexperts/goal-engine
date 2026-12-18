@@ -1,0 +1,1729 @@
+{
+ "entities": {
+  "customers": {
+   "about": [
+    "each customer, once",
+    "har customer ek baar"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req"
+    ],
+    [
+     "phone",
+     "code:15",
+     "req",
+     "uniq"
+    ],
+    [
+     "email",
+     "text:150",
+     "uniq"
+    ],
+    [
+     "address",
+     "text:255"
+    ],
+    [
+     "city",
+     "text:60"
+    ],
+    [
+     "created_at",
+     "created"
+    ]
+   ]
+  },
+  "students": {
+   "about": [
+    "each student, once",
+    "har student ek baar"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req"
+    ],
+    [
+     "phone",
+     "code:15",
+     "req",
+     "uniq"
+    ],
+    [
+     "email",
+     "text:150",
+     "uniq"
+    ],
+    [
+     "guardian_phone",
+     "code:15"
+    ],
+    [
+     "created_at",
+     "created"
+    ]
+   ]
+  },
+  "staff": {
+   "about": [
+    "the people who do the work",
+    "kaam karne wale log"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req"
+    ],
+    [
+     "phone",
+     "code:15",
+     "req",
+     "uniq"
+    ],
+    [
+     "role",
+     "text:40",
+     "req"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ],
+    [
+     "joined_on",
+     "date"
+    ]
+   ]
+  },
+  "categories": {
+   "about": [
+    "groups for the catalogue",
+    "catalogue ke group"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:80",
+     "req",
+     "uniq"
+    ]
+   ]
+  },
+  "products": {
+   "about": [
+    "what you sell, with price and stock",
+    "jo bechte ho, price aur stock ke saath"
+   ],
+   "cols": [
+    [
+     "category_id",
+     "ref:categories"
+    ],
+    [
+     "name",
+     "text:120",
+     "req"
+    ],
+    [
+     "sku",
+     "code:40",
+     "uniq"
+    ],
+    [
+     "price",
+     "price",
+     "req"
+    ],
+    [
+     "cost_price",
+     "money"
+    ],
+    [
+     "stock_qty",
+     "qty",
+     "req"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ],
+    [
+     "created_at",
+     "created"
+    ]
+   ]
+  },
+  "seller_products": {
+   "table": "products",
+   "about": [
+    "each seller's items, with price and stock",
+    "har seller ke items, price aur stock ke saath"
+   ],
+   "cols": [
+    [
+     "seller_id",
+     "ref:sellers",
+     "req"
+    ],
+    [
+     "category_id",
+     "ref:categories"
+    ],
+    [
+     "name",
+     "text:120",
+     "req"
+    ],
+    [
+     "price",
+     "price",
+     "req"
+    ],
+    [
+     "stock_qty",
+     "qty",
+     "req"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ],
+    [
+     "created_at",
+     "created"
+    ]
+   ]
+  },
+  "menu_items": {
+   "about": [
+    "the dishes and their prices",
+    "dishes aur unke daam"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:120",
+     "req"
+    ],
+    [
+     "is_veg",
+     "bool1"
+    ],
+    [
+     "price",
+     "price",
+     "req"
+    ],
+    [
+     "is_available",
+     "bool1"
+    ]
+   ]
+  },
+  "orders": {
+   "about": [
+    "one row per order",
+    "har order ki ek row"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "ordered_at",
+     "created"
+    ],
+    [
+     "status",
+     "status:pending|confirmed|delivered|cancelled"
+    ],
+    [
+     "total_amount",
+     "money",
+     "req"
+    ],
+    [
+     "discount",
+     "money",
+     "req"
+    ]
+   ],
+   "checks": [
+    [
+     "discount_total",
+     "discount <= total_amount"
+    ]
+   ]
+  },
+  "order_items": {
+   "about": [
+    "what is inside each order",
+    "har order mein kya kya hai"
+   ],
+   "cols": [
+    [
+     "order_id",
+     "ref:orders",
+     "req"
+    ],
+    [
+     "{item_id}",
+     "ref:{items}",
+     "req"
+    ],
+    [
+     "quantity",
+     "posint",
+     "req"
+    ],
+    [
+     "unit_price",
+     "money",
+     "req"
+    ]
+   ],
+   "unique": [
+    [
+     "order_id",
+     "{item_id}"
+    ]
+   ]
+  },
+  "payments": {
+   "about": [
+    "every payment received",
+    "har aaya hua payment"
+   ],
+   "cols": [
+    [
+     "{pay_for_id}",
+     "ref:{pay_for}",
+     "req"
+    ],
+    [
+     "amount",
+     "price",
+     "req"
+    ],
+    [
+     "method",
+     "status:upi|cash|card|netbanking|wallet"
+    ],
+    [
+     "status",
+     "status:pending|paid|failed|refunded"
+    ],
+    [
+     "paid_at",
+     "datetime"
+    ]
+   ],
+   "checks": [
+    [
+     "paid_has_time",
+     "status <> 'paid' OR paid_at IS NOT NULL"
+    ]
+   ]
+  },
+  "deliveries": {
+   "about": [
+    "who delivers each order and when",
+    "har order kaun aur kab deliver karta hai"
+   ],
+   "cols": [
+    [
+     "order_id",
+     "ref:orders",
+     "req",
+     "uniq"
+    ],
+    [
+     "rider_id",
+     "ref:staff"
+    ],
+    [
+     "status",
+     "status:assigned|picked|delivered|failed"
+    ],
+    [
+     "promised_at",
+     "datetime",
+     "req"
+    ],
+    [
+     "delivered_at",
+     "datetime"
+    ]
+   ]
+  },
+  "plans": {
+   "about": [
+    "the plans you offer",
+    "aapke plans"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:80",
+     "req",
+     "uniq"
+    ],
+    [
+     "price",
+     "price",
+     "req"
+    ],
+    [
+     "billing_cycle",
+     "status:monthly|quarterly|yearly"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ]
+   ]
+  },
+  "subscriptions": {
+   "about": [
+    "who is on which plan, from when to when",
+    "kaun kis plan par hai, kab se kab tak"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "plan_id",
+     "ref:plans",
+     "req"
+    ],
+    [
+     "start_date",
+     "date",
+     "req"
+    ],
+    [
+     "end_date",
+     "date",
+     "req"
+    ],
+    [
+     "status",
+     "status:active|paused|cancelled|expired"
+    ],
+    [
+     "cancelled_on",
+     "date"
+    ]
+   ],
+   "checks": [
+    [
+     "dates",
+     "end_date >= start_date"
+    ],
+    [
+     "cancel_date",
+     "cancelled_on IS NULL OR cancelled_on >= start_date"
+    ]
+   ]
+  },
+  "invoices": {
+   "about": [
+    "bills you send",
+    "jo bill bhejte ho"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "{inv_for_id}",
+     "ref:{inv_for}"
+    ],
+    [
+     "invoice_no",
+     "code:30",
+     "req",
+     "uniq"
+    ],
+    [
+     "issued_on",
+     "date",
+     "req"
+    ],
+    [
+     "due_on",
+     "date",
+     "req"
+    ],
+    [
+     "amount",
+     "price",
+     "req"
+    ],
+    [
+     "status",
+     "status:sent|paid|overdue|cancelled"
+    ]
+   ],
+   "checks": [
+    [
+     "due",
+     "due_on >= issued_on"
+    ]
+   ]
+  },
+  "services": {
+   "about": [
+    "the services, how long they take, their price",
+    "services, kitna time lagta hai, daam"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req",
+     "uniq"
+    ],
+    [
+     "duration_min",
+     "posint",
+     "req"
+    ],
+    [
+     "price",
+     "price",
+     "req"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ]
+   ],
+   "checks": [
+    [
+     "duration",
+     "duration_min <= 720"
+    ]
+   ]
+  },
+  "appointments": {
+   "about": [
+    "each booking: who, with whom, when",
+    "har booking: kaun, kiske saath, kab"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "staff_id",
+     "ref:staff",
+     "req"
+    ],
+    [
+     "service_id",
+     "ref:services",
+     "req"
+    ],
+    [
+     "start_at",
+     "datetime",
+     "req"
+    ],
+    [
+     "end_at",
+     "datetime",
+     "req"
+    ],
+    [
+     "status",
+     "status:booked|completed|cancelled|no_show"
+    ]
+   ],
+   "checks": [
+    [
+     "times",
+     "end_at > start_at"
+    ]
+   ],
+   "unique": [
+    [
+     "staff_id",
+     "start_at"
+    ]
+   ]
+  },
+  "check_ins": {
+   "about": [
+    "each visit",
+    "har visit"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "checked_in_at",
+     "created"
+    ]
+   ]
+  },
+  "projects": {
+   "about": [
+    "each client job",
+    "har client ka kaam"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "name",
+     "text:150",
+     "req"
+    ],
+    [
+     "status",
+     "status:lead|active|on_hold|done|cancelled"
+    ],
+    [
+     "start_date",
+     "date"
+    ],
+    [
+     "due_date",
+     "date"
+    ],
+    [
+     "budget",
+     "money"
+    ]
+   ],
+   "checks": [
+    [
+     "dates",
+     "due_date IS NULL OR start_date IS NULL OR due_date >= start_date"
+    ]
+   ]
+  },
+  "expenses": {
+   "about": [
+    "money you spend",
+    "jo kharcha karte ho"
+   ],
+   "cols": [
+    [
+     "category",
+     "text:60",
+     "req"
+    ],
+    [
+     "amount",
+     "price",
+     "req"
+    ],
+    [
+     "spent_on",
+     "date",
+     "req"
+    ],
+    [
+     "note",
+     "text:255"
+    ]
+   ]
+  },
+  "project_expenses": {
+   "table": "expenses",
+   "about": [
+    "money you spend, by job",
+    "kharcha, kaam ke hisaab se"
+   ],
+   "cols": [
+    [
+     "project_id",
+     "ref:projects"
+    ],
+    [
+     "category",
+     "text:60",
+     "req"
+    ],
+    [
+     "amount",
+     "price",
+     "req"
+    ],
+    [
+     "spent_on",
+     "date",
+     "req"
+    ],
+    [
+     "note",
+     "text:255"
+    ]
+   ]
+  },
+  "courses": {
+   "about": [
+    "the courses and their fee",
+    "courses aur unki fees"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:150",
+     "req",
+     "uniq"
+    ],
+    [
+     "teacher_id",
+     "ref:staff"
+    ],
+    [
+     "fee",
+     "money",
+     "req"
+    ],
+    [
+     "duration_weeks",
+     "posint",
+     "req"
+    ],
+    [
+     "is_active",
+     "bool1"
+    ]
+   ]
+  },
+  "enrollments": {
+   "about": [
+    "which student joined which course",
+    "kaunse student ne kaunsa course liya"
+   ],
+   "cols": [
+    [
+     "student_id",
+     "ref:students",
+     "req"
+    ],
+    [
+     "course_id",
+     "ref:courses",
+     "req"
+    ],
+    [
+     "enrolled_on",
+     "date",
+     "req"
+    ],
+    [
+     "status",
+     "status:active|completed|dropped"
+    ],
+    [
+     "fee_due",
+     "money",
+     "req"
+    ]
+   ],
+   "unique": [
+    [
+     "student_id",
+     "course_id"
+    ]
+   ]
+  },
+  "assets": {
+   "about": [
+    "the things you rent out",
+    "jo cheezein kiraye par dete ho"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req"
+    ],
+    [
+     "kind",
+     "text:40",
+     "req"
+    ],
+    [
+     "reg_no",
+     "code:30",
+     "uniq"
+    ],
+    [
+     "daily_rate",
+     "price",
+     "req"
+    ],
+    [
+     "status",
+     "status:available|rented|maintenance|retired"
+    ]
+   ]
+  },
+  "rentals": {
+   "about": [
+    "each rental: who, what, from when to when",
+    "har rental: kaun, kya, kab se kab tak"
+   ],
+   "cols": [
+    [
+     "customer_id",
+     "ref:customers",
+     "req"
+    ],
+    [
+     "asset_id",
+     "ref:assets",
+     "req"
+    ],
+    [
+     "start_date",
+     "date",
+     "req"
+    ],
+    [
+     "end_date",
+     "date",
+     "req"
+    ],
+    [
+     "returned_on",
+     "date"
+    ],
+    [
+     "status",
+     "status:booked|ongoing|returned|cancelled"
+    ],
+    [
+     "deposit",
+     "money",
+     "req"
+    ]
+   ],
+   "checks": [
+    [
+     "dates",
+     "end_date >= start_date"
+    ],
+    [
+     "returned",
+     "returned_on IS NULL OR returned_on >= start_date"
+    ]
+   ]
+  },
+  "sellers": {
+   "about": [
+    "the sellers on your platform",
+    "platform ke sellers"
+   ],
+   "cols": [
+    [
+     "name",
+     "text:100",
+     "req"
+    ],
+    [
+     "phone",
+     "code:15",
+     "req",
+     "uniq"
+    ],
+    [
+     "email",
+     "text:150",
+     "uniq"
+    ],
+    [
+     "commission_pct",
+     "pct",
+     "req"
+    ],
+    [
+     "status",
+     "status:pending|approved|blocked"
+    ],
+    [
+     "joined_on",
+     "date"
+    ]
+   ]
+  },
+  "payouts": {
+   "about": [
+    "money you pay sellers",
+    "sellers ko diya gaya paisa"
+   ],
+   "cols": [
+    [
+     "seller_id",
+     "ref:sellers",
+     "req"
+    ],
+    [
+     "amount",
+     "price",
+     "req"
+    ],
+    [
+     "period_start",
+     "date",
+     "req"
+    ],
+    [
+     "period_end",
+     "date",
+     "req"
+    ],
+    [
+     "status",
+     "status:pending|paid"
+    ],
+    [
+     "paid_at",
+     "datetime"
+    ]
+   ],
+   "checks": [
+    [
+     "period",
+     "period_end >= period_start"
+    ]
+   ]
+  },
+  "reviews": {
+   "about": [
+    "ratings from customers",
+    "customers ki rating"
+   ],
+   "cols": [
+    [
+     "{who_id}",
+     "ref:{who}",
+     "req"
+    ],
+    [
+     "{item_id}",
+     "ref:{items}",
+     "req"
+    ],
+    [
+     "rating",
+     "rating",
+     "req"
+    ],
+    [
+     "comment",
+     "text:500"
+    ],
+    [
+     "created_at",
+     "created"
+    ]
+   ],
+   "unique": [
+    [
+     "{who_id}",
+     "{item_id}"
+    ]
+   ]
+  },
+  "stock_movements": {
+   "about": [
+    "every stock change, with the reason",
+    "stock ka har badlav, wajah ke saath"
+   ],
+   "cols": [
+    [
+     "product_id",
+     "ref:products",
+     "req"
+    ],
+    [
+     "change_qty",
+     "int",
+     "req"
+    ],
+    [
+     "reason",
+     "status:purchase|sale|return|adjustment"
+    ],
+    [
+     "moved_at",
+     "created"
+    ]
+   ],
+   "checks": [
+    [
+     "nonzero",
+     "change_qty <> 0"
+    ]
+   ]
+  }
+ },
+ "reports": {
+  "revenue_by_month": {
+   "needs": [
+    "payments"
+   ],
+   "en": "Money received each month",
+   "hi": "Har mahine kitna paisa aaya",
+   "sql": "SELECT {MONTH(paid_at)} AS month, COUNT(*) AS payments, SUM(amount) AS received\nFROM payments\nWHERE status = 'paid'\nGROUP BY {MONTH(paid_at)}\nORDER BY month"
+  },
+  "orders_by_month": {
+   "needs": [
+    "orders"
+   ],
+   "en": "Orders and average order value each month",
+   "hi": "Har mahine orders aur average order value",
+   "sql": "SELECT {MONTH(ordered_at)} AS month, COUNT(*) AS orders, SUM(total_amount - discount) AS sales,\n       ROUND(AVG(total_amount - discount), 2) AS avg_order_value\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY {MONTH(ordered_at)}\nORDER BY month"
+  },
+  "top_items": {
+   "needs": [
+    "order_items",
+    "orders",
+    "{items}"
+   ],
+   "en": "Best-selling items",
+   "hi": "Sabse zyada bikne wale items",
+   "sql": "SELECT {TOP10}i.id, i.name, SUM(oi.quantity) AS units, SUM(oi.quantity * oi.unit_price) AS sales\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nJOIN {items} i ON i.id = oi.{item_id}\nWHERE o.status <> 'cancelled'\nGROUP BY i.id, i.name\nORDER BY sales DESC{LIMIT10}"
+  },
+  "top_customers": {
+   "needs": [
+    "orders",
+    "customers"
+   ],
+   "en": "Customers who spend the most",
+   "hi": "Sabse zyada kharch karne wale customers",
+   "sql": "SELECT {TOP10}c.id, c.name, COUNT(*) AS orders, SUM(o.total_amount - o.discount) AS spent\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.status <> 'cancelled'\nGROUP BY c.id, c.name\nORDER BY spent DESC{LIMIT10}"
+  },
+  "repeat_rate": {
+   "needs": [
+    "orders"
+   ],
+   "en": "How many customers come back",
+   "hi": "Kitne customers dobara aate hain",
+   "sql": "SELECT COUNT(*) AS customers,\n       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_customers,\n       ROUND(100.0 * SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) AS repeat_pct\nFROM (SELECT customer_id, COUNT(*) AS n FROM orders WHERE status <> 'cancelled' GROUP BY customer_id) t"
+  },
+  "new_customers": {
+   "needs": [
+    "customers"
+   ],
+   "en": "New customers each month",
+   "hi": "Har mahine naye customers",
+   "sql": "SELECT {MONTH(created_at)} AS month, COUNT(*) AS new_customers\nFROM customers\nGROUP BY {MONTH(created_at)}\nORDER BY month"
+  },
+  "new_students": {
+   "needs": [
+    "students"
+   ],
+   "en": "New students each month",
+   "hi": "Har mahine naye students",
+   "sql": "SELECT {MONTH(created_at)} AS month, COUNT(*) AS new_students\nFROM students\nGROUP BY {MONTH(created_at)}\nORDER BY month"
+  },
+  "unpaid_orders": {
+   "needs": [
+    "orders",
+    "customers",
+    "payments"
+   ],
+   "when": {
+    "pay_for": "orders"
+   },
+   "en": "Orders not fully paid yet",
+   "hi": "Jin orders ka poora payment nahi aaya",
+   "sql": "SELECT o.id, c.name, o.total_amount - o.discount AS due,\n       COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount END), 0) AS paid\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nLEFT JOIN payments p ON p.order_id = o.id\nWHERE o.status <> 'cancelled'\nGROUP BY o.id, c.name, o.total_amount, o.discount\nHAVING COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount END), 0) < o.total_amount - o.discount"
+  },
+  "low_stock": {
+   "needs": [
+    "products"
+   ],
+   "en": "Items running low on stock",
+   "hi": "Jinka stock khatam hone wala hai",
+   "sql": "SELECT id, name, stock_qty\nFROM products\nWHERE is_active = {TRUE} AND stock_qty <= 5\nORDER BY stock_qty"
+  },
+  "late_deliveries": {
+   "needs": [
+    "deliveries",
+    "staff"
+   ],
+   "en": "Late deliveries by rider",
+   "hi": "Rider ke hisaab se late deliveries",
+   "sql": "SELECT s.id, s.name, COUNT(*) AS delivered,\n       SUM(CASE WHEN d.delivered_at > d.promised_at THEN 1 ELSE 0 END) AS late,\n       ROUND(AVG(CASE WHEN d.delivered_at > d.promised_at THEN {MINUTES(d.promised_at, d.delivered_at)} END), 1) AS avg_minutes_late\nFROM deliveries d\nJOIN staff s ON s.id = d.rider_id\nWHERE d.status = 'delivered'\nGROUP BY s.id, s.name\nORDER BY late DESC"
+  },
+  "active_by_plan": {
+   "needs": [
+    "subscriptions",
+    "plans"
+   ],
+   "en": "Active subscribers on each plan",
+   "hi": "Har plan par kitne active subscribers",
+   "sql": "SELECT p.name, COUNT(*) AS active\nFROM subscriptions s\nJOIN plans p ON p.id = s.plan_id\nWHERE s.status = 'active' AND s.end_date >= {TODAY}\nGROUP BY p.name\nORDER BY active DESC"
+  },
+  "expiring_soon": {
+   "needs": [
+    "subscriptions",
+    "customers",
+    "plans"
+   ],
+   "en": "Subscriptions ending in the next 7 days (renewal calls)",
+   "hi": "Agle 7 din mein khatam hone wale subscriptions (renewal ke liye)",
+   "sql": "SELECT c.name, c.phone, p.name AS plan_name, s.end_date\nFROM subscriptions s\nJOIN customers c ON c.id = s.customer_id\nJOIN plans p ON p.id = s.plan_id\nWHERE s.status = 'active' AND s.end_date BETWEEN {TODAY} AND {DAYS_AHEAD(7)}\nORDER BY s.end_date"
+  },
+  "mrr": {
+   "needs": [
+    "subscriptions",
+    "plans"
+   ],
+   "en": "Monthly recurring revenue",
+   "hi": "Har mahine ki pakki kamai (MRR)",
+   "sql": "SELECT ROUND(SUM(CASE p.billing_cycle WHEN 'monthly' THEN p.price WHEN 'quarterly' THEN p.price / 3 ELSE p.price / 12 END), 2) AS mrr,\n       COUNT(*) AS active_subscriptions\nFROM subscriptions s\nJOIN plans p ON p.id = s.plan_id\nWHERE s.status = 'active' AND s.end_date >= {TODAY}"
+  },
+  "churn_by_month": {
+   "needs": [
+    "subscriptions"
+   ],
+   "en": "Cancellations each month",
+   "hi": "Har mahine kitne cancel hue",
+   "sql": "SELECT {MONTH(cancelled_on)} AS month, COUNT(*) AS cancelled\nFROM subscriptions\nWHERE status = 'cancelled' AND cancelled_on IS NOT NULL\nGROUP BY {MONTH(cancelled_on)}\nORDER BY month"
+  },
+  "overdue_invoices": {
+   "needs": [
+    "invoices",
+    "customers"
+   ],
+   "en": "Overdue bills, oldest first",
+   "hi": "Overdue bill, sabse purane pehle",
+   "sql": "SELECT i.invoice_no, c.name, i.amount, i.due_on, {DAYS_LATE(i.due_on)} AS days_overdue\nFROM invoices i\nJOIN customers c ON c.id = i.customer_id\nWHERE i.status IN ('sent', 'overdue') AND i.due_on < {TODAY}\nORDER BY i.due_on"
+  },
+  "bookings_by_day": {
+   "needs": [
+    "appointments"
+   ],
+   "en": "Bookings per day for the last 30 days",
+   "hi": "Pichhle 30 din ki roz ki bookings",
+   "sql": "SELECT CAST(start_at AS DATE) AS day, COUNT(*) AS bookings,\n       SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,\n       SUM(CASE WHEN status = 'no_show' THEN 1 ELSE 0 END) AS no_shows\nFROM appointments\nWHERE start_at >= {DAYS_AGO(30)}\nGROUP BY CAST(start_at AS DATE)\nORDER BY day"
+  },
+  "staff_month": {
+   "needs": [
+    "appointments",
+    "staff",
+    "services"
+   ],
+   "en": "Each staff member's bookings and earnings this month",
+   "hi": "Is mahine har staff ki bookings aur kamai",
+   "sql": "SELECT st.id, st.name, COUNT(*) AS completed, SUM(sv.price) AS earned\nFROM appointments a\nJOIN staff st ON st.id = a.staff_id\nJOIN services sv ON sv.id = a.service_id\nWHERE a.status = 'completed' AND a.start_at >= {MONTH_START}\nGROUP BY st.id, st.name\nORDER BY earned DESC"
+  },
+  "popular_services": {
+   "needs": [
+    "appointments",
+    "services"
+   ],
+   "en": "Most booked services",
+   "hi": "Sabse zyada book hone wali services",
+   "sql": "SELECT sv.name, COUNT(*) AS bookings,\n       SUM(CASE WHEN a.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled\nFROM appointments a\nJOIN services sv ON sv.id = a.service_id\nGROUP BY sv.name\nORDER BY bookings DESC"
+  },
+  "no_show_customers": {
+   "needs": [
+    "appointments",
+    "customers"
+   ],
+   "en": "Customers who miss bookings",
+   "hi": "Booking karke na aane wale customers",
+   "sql": "SELECT c.name, c.phone, COUNT(*) AS no_shows\nFROM appointments a\nJOIN customers c ON c.id = a.customer_id\nWHERE a.status = 'no_show'\nGROUP BY c.name, c.phone\nHAVING COUNT(*) >= 2\nORDER BY no_shows DESC"
+  },
+  "inactive_members": {
+   "needs": [
+    "subscriptions",
+    "customers",
+    "check_ins"
+   ],
+   "en": "Active members who haven't come in 14 days",
+   "hi": "Active members jo 14 din se nahi aaye",
+   "sql": "SELECT c.name, c.phone, MAX(ci.checked_in_at) AS last_visit\nFROM customers c\nJOIN subscriptions s ON s.customer_id = c.id AND s.status = 'active' AND s.end_date >= {TODAY}\nLEFT JOIN check_ins ci ON ci.customer_id = c.id\nGROUP BY c.name, c.phone\nHAVING MAX(ci.checked_in_at) IS NULL OR MAX(ci.checked_in_at) < {DAYS_AGO(14)}\nORDER BY last_visit"
+  },
+  "visits_by_day": {
+   "needs": [
+    "check_ins"
+   ],
+   "en": "Visits per day for the last 30 days",
+   "hi": "Pichhle 30 din ke roz ke visits",
+   "sql": "SELECT CAST(checked_in_at AS DATE) AS day, COUNT(*) AS visits\nFROM check_ins\nWHERE checked_in_at >= {DAYS_AGO(30)}\nGROUP BY CAST(checked_in_at AS DATE)\nORDER BY day"
+  },
+  "project_money": {
+   "needs": [
+    "projects",
+    "invoices",
+    "expenses"
+   ],
+   "en": "Each job: billed, spent and left over",
+   "hi": "Har kaam: kitna bill kiya, kitna kharcha, kitna bacha",
+   "sql": "SELECT pr.id, pr.name,\n       COALESCE(i.billed, 0) AS billed,\n       COALESCE(e.spent, 0) AS spent,\n       COALESCE(i.billed, 0) - COALESCE(e.spent, 0) AS margin\nFROM projects pr\nLEFT JOIN (SELECT project_id, SUM(amount) AS billed FROM invoices WHERE status <> 'cancelled' GROUP BY project_id) i ON i.project_id = pr.id\nLEFT JOIN (SELECT project_id, SUM(amount) AS spent FROM expenses GROUP BY project_id) e ON e.project_id = pr.id\nORDER BY margin DESC"
+  },
+  "expenses_by_month": {
+   "needs": [
+    "expenses"
+   ],
+   "en": "Spending by category each month",
+   "hi": "Har mahine category wise kharcha",
+   "sql": "SELECT {MONTH(spent_on)} AS month, category, SUM(amount) AS spent\nFROM expenses\nGROUP BY {MONTH(spent_on)}, category\nORDER BY month, spent DESC"
+  },
+  "profit_by_month": {
+   "needs": [
+    "payments",
+    "expenses"
+   ],
+   "en": "Profit each month (money in minus money out)",
+   "hi": "Har mahine ka munafa (aaya minus gaya)",
+   "sql": "SELECT month, SUM(money_in) AS money_in, SUM(money_out) AS money_out, SUM(money_in) - SUM(money_out) AS profit\nFROM (SELECT {MONTH(paid_at)} AS month, amount AS money_in, 0 AS money_out FROM payments WHERE status = 'paid'\n      UNION ALL\n      SELECT {MONTH(spent_on)}, 0, amount FROM expenses) t\nGROUP BY month\nORDER BY month"
+  },
+  "enrollments_by_course": {
+   "needs": [
+    "enrollments",
+    "courses"
+   ],
+   "en": "Students, completions and dropouts per course",
+   "hi": "Har course mein students, complete aur dropout",
+   "sql": "SELECT co.name AS course, COUNT(*) AS students,\n       SUM(CASE WHEN e.status = 'completed' THEN 1 ELSE 0 END) AS completed,\n       SUM(CASE WHEN e.status = 'dropped' THEN 1 ELSE 0 END) AS dropped\nFROM enrollments e\nJOIN courses co ON co.id = e.course_id\nGROUP BY co.name\nORDER BY students DESC"
+  },
+  "fees_pending": {
+   "needs": [
+    "enrollments",
+    "students",
+    "courses",
+    "payments"
+   ],
+   "when": {
+    "pay_for": "enrollments"
+   },
+   "en": "Students with fees still due",
+   "hi": "Jin students ki fees baaki hai",
+   "sql": "SELECT s.name, s.phone, co.name AS course, e.fee_due,\n       COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount END), 0) AS paid\nFROM enrollments e\nJOIN students s ON s.id = e.student_id\nJOIN courses co ON co.id = e.course_id\nLEFT JOIN payments p ON p.enrollment_id = e.id\nWHERE e.status <> 'dropped'\nGROUP BY s.name, s.phone, co.name, e.fee_due\nHAVING COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount END), 0) < e.fee_due"
+  },
+  "overdue_returns": {
+   "needs": [
+    "rentals",
+    "customers",
+    "assets"
+   ],
+   "en": "Rentals past their return date",
+   "hi": "Jo rental waapas aane ki date nikal chuki",
+   "sql": "SELECT c.name, c.phone, a.name AS item, r.end_date, {DAYS_LATE(r.end_date)} AS days_late\nFROM rentals r\nJOIN customers c ON c.id = r.customer_id\nJOIN assets a ON a.id = r.asset_id\nWHERE r.status = 'ongoing' AND r.returned_on IS NULL AND r.end_date < {TODAY}\nORDER BY r.end_date"
+  },
+  "asset_earnings": {
+   "needs": [
+    "rentals",
+    "assets",
+    "payments"
+   ],
+   "when": {
+    "pay_for": "rentals"
+   },
+   "en": "What each item earned",
+   "hi": "Har item ne kitna kamaya",
+   "sql": "SELECT a.id, a.name, COUNT(DISTINCT r.id) AS rentals,\n       COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount END), 0) AS earned\nFROM assets a\nLEFT JOIN rentals r ON r.asset_id = a.id\nLEFT JOIN payments p ON p.rental_id = r.id\nGROUP BY a.id, a.name\nORDER BY earned DESC"
+  },
+  "seller_sales": {
+   "needs": [
+    "sellers",
+    "products",
+    "order_items",
+    "orders"
+   ],
+   "en": "Sales and your commission per seller",
+   "hi": "Har seller ki sales aur aapka commission",
+   "sql": "SELECT se.id, se.name, SUM(oi.quantity * oi.unit_price) AS sales,\n       ROUND(SUM(oi.quantity * oi.unit_price) * se.commission_pct / 100, 2) AS commission\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nJOIN products p ON p.id = oi.product_id\nJOIN sellers se ON se.id = p.seller_id\nWHERE o.status = 'delivered'\nGROUP BY se.id, se.name, se.commission_pct\nORDER BY sales DESC"
+  },
+  "pending_payouts": {
+   "needs": [
+    "payouts",
+    "sellers"
+   ],
+   "en": "Seller payouts still to pay",
+   "hi": "Sellers ke baaki payouts",
+   "sql": "SELECT se.name, po.period_start, po.period_end, po.amount\nFROM payouts po\nJOIN sellers se ON se.id = po.seller_id\nWHERE po.status = 'pending'\nORDER BY po.period_end"
+  },
+  "ratings": {
+   "needs": [
+    "reviews",
+    "{items}"
+   ],
+   "en": "Average rating per item, lowest first",
+   "hi": "Har item ki average rating, sabse kam pehle",
+   "sql": "SELECT i.name, COUNT(*) AS reviews, ROUND(AVG(1.0 * r.rating), 2) AS avg_rating\nFROM reviews r\nJOIN {items} i ON i.id = r.{item_id}\nGROUP BY i.name\nHAVING COUNT(*) >= 3\nORDER BY avg_rating"
+  },
+  "stock_by_reason": {
+   "needs": [
+    "stock_movements",
+    "products"
+   ],
+   "en": "Stock in and out by reason this month",
+   "hi": "Is mahine stock aana-jaana, wajah ke hisaab se",
+   "sql": "SELECT p.name, sm.reason, SUM(sm.change_qty) AS qty\nFROM stock_movements sm\nJOIN products p ON p.id = sm.product_id\nWHERE sm.moved_at >= {MONTH_START}\nGROUP BY p.name, sm.reason\nORDER BY p.name"
+  }
+ },
+ "types": {
+  "food_delivery": {
+   "en": "food delivery",
+   "hi": "food delivery",
+   "words": [
+    "tiffin",
+    "dabba",
+    "meal",
+    "meals",
+    "cloud kitchen",
+    "food delivery",
+    "home food",
+    "restaurant",
+    "cafe",
+    "bakery",
+    "khana",
+    "khaana",
+    "kitchen",
+    "टिफिन",
+    "खाना",
+    "thali",
+    "dhaba",
+    "catering",
+    "food"
+   ],
+   "blocks": [
+    "customers",
+    "menu_items",
+    "orders",
+    "order_items",
+    "payments",
+    "staff",
+    "deliveries"
+   ],
+   "vars": {
+    "items": "menu_items",
+    "item_id": "menu_item_id",
+    "pay_for": "orders",
+    "pay_for_id": "order_id",
+    "who": "customers",
+    "who_id": "customer_id"
+   },
+   "with_plans": [
+    "tiffin",
+    "dabba",
+    "monthly",
+    "subscription",
+    "mess",
+    "टिफिन",
+    "mahina",
+    "mahine"
+   ],
+   "plan_blocks": [
+    "plans",
+    "subscriptions"
+   ],
+   "plan_vars": {
+    "pay_for": [
+     "orders",
+     "subscriptions"
+    ],
+    "pay_for_id": [
+     "order_id",
+     "subscription_id"
+    ]
+   }
+  },
+  "retail": {
+   "en": "shop / online store",
+   "hi": "dukaan / online store",
+   "words": [
+    "ecommerce",
+    "e-commerce",
+    "online store",
+    "online shop",
+    "store",
+    "shop",
+    "dukaan",
+    "dukan",
+    "kirana",
+    "boutique",
+    "clothing",
+    "clothes",
+    "kapde",
+    "shoes",
+    "jewellery",
+    "jewelry",
+    "electronics",
+    "pharmacy",
+    "medical store",
+    "grocery",
+    "दुकान",
+    "retail",
+    "sell products",
+    "sell online",
+    "selling"
+   ],
+   "blocks": [
+    "customers",
+    "categories",
+    "products",
+    "orders",
+    "order_items",
+    "payments",
+    "stock_movements"
+   ],
+   "vars": {
+    "items": "products",
+    "item_id": "product_id",
+    "pay_for": "orders",
+    "pay_for_id": "order_id",
+    "who": "customers",
+    "who_id": "customer_id"
+   }
+  },
+  "marketplace": {
+   "en": "marketplace",
+   "hi": "marketplace",
+   "words": [
+    "marketplace",
+    "multi vendor",
+    "multi-vendor",
+    "multivendor",
+    "sellers",
+    "vendors",
+    "connects buyers",
+    "buyers and sellers",
+    "like amazon",
+    "like flipkart",
+    "like etsy",
+    "platform for sellers"
+   ],
+   "blocks": [
+    "customers",
+    "sellers",
+    "categories",
+    "seller_products",
+    "orders",
+    "order_items",
+    "payments",
+    "payouts"
+   ],
+   "vars": {
+    "items": "products",
+    "item_id": "product_id",
+    "pay_for": "orders",
+    "pay_for_id": "order_id",
+    "who": "customers",
+    "who_id": "customer_id"
+   }
+  },
+  "subscription": {
+   "en": "subscription / SaaS",
+   "hi": "subscription / SaaS",
+   "words": [
+    "saas",
+    "software",
+    "subscription",
+    "monthly plan",
+    "plans",
+    "membership app",
+    "app with plans",
+    "recurring",
+    "crm",
+    "tool for",
+    "platform"
+   ],
+   "blocks": [
+    "customers",
+    "plans",
+    "subscriptions",
+    "invoices",
+    "payments"
+   ],
+   "vars": {
+    "pay_for": "invoices",
+    "pay_for_id": "invoice_id",
+    "inv_for": "subscriptions",
+    "inv_for_id": "subscription_id",
+    "who": "customers",
+    "who_id": "customer_id",
+    "items": "plans",
+    "item_id": "plan_id"
+   }
+  },
+  "bookings": {
+   "en": "bookings / appointments",
+   "hi": "booking / appointment",
+   "words": [
+    "salon",
+    "parlour",
+    "parlor",
+    "spa",
+    "clinic",
+    "doctor",
+    "dentist",
+    "physio",
+    "appointment",
+    "appointments",
+    "booking",
+    "bookings",
+    "consultant",
+    "consultation",
+    "barber",
+    "beauty",
+    "yoga studio",
+    "photographer",
+    "tutor booking",
+    "slot",
+    "slots",
+    "salon",
+    "सैलून",
+    "क्लिनिक"
+   ],
+   "blocks": [
+    "customers",
+    "staff",
+    "services",
+    "appointments",
+    "payments"
+   ],
+   "vars": {
+    "pay_for": "appointments",
+    "pay_for_id": "appointment_id",
+    "who": "customers",
+    "who_id": "customer_id",
+    "items": "services",
+    "item_id": "service_id"
+   }
+  },
+  "gym": {
+   "en": "gym / membership",
+   "hi": "gym / membership",
+   "words": [
+    "gym",
+    "fitness",
+    "fitness center",
+    "fitness centre",
+    "crossfit",
+    "health club",
+    "membership",
+    "members",
+    "जिम",
+    "dance class",
+    "swimming"
+   ],
+   "blocks": [
+    "customers",
+    "plans",
+    "subscriptions",
+    "check_ins",
+    "payments",
+    "staff"
+   ],
+   "vars": {
+    "pay_for": "subscriptions",
+    "pay_for_id": "subscription_id",
+    "who": "customers",
+    "who_id": "customer_id",
+    "items": "staff",
+    "item_id": "staff_id"
+   }
+  },
+  "services": {
+   "en": "service business / agency",
+   "hi": "service business / agency",
+   "words": [
+    "agency",
+    "freelance",
+    "freelancing",
+    "consultancy",
+    "consulting",
+    "marketing agency",
+    "digital marketing",
+    "web development",
+    "it services",
+    "cleaning",
+    "repair",
+    "plumbing",
+    "electrician",
+    "interior",
+    "event management",
+    "construction",
+    "contractor",
+    "service business",
+    "clients"
+   ],
+   "blocks": [
+    "customers",
+    "staff",
+    "projects",
+    "invoices",
+    "payments",
+    "project_expenses"
+   ],
+   "vars": {
+    "pay_for": "invoices",
+    "pay_for_id": "invoice_id",
+    "inv_for": "projects",
+    "inv_for_id": "project_id",
+    "who": "customers",
+    "who_id": "customer_id",
+    "items": "staff",
+    "item_id": "staff_id"
+   }
+  },
+  "education": {
+   "en": "courses / coaching",
+   "hi": "courses / coaching",
+   "words": [
+    "coaching",
+    "tuition",
+    "tuitions",
+    "course",
+    "courses",
+    "online classes",
+    "classes",
+    "institute",
+    "academy",
+    "school",
+    "training",
+    "students",
+    "edtech",
+    "teaching",
+    "padhai",
+    "कोचिंग",
+    "ट्यूशन"
+   ],
+   "blocks": [
+    "students",
+    "staff",
+    "courses",
+    "enrollments",
+    "payments"
+   ],
+   "vars": {
+    "pay_for": "enrollments",
+    "pay_for_id": "enrollment_id",
+    "who": "students",
+    "who_id": "student_id",
+    "items": "courses",
+    "item_id": "course_id"
+   }
+  },
+  "rental": {
+   "en": "rentals",
+   "hi": "rental",
+   "words": [
+    "rental",
+    "rent out",
+    "on rent",
+    "kiraye",
+    "kiraya",
+    "car rental",
+    "bike rental",
+    "self drive",
+    "equipment rental",
+    "camera rental",
+    "costume",
+    "hire",
+    "किराया",
+    "किराए"
+   ],
+   "blocks": [
+    "customers",
+    "assets",
+    "rentals",
+    "payments"
+   ],
+   "vars": {
+    "pay_for": "rentals",
+    "pay_for_id": "rental_id",
+    "who": "customers",
+    "who_id": "customer_id",
+    "items": "assets",
+    "item_id": "asset_id"
+   }
+  }
+ },
+ "extras": {
+  "expenses": {
+   "words": [
+    "expense",
+    "expenses",
+    "kharcha",
+    "kharche",
+    "profit",
+    "munafa",
+    "cost",
+    "costs",
+    "p&l"
+   ],
+   "blocks": [
+    "expenses"
+   ]
+  },
+  "reviews": {
+   "words": [
+    "review",
+    "reviews",
+    "rating",
+    "ratings",
+    "feedback"
+   ],
+   "blocks": [
+    "reviews"
+   ]
+  },
+  "stock": {
+   "words": [
+    "stock",
+    "inventory",
+    "godown",
+    "warehouse"
+   ],
+   "blocks": [
+    "stock_movements"
+   ],
+   "needs": [
+    "products"
+   ]
+  },
+  "delivery": {
+   "words": [
+    "delivery",
+    "deliver",
+    "home delivery",
+    "rider",
+    "riders",
+    "courier"
+   ],
+   "blocks": [
+    "staff",
+    "deliveries"
+   ],
+   "needs": [
+    "orders"
+   ]
+  }
+ }
+}

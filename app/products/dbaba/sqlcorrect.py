@@ -1243,6 +1243,14 @@ def _apply_plain(sql: str, edits: list) -> str | None:
     return out
 
 
+DATE_UNITS = {"microsecond", "second", "minute", "hour", "day", "week", "month", "quarter", "year", "dd", "d", "mm", "m",
+              "yy", "yyyy", "hh", "mi", "n", "ss", "s", "wk", "ww", "qq", "q", "dy", "y", "dw", "w"}
+DATE_FIELDS = {"epoch", "dow", "doy", "isodow", "isoyear", "century", "decade", "millennium", "milliseconds", "microseconds",
+               "timezone", "timezone_hour", "timezone_minute", "julian", "weekday", "dayofyear", "nanosecond", "iso_week"}
+DATE_UNIT_AT = re.compile(r"(?:\binterval\s+(?:'[^']*'|\([^()]*\)|[\w.+-]+)\s*|\b(?:dateadd|datediff|datediff_big|datepart|datename|"
+                          r"datetrunc|timestampdiff|timestampadd)\s*\(\s*|\bextract\s*\(\s*)$", re.I)
+
+
 def check(sql: str, _again: bool = False, intent: str = "", engine: str | None = None) -> dict:
     """Returns {'findings': [...], 'corrected': str|None, 'guesses': [...] }. Values without quotes are checked in any
     statement; plain SELECTs are read in depth. engine: the database the answer is for (rule A), when known."""
@@ -1761,6 +1769,8 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
 
             if _B.behaviour("alias_where", _B.engine_seen(sql)) == "works":
                 continue                                 # SQLite lets WHERE use a SELECT name (lab, E1 night 3)
+            if w.lower() in DATE_UNITS and DATE_UNIT_AT.search(wtext[:m.start()]):
+                continue                                 # INTERVAL 30 DAY, DATEADD(DAY, ...): the unit keyword, not a SELECT name
             if w.lower() in sel_aliases and not any(w.lower() == (x.alias or "").lower() for x in srcs) and \
                     not re.match(r"\s*\.", wtext[m.end():]) and not any(w.lower() == c.lower() for _q, c, _p in all_refs) and \
                     not re.search(rf"(?<![\w.]){re.escape(w)}(?!\w)", re.sub(r"\s+as\s+\S+\s*$", "", sel_aliases[w.lower()]["text"], flags=re.I), re.I):
@@ -1908,6 +1918,8 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
                 before = s[a0:a0 + m.start()].rstrip().lower()
                 if wl in KW or before.endswith(" as") or before.endswith(".") or re.match(r"\s*\.", s[a0 + m.end():]):
                     continue
+                if (wl in DATE_UNITS or wl in DATE_FIELDS) and DATE_UNIT_AT.search(s[a0:a0 + m.start()]):
+                    continue                                  # EXTRACT(EPOCH FROM ...), INTERVAL 7 DAY: a keyword, not a column
                 if clause in ("order by", "having", "group by") and wl in sel_aliases:
                     continue
                 if clause == "select" and any(i["alias"].lower() == wl for i in items):

@@ -114,6 +114,6 @@ jobs:
           TEST_MYSQL_PORT: "3307"
         run: |
           set -o pipefail
-          python -m pytest -q -rfE tests/practice 2>&1 | tee /tmp/pytest.txt || {
+          python -m pytest -q -rfE tests/practice tests/test_local_report.py 2>&1 | tee /tmp/pytest.txt || {
             grep -E "^(FAILED|ERROR) " /tmp/pytest.txt | head -20 | while read -r l; do echo "::error::$l"; done
             exit 1; }

@@ -103,7 +103,12 @@ def undo_change(connector_id: int, body: UndoIn, db: Session, visitor: str):
 
 
 def get_db_job(job_id: int, db: Session, visitor: str):
-    return dbagent.job_dict(_own_job(db, job_id, visitor))
+    job = _own_job(db, job_id, visitor)
+    if job.kind == "audit" and job.status == "running":     # each look moves a connector's audit on
+        from app.products.dbaba import audit
+
+        job = audit.advance(db, job)
+    return dbagent.job_dict(job)
 
 
 def download_db_job(job_id: int, db: Session, visitor: str):

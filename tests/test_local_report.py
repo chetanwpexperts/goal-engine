@@ -16,9 +16,13 @@ import time
 import pytest
 
 from app.products.dbaba.local import checks, report
-from tests.test_local import needs_maria, needs_pg
+from tests.fuzz.db import MYSQL
+from tests.test_local import _up, needs_pg
 
-MY_DB = {"type": "mariadb", "host": "127.0.0.1", "port": 3306, "name": "shop_db", "user": "shopapp", "password": "app pass"}
+MYSQL_PORT = MYSQL["port"]   # TEST_MYSQL_PORT: MariaDB 10.11 / 11.8 or MySQL 8.4
+needs_maria = pytest.mark.skipif(not _up(MYSQL_PORT), reason="MySQL-family test database not running")
+
+MY_DB = {"type": "mariadb", "host": "127.0.0.1", "port": MYSQL_PORT, "name": "shop_db", "user": "shopapp", "password": "app pass"}
 PG_DB = {"type": "postgresql", "host": "127.0.0.1", "port": 5432, "name": "shop_pg", "user": "shopapp", "password": "app pass"}
 GB = 1024 ** 3
 
@@ -341,7 +345,7 @@ def test_report_through_the_api_has_every_section_and_compares(tmp_path, lab):
     app = make_app(str(tmp_path / "dbaba.json"), 8765, "T", announce=lambda line: None)
     c = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 1))
     key = c.post("/api/setup/save", headers={"X-DBaba-Setup": "T"},
-                 json={"engine": "mariadb", "host": "127.0.0.1", "port": 3306, "database": "shop_db", "user": "shopapp",
+                 json={"engine": "mariadb", "host": "127.0.0.1", "port": MYSQL_PORT, "database": "shop_db", "user": "shopapp",
                        "password": "app pass", "screen_password": "screen pass 5"}).json()["api_key"]
     K = {"Authorization": "Bearer " + key}
     for _ in range(120):

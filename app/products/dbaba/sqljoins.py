@@ -121,6 +121,35 @@ def _top_and(text: str) -> list[tuple[int, int]]:
     return out
 
 
+def _subselect_may_tie(wtext: str, by_alias: dict, alias_of) -> bool:
+    """Whether a sub-select in WHERE may tie the outer tables together. 'o.user_id IN (SELECT id FROM users WHERE ...)'
+    names no outer table inside the brackets: it filters o and ties nothing, so a comma-joined table beside it is still
+    multiplied. Anything else with a sub-select (EXISTS, a correlated one, a bare column that may be the outer one's)
+    may tie them, and the comma check stays quiet."""
+    for a, b in _top_and(wtext):
+        part = wtext[a:b]
+        if not re.search(r"\(\s*select\b", part, re.I):
+            continue
+        m = re.match(r"\s*\(?\s*[`\"]?([A-Za-z_]\w*)[`\"]?\.[`\"]?\w+[`\"]?\s+in\s*\(\s*select\b(.*)\)\s*\)?\s*$", part, re.I | re.S)
+        if not m or alias_of(m.group(1)) not in by_alias:
+            return True
+        inner = m.group(2)
+        if re.search(r"\(\s*select\b|\b(?:join|union)\b", inner, re.I):
+            return True
+        declared = set()
+        for d in re.finditer(r"\bfrom\s+([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?([A-Za-z_]\w*))?", inner, re.I):
+            declared.add(d.group(1).split(".")[-1].lower())
+            if d.group(2) and d.group(2).lower() not in ("where", "group", "order", "limit", "having"):
+                declared.add(d.group(2).lower())
+        outer = {q.lower() for q in re.findall(r"\b([A-Za-z_]\w*)\.\w+", inner)} - declared
+        if outer & set(by_alias):
+            return True                                   # correlated: it may be the link
+        names = re.findall(r"(?<![\w.'])([A-Za-z_]\w*)\s*(?:=|<>|!=|<|>)\s*(?![\d'])([A-Za-z_]\w*)(?![\w(.])", inner)
+        if names:
+            return True                                   # 'WHERE x = user_id': a bare column may be the outer one's
+    return False
+
+
 def joins(sql: str, s: str, cl: dict, srcs: list, alias_of, items: list, intent: str, F, all_refs: list) -> list:
     out = []
     if len(srcs) < 2 or not all(x.name or x.kind == "from" for x in srcs[:1]):
@@ -155,7 +184,7 @@ def joins(sql: str, s: str, cl: dict, srcs: list, alias_of, items: list, intent:
         for m in EQ_ANY.finditer(wtext[a:b]):
             links.add(frozenset((alias_of(m.group(1)), alias_of(m.group(3)))))
     # sub-selects in WHERE may tie tables too (WHERE b.x IN (SELECT ...)): then the comma check stays quiet
-    where_sub = bool(re.search(r"\(\s*select\b", wtext, re.I))
+    where_sub = _subselect_may_tie(wtext, by_alias, alias_of)
 
     # ---- J1. comma join with nothing tying the table to the others: a cartesian product
     group = {(srcs[0].alias or "").lower()}

@@ -31,6 +31,13 @@ from app.engine.goal import (InvalidMessage, MAX_CONTEXT_GOALS, LIST_GOALS, STEP
 from app.products.shared.replies import _after_run
 
 
+
+def _excel_lesson(text: str) -> bool:
+    """'EMI formula in excel for a monthly installment' asks for a formula, not a monthly reminder agent."""
+    from app.products.sheetu.office_agent import formula_lesson
+
+    return formula_lesson(text) is not None
+
 def own_goal(db: Session, goal_id: int, visitor: str) -> Goal:
     goal = storage.get_goal(db, goal_id)
     if not goal or goal.visitor_id != visitor:
@@ -169,7 +176,7 @@ def _handle_ml(db: Session, visitor_id: str, text: str, brain, goal_id: int | No
     reply, options, relation = turn.reply, turn.options, turn.relation
     spec = None
     file_open = goal is not None and route.holder(db, goal, text, any_text=True) is not None
-    if goal is not None and relation not in ("howto", "safety", "chit_chat") and not file_open:
+    if goal is not None and relation not in ("howto", "safety", "chit_chat") and not file_open and not _excel_lesson(text):
         spec = plan_automation(text)
     if spec is not None:
         # "Do this automatically" -> build the agent from blocks; the owner only checks the preview and taps Start.

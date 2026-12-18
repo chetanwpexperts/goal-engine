@@ -101,11 +101,19 @@ def _gather_my(conn) -> dict:
             "WHERE OBJECT_SCHEMA = DATABASE() AND INDEX_NAME IS NOT NULL")[1]])
     else:
         g["slow"] = g["index_use"] = None
-    g["lock_waits"] = _try(lambda: [list(x) for x in r(
-        "SELECT w.requesting_trx_id, rt.trx_mysql_thread_id, TIMESTAMPDIFF(SECOND, rt.trx_wait_started, NOW()), rt.trx_query, "
-        "w.blocking_trx_id, bt.trx_mysql_thread_id, bt.trx_query FROM information_schema.INNODB_LOCK_WAITS w "
-        "JOIN information_schema.INNODB_TRX rt ON rt.trx_id = w.requesting_trx_id "
-        "JOIN information_schema.INNODB_TRX bt ON bt.trx_id = w.blocking_trx_id")[1]])
+    trx = ("SELECT {req}, rt.trx_mysql_thread_id, TIMESTAMPDIFF(SECOND, rt.trx_wait_started, NOW()), rt.trx_query, {blk}, "
+           "bt.trx_mysql_thread_id, bt.trx_query FROM {src} w JOIN information_schema.INNODB_TRX rt ON rt.trx_id = {req} "
+           "JOIN information_schema.INNODB_TRX bt ON bt.trx_id = {blk}")
+    g["lock_waits"] = _try(lambda: [list(x) for x in r(trx.format(      # MariaDB (and MySQL 5.7)
+        req="w.requesting_trx_id", blk="w.blocking_trx_id", src="information_schema.INNODB_LOCK_WAITS"))[1]])
+    if _err(g["lock_waits"]) and "INNODB_LOCK_WAITS" in g["lock_waits"]["_error"]:   # MySQL 8 moved it (lab: 8.4, 1109)
+        g["lock_waits"] = _try(lambda: [list(x) for x in r(trx.format(
+            req="w.REQUESTING_ENGINE_TRANSACTION_ID", blk="w.BLOCKING_ENGINE_TRANSACTION_ID",
+            src="performance_schema.data_lock_waits"))[1]])
+    if isinstance(g["status"], dict) and "Innodb_deadlocks" not in g["status"]:   # MySQL has no such status: InnoDB's metric
+        dl = _try(lambda: r("SELECT COUNT FROM information_schema.INNODB_METRICS WHERE NAME = 'lock_deadlocks'")[1], [])
+        if dl:
+            g["status"]["Innodb_deadlocks"] = dl[0][0]
     g["accounts"] = _try(lambda: [list(x) for x in r("SELECT User, Host, authentication_string = '' AND plugin IN "
                                                      "('mysql_native_password', '') FROM mysql.user")[1]])
     return g
@@ -220,7 +228,7 @@ def judge(g: dict, engine: str, db: dict, ram: int | None = None, slow_checks=No
         items["now"].append(_item("locks_unreadable", "info", "Lock waits not checked",
                                   f"This user can't read who waits on whom ({waits['_error']}).",
                                   "MySQL / MariaDB: GRANT PROCESS ON *.* TO the DBaba user. PostgreSQL: GRANT pg_monitor."))
-    for k, (_, wpid, secs, wq, _, bpid, bq) in enumerate(waits or []):
+    for k, (_, wpid, secs, wq, _, bpid, bq) in enumerate([] if _err(waits) else waits or []):
         from app.products.dbaba.local.dbconn import gc
 
         kill = f"SELECT pg_cancel_backend({int(bpid)});" if not my else f"KILL QUERY {int(bpid)};"

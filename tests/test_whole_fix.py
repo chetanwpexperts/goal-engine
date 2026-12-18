@@ -123,3 +123,16 @@ def test_the_rewrite_returns_the_same_rows_on_the_lab(lab):
     def ids(sql):
         return sorted(tuple(r[:2]) for r in lab.e.run(sql.rstrip().rstrip(";")))
     assert ids(fixed) == ids(linked) and ids(fixed)
+
+
+def test_a_like_in_the_select_list_is_not_a_slow_filter():
+    q = """SELECT t.id, MAX(CASE WHEN t.title LIKE '%urgent%' THEN 1 END) AS hot
+FROM xl_tickets t WHERE t.opened_on >= '2026-03-01' GROUP BY t.id;"""
+    assert "leading_wildcard" not in _topics(sqlcorrect.check(q, engine="mysql"))
+
+
+def test_a_join_that_only_gets_faster_keeps_its_columns():
+    q = """SELECT * FROM xl_tickets t JOIN xl_agents a ON a.id = t.agent_id
+WHERE t.opened_on >= '2026-03-01' AND t.agent_id IN (SELECT id FROM xl_agents WHERE active = 1);"""
+    res = sqlcorrect.check(q, engine="mysql")
+    assert (res.get("corrected") or q).lstrip().upper().startswith("SELECT *")   # same rows, same columns

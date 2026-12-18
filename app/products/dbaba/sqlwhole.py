@@ -9,7 +9,8 @@ Families, each a general rule (none is tied to one query):
   R5. UPPER()/LOWER(col) LIKE     -> the database's own case-insensitive form, so an index on col can be used
   R6. x.k IN (SELECT key FROM t WHERE c) with t already joined on x.k = t.key -> c said on the joined t (one lookup, not two)
   R7. ORDER BY RAND() with an OFFSET -> the OFFSET dropped (any page of a random order is a random page)
-  R8. SELECT * across a join      -> the first table's columns and the other tables' columns the query itself uses
+  R8. SELECT * across a join      -> the first table's columns and the other tables' columns the query itself uses,
+                                     only when another fix already changes the result (else same rows, same columns)
   R9. LIKE '%x' / '%x%'           -> said, with the index that can serve it (a query alone can't)
 
 Only a plain single SELECT is rewritten (no CTEs or UNION, and no sub-select outside its WHERE): anything else keeps the
@@ -547,7 +548,11 @@ def _star_join(q: str, assumptions: list) -> str:
 
 # ---- R9 ---------------------------------------------------------------------------------------------------------------
 def _leading_wildcard(q: str, engine: str | None, findings: list) -> str:
-    m = re.search(r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s+like\s+'%([^'%_]+)(%?)'", q, re.I)
+    _s, cl = _parts(q)
+    if "where" not in cl:                         # a LIKE in the SELECT list (a CASE label) reads no index: nothing to say
+        return q
+    a, b = cl["where"]
+    m = re.search(r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s+like\s+'%([^'%_]+)(%?)'", q[a:b], re.I)
     if not m:
         return q
     col, text, contains = m.group(1), m.group(2), bool(m.group(3))
@@ -611,6 +616,13 @@ def _mark_done(out: dict) -> dict:
     return out
 
 
+def _rows_change(out: dict, findings: list) -> bool:
+    """True when a fix already applied changes what the query returns (a wrong result put right). Only then may the
+    column list change too; a query that only gets faster must give exactly the same rows and columns."""
+    return any(f.get("kind") == "wrong" and f.get("applied") is not False
+               for f in list(out.get("findings") or []) + findings)
+
+
 def repair(sql: str, out: dict, engine: str | None = None) -> dict:
     """Adds the whole-query fixes to a check() result in place: corrected, the new findings, assumptions and what is left."""
     return _mark_done(_repair(sql, out, engine))
@@ -621,7 +633,8 @@ def _repair(sql: str, out: dict, engine: str | None = None) -> dict:
     findings, notes, assumptions = [], [], []
     q = _null_compare(base)
     tail = (lambda x: _in_joined(x, findings, assumptions), lambda x: _random_offset(x, findings),
-            lambda x: _star_join(x, assumptions), lambda x: _leading_wildcard(x, engine, findings))
+            lambda x: _star_join(x, assumptions) if _rows_change(out, findings) else x,
+            lambda x: _leading_wildcard(x, engine, findings))
     if _simple(q):
         steps = (lambda x: _double_quoted(x, engine, findings), lambda x: _comma_join(x, notes, assumptions),
                  lambda x: _having_rows(x, notes), lambda x: _star_group(x, findings, assumptions),

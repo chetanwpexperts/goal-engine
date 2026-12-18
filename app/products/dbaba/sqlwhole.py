@@ -7,8 +7,14 @@ Families, each a general rule (none is tied to one query):
   R3. SELECT * with GROUP BY      -> the grouped columns, plus the totals with a name
   R4. ORDER BY <number> over *    -> ORDER BY the total's name (a number counted the columns * expanded into)
   R5. UPPER()/LOWER(col) LIKE     -> the database's own case-insensitive form, so an index on col can be used
+  R6. x.k IN (SELECT key FROM t WHERE c) with t already joined on x.k = t.key -> c said on the joined t (one lookup, not two)
+  R7. ORDER BY RAND() with an OFFSET -> the OFFSET dropped (any page of a random order is a random page)
+  R8. SELECT * across a join      -> the first table's columns and the other tables' columns the query itself uses,
+                                     only when another fix already changes the result (else same rows, same columns)
+  R9. LIKE '%x' / '%x%'           -> said, with the index that can serve it (a query alone can't)
 
-Only a plain single SELECT is rewritten (no sub-selects, CTEs or UNION): anything else keeps the checker's own answer.
+Only a plain single SELECT is rewritten (no CTEs or UNION, and no sub-select outside its WHERE): anything else keeps the
+checker's own answer.
 """
 from __future__ import annotations
 
@@ -417,6 +423,181 @@ def _null_compare(q: str) -> str:
     return "".join(out) + q[last:] if out else q
 
 
+# ---- R6 ---------------------------------------------------------------------------------------------------------------
+def _in_joined(q: str, findings: list, assumptions: list) -> str:
+    s, cl = _parts(q)
+    if "from" not in cl or "where" not in cl:
+        return q
+    a, b = cl["from"]
+    joined = {}
+    for m in re.finditer(r"\bjoin\s+([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?([A-Za-z_]\w*))?\s+on\s+(.*?)(?=\bjoin\b|$)", q[a:b], re.I | re.S):
+        al = m.group(2) if m.group(2) and m.group(2).lower() not in RESERVED else m.group(1).split(".")[-1]
+        joined[al.lower()] = (m.group(1).split(".")[-1].lower(), al, m.group(3))
+    parts = _where_parts(q)
+    if not parts or not joined:
+        return q
+    out, changed = [], False
+    for p in parts:
+        m = re.match(r"^\(?\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s+in\s*\(\s*select\s+([A-Za-z_]\w*)\s+from\s+([A-Za-z_][\w.]*)"
+                     r"(?:\s+(?:as\s+)?([A-Za-z_]\w*))?\s+where\s+(.+?)\s*\)\s*\)?$", p, re.I | re.S)
+        hit = None
+        if m and not re.search(r"\b(?:select|join|group|having|limit|union|or)\b", _mask(m.group(6)), re.I):
+            for al, (tname, alias, on) in joined.items():
+                if tname != m.group(4).split(".")[-1].lower():
+                    continue
+                eq = rf"\b{re.escape(m.group(1))}\.{re.escape(m.group(2))}\s*=\s*{re.escape(alias)}\.{re.escape(m.group(3))}\b|" \
+                     rf"\b{re.escape(alias)}\.{re.escape(m.group(3))}\s*=\s*{re.escape(m.group(1))}\.{re.escape(m.group(2))}\b"
+                if re.search(eq, on, re.I):
+                    hit = alias
+        if not hit:
+            out.append(p)
+            continue
+        inner_al = m.group(5) if m.group(5) and m.group(5).lower() not in RESERVED else None
+        cond = m.group(6)
+        if inner_al:
+            cond = re.sub(rf"\b{re.escape(inner_al)}\.", f"{hit}.", cond)
+        cond = re.sub(r"(?<![\w.'])([A-Za-z_]\w*)(?=\s*(?:!=|<>|=|<|>|\bis\b|\bin\b|\blike\b|\bbetween\b|\bnot\b))",
+                      lambda x: x.group(1) if x.group(1).lower() in ("not", "and", "null") else f"{hit}.{x.group(1)}", cond, flags=re.I)
+        out.append(cond.strip())
+        changed = True
+        findings.append(_f("check", "in_joined", f"{m.group(4)} is read twice: once joined, once in the IN (SELECT ...)",
+                           f"{m.group(4)} do baar padhi ja rahi hai: ek baar JOIN mein, ek baar IN (SELECT ...) mein",
+                           re.sub(r"\s+", " ", p)[:90],
+                           f"The JOIN already brings the {m.group(4)} row whose {m.group(3)} = {m.group(1)}.{m.group(2)}, so the "
+                           f"sub-select's condition can be checked on that row ({cond.strip()}) instead of searching "
+                           f"{m.group(4)} a second time. Same rows when {m.group(3)} is {m.group(4)}'s key.",
+                           f"JOIN pehle se {m.group(4)} ki wo row laata hai jiska {m.group(3)} = {m.group(1)}.{m.group(2)}, isliye "
+                           f"sub-select wali condition usi row pe lagao ({cond.strip()}), {m.group(4)} dobara mat padho. "
+                           f"Rows wahi rahengi jab {m.group(3)} {m.group(4)} ki key ho."))
+    return _set_where(q, out) if changed else q
+
+
+# ---- R7 ---------------------------------------------------------------------------------------------------------------
+RANDOM = r"(?:rand|random|newid)\s*\(\s*\)"
+
+
+def _random_offset(q: str, findings: list) -> str:
+    s, cl = _parts(q)
+    if "order by" not in cl or not re.fullmatch(rf"\s*{RANDOM}\s*(?:asc|desc)?\s*;?\s*", s[cl["order by"][0]:cl["order by"][1]], re.I):
+        return q
+    fn = re.search(RANDOM, s[cl["order by"][0]:cl["order by"][1]], re.I).group(0)
+    findings.append(_f("check", "random_sort", f"ORDER BY {fn} gives every row a random number and sorts them all",
+                       f"ORDER BY {fn} har row ko random number deke sab sort karta hai", f"ORDER BY {fn}",
+                       f"To pick a few random rows, ORDER BY {fn} still reads and sorts every row that passes the WHERE, so it "
+                       f"slows down as the table grows. For a few random rows from a big table, pick random key values instead "
+                       f"(for example WHERE id >= a random number between MIN(id) and MAX(id), ORDER BY id LIMIT n), or keep "
+                       f"{fn} only on a small filtered set. If you didn't mean random rows, sort by a real column.",
+                       f"Kuch random rows ke liye bhi ORDER BY {fn} WHERE se bachi har row padh ke sort karta hai, isliye table "
+                       f"badhne pe slow hota hai. Badi table se kuch random rows chahiye to random key value chuno (jaise id >= "
+                       f"MIN(id) aur MAX(id) ke beech ka random number, ORDER BY id LIMIT n). Random nahi chahiye tha to asli "
+                       f"column se sort karo.", applied=False))
+    lim = re.search(r"\blimit\s+(\d+)\s*,\s*(\d+)|\blimit\s+(\d+)\s+offset\s+(\d+)", s, re.I)
+    off = re.search(r"\boffset\s+(\d+)\s+rows?\b(?:\s+fetch\s+(?:next|first)\s+(\d+)\s+rows?\s+only)?", s, re.I)
+    if lim:
+        n, skip = (lim.group(2), lim.group(1)) if lim.group(1) else (lim.group(3), lim.group(4))
+        q = q[:lim.start()] + f"LIMIT {n}" + q[lim.end():]
+    elif off and off.group(2):
+        skip, n = off.group(1), off.group(2)
+        q = q[:off.start()] + f"OFFSET 0 ROWS FETCH NEXT {n} ROWS ONLY" + q[off.end():]
+    else:
+        return q
+    findings.append(_f("check", "random_offset", f"OFFSET {skip} after a random order adds nothing",
+                       f"Random order ke baad OFFSET {skip} kuch nahi deta", f"OFFSET {skip}",
+                       f"Rows in random order are random at any position, so skipping {skip} of them gives {n} random rows just "
+                       f"like the first {n} do, after reading {skip} more. The OFFSET is dropped.",
+                       f"Random order mein har jagah ki rows random hi hain, isliye {skip} chhod ke bhi {n} random rows hi milti "
+                       f"hain, bas {skip} rows zyada padh ke. OFFSET hata diya."))
+    return q
+
+
+# ---- R8 ---------------------------------------------------------------------------------------------------------------
+def _star_join(q: str, assumptions: list) -> str:
+    s, cl = _parts(q)
+    if "select" not in cl or "from" not in cl or "group by" in cl:
+        return q
+    sa, sb = cl["select"]
+    if not re.fullmatch(r"\s*(?:distinct\s+)?\*\s*", s[sa:sb], re.I):
+        return q
+    a, b = cl["from"]
+    srcs = [(m.group(1), m.group(2)) for m in re.finditer(
+        r"(?:^|,|\bjoin)\s*([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?(?!on\b|join\b|inner\b|left\b|right\b|where\b)([A-Za-z_]\w*))?",
+        q[a:b], re.I)]
+    if len(srcs) < 2 or any(not al for _t, al in srcs) or re.search(r"\(\s*select\b", q[a:b], re.I):
+        return q
+    first = srcs[0][1]
+    keys = set()
+    for m in re.finditer(r"\b(\w+)\.(\w+)\s*=\s*(\w+)\.(\w+)", q[a:b]):
+        keys |= {(m.group(1).lower(), m.group(2).lower()), (m.group(3).lower(), m.group(4).lower())}
+    extra = []
+    for t, al in srcs[1:]:
+        for qq, c in QREF.findall(q[b:]):
+            if qq.lower() == al.lower() and (al.lower(), c.lower()) not in keys and f"{al}.{c}" not in extra:
+                extra.append(f"{al}.{c}")
+    distinct = "DISTINCT " if re.match(r"\s*distinct\b", s[sa:sb], re.I) else ""
+    q = q[:sa] + f" {distinct}{first}.*" + (", " + ", ".join(extra) if extra else "") + _tail(q[sa:sb]) + q[sb:]
+    others = ", ".join(t for t, _al in srcs[1:])
+    assumptions.append({
+        "en": f"I listed every column of {srcs[0][0]}" + (f" and {', '.join(extra)}" if extra else "") +
+              f" instead of SELECT *, which also returned every column of {others} (and two columns named id). Add the "
+              f"columns of {others} you really use.",
+        "hi": f"SELECT * ki jagah {srcs[0][0]} ke saare columns" + (f" aur {', '.join(extra)}" if extra else "") +
+              f" likhe; * {others} ke saare columns bhi laata tha (aur id naam ke do columns). {others} ke jo columns "
+              f"sach mein chahiye wo jod do."})
+    return q
+
+
+# ---- R9 ---------------------------------------------------------------------------------------------------------------
+def _leading_wildcard(q: str, engine: str | None, findings: list) -> str:
+    _s, cl = _parts(q)
+    if "where" not in cl:                         # a LIKE in the SELECT list (a CASE label) reads no index: nothing to say
+        return q
+    a, b = cl["where"]
+    m = re.search(r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s+like\s+'%([^'%_]+)(%?)'", q[a:b], re.I)
+    if not m:
+        return q
+    col, text, contains = m.group(1), m.group(2), bool(m.group(3))
+    bare = col.split(".")[-1]
+    e = (engine or "").lower()
+    if contains:
+        how_en = ("a FULLTEXT index with MATCH ... AGAINST (whole words only)" if e in ("mysql", "mariadb") else
+                  "a trigram index (CREATE EXTENSION pg_trgm; CREATE INDEX ... USING gin (" + bare + " gin_trgm_ops))"
+                  if e == "postgresql" else "a full-text index, or a search column filled when the row is written")
+        how_hi = how_en
+    else:
+        val = text.lstrip("@") if text.startswith("@") else text
+        if e in ("mysql", "mariadb"):
+            gen = (f"ALTER TABLE <table> ADD COLUMN {bare}_end VARCHAR(255) AS (SUBSTRING_INDEX({bare}, '@', -1)) STORED, "
+                   f"ADD INDEX ({bare}_end); then WHERE {bare}_end = '{val}'") if text.startswith("@") else \
+                  (f"ALTER TABLE <table> ADD COLUMN {bare}_rev VARCHAR(255) AS (REVERSE({bare})) STORED, ADD INDEX ({bare}_rev); "
+                   f"then WHERE {bare}_rev LIKE '{text[::-1]}%'")
+        elif e == "postgresql":
+            gen = (f"CREATE INDEX ON <table> (split_part({bare}, '@', 2)); then WHERE split_part({bare}, '@', 2) = '{val}'"
+                   if text.startswith("@") else f"CREATE INDEX ON <table> (reverse({bare}) text_pattern_ops); then WHERE "
+                   f"reverse({bare}) LIKE '{text[::-1]}%'")
+        else:
+            gen = f"a column that holds the end of {bare} (filled when the row is written), with an index, compared with ="
+        how_en = how_hi = gen
+    findings.append(_f("check", "leading_wildcard", f"LIKE '%{text}{'%' if contains else ''}' reads every {bare}",
+                       f"LIKE '%{text}{'%' if contains else ''}' har {bare} padhta hai", m.group(0),
+                       f"An index on {bare} is sorted from the first letter, and this pattern starts with %, so no index on "
+                       f"{bare} can be used and every row is checked. The query alone can't fix that; what can: {how_en}.",
+                       f"{bare} ka index pehle akshar se sorted hai aur ye pattern % se shuru hota hai, isliye index kaam nahi "
+                       f"aata aur har row check hoti hai. Sirf query badalne se ye theek nahi hoga; ye karo: {how_hi}.",
+                       applied=False))
+    return q
+
+
+def _from_plain(q: str) -> bool:
+    """A single SELECT whose only sub-selects sit in its WHERE: the top-level clauses can still be rewritten."""
+    s, cl = _parts(q)
+    if ";" in s.rstrip().rstrip(";") or not re.match(r"\s*select\b", s, re.I) or \
+            re.search(r"\bunion\b|\bintersect\b|\bexcept\b", s, re.I) or "where" not in cl:
+        return False
+    a, b = cl["where"]
+    outside = s[:a] + s[b:]
+    return not re.search(r"\(\s*select\b", outside, re.I)
+
+
 def _simple(q: str) -> bool:
     s = _mask(q)
     if ";" in s.rstrip().rstrip(";"):
@@ -424,16 +605,43 @@ def _simple(q: str) -> bool:
     return bool(re.match(r"\s*select\b", s, re.I)) and not re.search(r"\(\s*select\b|\bunion\b|\bintersect\b|\bexcept\b", s, re.I)
 
 
+def _mark_done(out: dict) -> dict:
+    """A 'to check' finding whose evidence the corrected query no longer holds was put right in it: say so."""
+    c = re.sub(r"\s+", " ", out.get("corrected") or "").lower()
+    if c:
+        for f in out.get("findings") or []:
+            ev = re.sub(r"\s+", " ", f.get("evidence") or "").strip().lower()
+            if f["kind"] == "check" and f.get("applied") is None and len(ev) > 6 and ev not in c:
+                f["applied"] = True
+    return out
+
+
+def _rows_change(out: dict, findings: list) -> bool:
+    """True when a fix already applied changes what the query returns (a wrong result put right). Only then may the
+    column list change too; a query that only gets faster must give exactly the same rows and columns."""
+    return any(f.get("kind") == "wrong" and f.get("applied") is not False
+               for f in list(out.get("findings") or []) + findings)
+
+
 def repair(sql: str, out: dict, engine: str | None = None) -> dict:
     """Adds the whole-query fixes to a check() result in place: corrected, the new findings, assumptions and what is left."""
+    return _mark_done(_repair(sql, out, engine))
+
+
+def _repair(sql: str, out: dict, engine: str | None = None) -> dict:
     base = out.get("corrected") or sql
     findings, notes, assumptions = [], [], []
     q = _null_compare(base)
+    tail = (lambda x: _in_joined(x, findings, assumptions), lambda x: _random_offset(x, findings),
+            lambda x: _star_join(x, assumptions) if _rows_change(out, findings) else x,
+            lambda x: _leading_wildcard(x, engine, findings))
     if _simple(q):
         steps = (lambda x: _double_quoted(x, engine, findings), lambda x: _comma_join(x, notes, assumptions),
                  lambda x: _having_rows(x, notes), lambda x: _star_group(x, findings, assumptions),
                  lambda x: _missing_group(x, findings), lambda x: _case_compare(x, engine, findings, assumptions),
-                 lambda x: _total_in_where(x, findings))
+                 lambda x: _total_in_where(x, findings)) + tail
+    elif _from_plain(q):
+        steps = (lambda x: _comma_join(x, notes, assumptions),) + tail
     else:
         steps = ()
     for step in steps:
@@ -457,9 +665,17 @@ def repair(sql: str, out: dict, engine: str | None = None) -> dict:
         out["corrected"] = q
         out["left"] = [{"title_en": f["title_en"], "title_hi": f["title_hi"]} for f in (again or [])
                        if f["kind"] in ("error", "wrong")]
-        if not re.search(r"select\s+(?:distinct\s+)?(?:\w+\.)?\*", _mask(q), re.I):
+        if not re.search(r"select\s+(?:distinct\s+)?\*", _mask(q), re.I):
             for f in out["findings"]:
                 if f["topic"] == "star_join":
+                    f["applied"] = True
+        if not re.search(r"\boffset\b|\blimit\s+\d+\s*,", _mask(q), re.I) or re.search(r"\boffset\s+0\s+rows\b", _mask(q), re.I):
+            for f in out["findings"]:
+                if f["topic"] == "keyset":
+                    f["applied"] = True
+        if "comma" in notes:
+            for f in out["findings"]:
+                if f["topic"] == "cartesian":
                     f["applied"] = True
     if assumptions and out.get("corrected") == q:
         out["assumptions"] = list(out.get("assumptions", [])) + assumptions

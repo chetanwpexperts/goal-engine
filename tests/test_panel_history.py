@@ -22,3 +22,17 @@ def test_reopened_chat_has_times_for_each_answer(client, ml_mode):
     assert len(second) == 2 and "users u" in second[0]["summary"]
     state = client.get("/api/state").json()
     assert all("at" in m for m in state["messages"])
+
+
+def test_messages_left_answers_right():
+    """Wide screens: the person's messages stay on the left, each answer moves to the right panel with its own cards,
+    and a card never repeats a query the answer (or the person's message) already shows."""
+    from pathlib import Path
+    static = Path(__file__).resolve().parents[1] / "app" / "static"
+    html = (static / "index.html").read_text(encoding="utf-8")
+    js = (static / "app.js").read_text(encoding="utf-8")
+    css = (static / "app.css").read_text(encoding="utf-8")
+    assert 'id="answers"' in html and html.index('id="answers"') < html.index('id="agents"')
+    for part in ("function place(", "function showAnswer(", "function dropRepeats(", "turn-stub"):
+        assert part in js
+    assert ".answers > .turn-machine.on" in css and ".agent .code.dup" in css

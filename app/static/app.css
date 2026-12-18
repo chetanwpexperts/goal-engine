@@ -645,6 +645,19 @@ body[data-state="active"] .mic { background: #fff; border-color: #E2E5F3; }
 .code pre { background: #151A36; }
 /* the agent panel stays beside the conversation while it scrolls */
 @media (min-width: 900px) {
+  /* the person's messages on the left, the answer to the one being read on the right */
+  .stage { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
+  .answers > .turn-machine { display: none; margin-bottom: 16px; }
+  .answers > .turn-machine.on { display: block; }
+  .turn-stub { align-self: flex-start; display: flex; gap: 10px; align-items: baseline; max-width: 92%; margin: -10px 0 0; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent; cursor: pointer; font: inherit; font-size: 13px;
+    color: var(--muted); text-align: left; }
+  .turn-stub .stub-gist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .turn-stub .stub-go { flex: none; font-weight: 600; color: #4B55C8; }
+  .turn-stub:hover, .turn-stub.on { border-color: #7B6CF0; color: var(--ink); background: rgba(123, 108, 240, .07); }
+  .turn-stub.on .stub-go::after { content: " (shown)"; font-weight: 500; color: var(--muted); }
+  .turn-user { cursor: pointer; }
+  .agent .code.dup { display: none; }
   .machine { position: sticky; top: 76px; max-height: calc(100dvh - 76px - 120px); overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: thin; padding-right: 8px; }
   .understood { margin-bottom: 8px; }

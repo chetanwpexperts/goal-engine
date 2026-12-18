@@ -1901,7 +1901,7 @@
   function renderAgents(agents, fromScroll = false) {
     if (!fromScroll) {
       if (liveBox) liveBox._agents = agents;
-      if (viewing && viewing !== liveBox && viewing._agents && thread.contains(viewing)) return;
+      if (viewing && viewing !== liveBox && viewing.isConnected) return;
       viewing = null;
     }
     stopWatchers();
@@ -1924,6 +1924,7 @@
       box.append(link);
     }
     if (agents && agents[0]) lastLang = agents[0].lang;
+    dropRepeats();
   }
 
   // ---------------------------------------------------------------- a concept answer: the explanation in the chat, the worked
@@ -1952,32 +1953,132 @@
   let quietUntil = 0;                               // a new answer is being scrolled into view: don't switch while it moves
   // as the chat scrolls, the panel follows: it shows the examples of the question being read (the last question whose
   // top has passed 45% of the screen). An answer without examples (a diagnosis, a plan) shows the agents instead.
-  function followScroll() {
-    if (Date.now() < quietUntil || !sideBySide()) return;
-    const answers = [...thread.querySelectorAll(".turn-machine")];
-    const line = window.innerHeight * 0.45;
-    let pick = answers[0];
-    for (const a of answers) {
-      let q = a.previousElementSibling;
-      while (q && !q.classList.contains("turn-user")) q = q.previousElementSibling;
-      if ((q || a).getBoundingClientRect().top <= line) pick = a;
+  // Wide screens: the person's messages stay on the left and each answer is shown on the right, with that answer's own
+  // cards (a query check, a report) under it. The answer itself moves to the right panel (#answers) and a small marker
+  // stays in its place on the left; scrolling the left shows the answer of the message being read. Narrow screens keep
+  // one column, answers in the conversation.
+  const answersBox = $("#answers");
+  const wide = window.matchMedia("(min-width: 900px)");
+  let pinnedY = null;                               // an answer picked by a tap stays shown until the page really scrolls
+  const squash = (t) => String(t || "").replace(/\s+/g, "").replace(/;+$/, "").toLowerCase();
+  function questionOf(stub) {
+    let q = stub.previousElementSibling;
+    while (q && !q.classList.contains("turn-user")) q = q.previousElementSibling;
+    return q;
+  }
+  // a card on the right never repeats a query the answer above it already shows, or the person's own query
+  function dropRepeats() {
+    const pick = viewing || liveBox;
+    const seen = new Set();
+    if (pick && sideBySide()) {
+      for (const pre of pick.querySelectorAll(".code pre")) seen.add(squash(pre.textContent));
+      const q = pick._stub && questionOf(pick._stub);
+      if (q) seen.add(squash(q.textContent));
     }
-    // the agents (a query check's findings, a report) of the answer being read; an answer from before this page was
-    // opened has none kept, so the newest ones stay. Drawn first: drawing agents clears the panel, examples go on top.
-    const own = pick && pick._agents;
-    const want = own ? pick : liveBox;
+    for (const c of $("#agents").querySelectorAll(".agent:not(.concept-card) .code")) {
+      const pre = c.querySelector("pre");
+      c.classList.toggle("dup", !!pre && seen.has(squash(pre.textContent)));
+    }
+  }
+  function gistOf(box) {
+    const say = box.querySelector(".say");
+    const first = ((say ? say.textContent : box.textContent) || "").trim().split("\n", 1)[0];
+    return first.length > 72 ? `${first.slice(0, 70).trim()}…` : first;
+  }
+  function stubFor(box) {
+    const s = el("button", "turn-stub");
+    s.type = "button";
+    s._box = box; box._stub = s;
+    const hi = lastLang !== "en";
+    s.append(el("span", "stub-gist", gistOf(box) || T(hi, "Jawab", "Answer")), el("span", "stub-go", T(hi, "Jawab →", "Answer →")));
+    s.addEventListener("click", () => { pinnedY = window.scrollY; showAnswer(box, true); });
+    return s;
+  }
+  function place(box) {
+    if (box._stub || !box.isConnected) return;
+    const s = stubFor(box);
+    box.replaceWith(s);
+    answersBox.append(box);
+  }
+  function unplaceAll() {
+    for (const s of [...thread.querySelectorAll(".turn-stub")]) {
+      const b = s._box;
+      s._box = null;
+      if (b) { b._stub = null; b.classList.remove("on"); s.replaceWith(b); } else s.remove();
+    }
+  }
+  function showAnswer(pick, byTap = false) {
+    if (!pick) return;
+    for (const b of answersBox.children) b.classList.toggle("on", b === pick);
+    for (const s of thread.querySelectorAll(".turn-stub")) s.classList.toggle("on", s._box === pick);
+    if (pick._keep) return;                         // 'Understanding…' or an error: the cards stay as they are
     let redrawn = false;
-    if (want && want._agents && want !== (viewing || liveBox)) {
-      viewing = want === liveBox ? null : want;
-      renderAgents(want._agents, true);
+    if (pick !== (viewing || liveBox)) {
+      viewing = pick === liveBox ? null : pick;
+      if (pick._agents) renderAgents(pick._agents, true);
+      else { stopWatchers(); $("#agents").replaceChildren(); }   // no cards kept for it: show none rather than others'
       redrawn = true;
     }
-    const card = (pick && pick._card) || null;
+    const card = pick._card || null;
     if (card !== shownCard || (redrawn && card)) {
       if (card) renderConcept(card, pick);
       else hideConcept();
     }
+    dropRepeats();
+    const side = $("#machine");
+    if (side && (redrawn || byTap)) side.scrollTop = 0;
   }
+  // as the chat scrolls, the right side follows: the answer to the message being read (the last message whose top has
+  // passed 45% of the screen; at the very end of the page, the newest one)
+  function followScroll() {
+    if (Date.now() < quietUntil || !sideBySide()) return;
+    if (pinnedY !== null) { if (Math.abs(window.scrollY - pinnedY) < 80) return; pinnedY = null; }
+    const stubs = [...thread.querySelectorAll(".turn-stub")];
+    if (!stubs.length) return;
+    const line = window.innerHeight * 0.45;
+    const atEnd = window.innerHeight + window.scrollY >= document.scrollingElement.scrollHeight - 4;
+    let pick = stubs[0];
+    if (atEnd) pick = stubs[stubs.length - 1];
+    else for (const s of stubs) if ((questionOf(s) || s).getBoundingClientRect().top <= line) pick = s;
+    if (pick._box && !pick._box.classList.contains("on")) showAnswer(pick._box);
+  }
+  new MutationObserver((changes) => {
+    if (!wide.matches) return;
+    let newest = null;
+    for (const ch of changes) {
+      for (const n of ch.removedNodes) if (n._box && n.classList && n.classList.contains("turn-stub")) { const b = n._box; n._box = null; b._stub = null; b.remove(); }
+      for (const n of ch.addedNodes) {
+        if (!(n instanceof HTMLElement) || !n.classList.contains("turn-machine")) continue;
+        if (!n._agents && (n.classList.contains("error") || n.querySelector(".trace li.live"))) n._keep = true;
+        place(n);
+        newest = n;
+      }
+    }
+    if (newest && newest._stub && !newest._stub.nextElementSibling) {
+      pinnedY = null;
+      showAnswer(newest);
+      newest._stub.scrollIntoView({ block: "end", behavior: reduceMotion ? "auto" : "smooth" });
+    }
+  }).observe(thread, { childList: true });
+  // an answer removed on the right ('Understanding…' replaced by the reply) takes its marker with it
+  new MutationObserver((changes) => {
+    for (const ch of changes) for (const n of ch.removedNodes) if (n._stub && !n.isConnected) { const s = n._stub; n._stub = null; s._box = null; s.remove(); }
+  }).observe(answersBox, { childList: true });
+  // a click on a message on the left shows its answer
+  thread.addEventListener("click", (e) => {
+    const u = e.target.closest(".turn-user");
+    if (!u || !wide.matches) return;
+    let n = u.nextElementSibling;
+    while (n && !n.classList.contains("turn-stub") && !n.classList.contains("turn-user")) n = n.nextElementSibling;
+    if (n && n._box) { pinnedY = window.scrollY; showAnswer(n._box, true); }
+  });
+  wide.addEventListener("change", () => {
+    if (wide.matches) {
+      for (const b of [...thread.querySelectorAll(":scope > .turn-machine")]) place(b);
+      const stubs = thread.querySelectorAll(".turn-stub");
+      if (stubs.length) showAnswer(stubs[stubs.length - 1]._box);
+    } else unplaceAll();
+  });
   // an earlier answer of a chat opened again: the agents as they stood when that answer was given (the ones made later
   // left out, each one's runs up to that moment), so scrolling back shows that answer's check, not the newest one
   function agentsAsOf(agents, at) {
@@ -1990,7 +2091,7 @@
   }
   function hideConcept() {
     for (const old of $("#agents").querySelectorAll(".concept-card")) old.remove();
-    for (const a of thread.querySelectorAll(".concept-answer.showing")) a.classList.remove("showing");
+    for (const a of document.querySelectorAll(".concept-answer.showing")) a.classList.remove("showing");
     shownCard = null;
   }
   let scrollTick = 0;
@@ -2018,7 +2119,7 @@
     if (!c || !c.examples) return;
     for (const old of box.querySelectorAll(".concept-card")) old.remove();
     shownCard = c;
-    for (const a of thread.querySelectorAll(".concept-answer.showing")) a.classList.remove("showing");
+    for (const a of document.querySelectorAll(".concept-answer.showing")) a.classList.remove("showing");
     if (answerBox) answerBox.classList.add("showing");
     const hi = c.lang !== "en";
     const w = W(hi ? "hi" : "en");

@@ -35,13 +35,15 @@ EXPERT_CUE = re.compile(
     r"vacuum|wraparound|visibility map|\bhot updates?\b|\bbloat|fillfactor|shard|partitioning|partitioned table|"
     r"partition pruning|keyset|pagination|failover|point.in.time|\bpitr\b|binlog|\bwal\b|checkpoint|buffer pool|"
     r"query store|parameter sniffing|latch|tempdb|online ddl|zero.downtime|row.level security|encrypt|"
-    r"overlap|tstzrange|daterange|exclusion|at most one\b[^.]{0,40}\bnull|unique\b[^.]{0,80}\bnull",
+    r"overlap|tstzrange|daterange|exclusion|at most one\b[^.]{0,40}\bnull|unique\b[^.]{0,80}\bnull|"
+    r"logical order|order of (evaluation|execution)|evaluation order|column alias|not exists|nullable|"
+    r"left (outer )?join\b.{0,60}\bis null",
     re.I)
 TASK_WORD = re.compile(  # prose asking for work or an explanation (SQL keywords are upper case, so 'CREATE' is not 'Create')
     r"(?-i:\b(?:[Ww]rite|[Ee]xplain|[Aa]naly[sz]e|[Dd]esign|[Cc]reate|[Cc]ompare|[Ll]ist|[Rr]ewrite|[Cc]ompute|[Cc]alculate|"
     r"[Ff]ind|[Gg]enerate|[Ii]mplement|[Uu]se|[Uu]sing|[Pp]rovide|[Ss]how|[Gg]iven|[Ww]hat|[Ww]hy|[Hh]ow|[Ww]hich|[Bb]uild|"
     r"[Ff]etch|[Rr]eturn|[Aa]ssign|[Dd]escribe|[Ss]pecify|[Rr]emove|[Mm]ake|[Dd]efine|[Pp]rint|[Mm]ark|[Pp]urge|"
-    r"[Hh]and back|[Gg]ive|[Gg]et|[Aa]dd)\b)")
+    r"[Hh]and back|[Gg]ive|[Gg]et|[Aa]dd|[Mm]erge|[Cc]ombine|[Ll]oad|[Cc]ount)\b)")
 DB_WORD = re.compile(r"\b(sql|mysql|mariadb|postgres\w*|innodb|query|queries|table|tables|index|transaction|cte|select|insert|"
                      r"update|delete|join|database|ddl|row|rows|column)\b", re.I)
 
@@ -74,8 +76,8 @@ def is_paste(text: str) -> bool:
 def is_expert(text: str) -> bool:
     """A long, exam- or work-style question about an advanced database topic (not a bare pasted query or error)."""
     t = _flat(text)
-    return (len(t) >= 120 and bool(TASK_WORD.search(t)) and bool(DB_WORD.search(t)) and bool(EXPERT_CUE.search(t))
-            and not is_paste(text))
+    return (len(t) >= 120 and bool(TASK_WORD.search(t)) and bool(DB_WORD.search(t) or tables(text)[0])
+            and bool(EXPERT_CUE.search(t)) and not is_paste(text))
 
 
 # ---------------------------------------------------------------- reading the person's tables and words
@@ -84,6 +86,14 @@ NOT_TABLE = {"count", "sum", "avg", "min", "max", "lag", "lead", "year", "month"
              "decimal", "varchar", "char", "numeric", "int", "bigint", "e", "i", "ie", "eg", "returns", "returning", "as",
              "upper", "lower", "and", "or", "not", "filter", "within", "percentile_cont", "timestampdiff", "datediff"}
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*$")
+# functions that take one column and have an underscore, so "name(col)" alone isn't read as a one-column table
+ONE_ARG_FN = {"row_number", "json_extract", "json_unquote", "json_keys", "json_length", "json_type", "json_valid",
+              "json_arrayagg", "json_agg", "jsonb_agg", "array_agg", "string_agg", "group_concat", "to_char", "to_date",
+              "to_json", "row_to_json", "jsonb_array_elements", "json_array_elements", "unix_timestamp", "from_unixtime",
+              "char_length", "octet_length", "bit_length", "last_insert_id", "date_format", "str_to_date", "is_null",
+              "current_date", "current_timestamp", "sys_connect_by_path", "approx_count_distinct", "first_value",
+              "last_value", "percent_rank", "cume_dist", "json_object", "json_array", "json_query", "string_split",
+              "try_cast", "try_convert", "datalength", "object_id", "db_name", "user_name", "next_value"}
 SKIP_PART = {"PRIMARY", "UNIQUE", "KEY", "INDEX", "CONSTRAINT", "PERIOD", "FOREIGN", "CHECK"}
 
 
@@ -133,7 +143,7 @@ def tables(text: str) -> tuple[dict, dict]:
         before = text[max(0, m.start() - 30):m.start()].lower()
         if re.search(r"\b(index|key)\s*$", before) or re.search(r"\bindex\s+$", before):
             idx[name] = cols
-        elif len(cols) >= 2 or re.search(r"\btable\s*$", before):
+        elif len(cols) >= 2 or re.search(r"\btables?\s*$", before) or ("_" in name and name.lower() not in ONE_ARG_FN):
             tabs.setdefault(name, cols)
     return tabs, idx
 
@@ -724,7 +734,9 @@ def _rr(text, tabs, idx, eng):
                "on the snapshot taken at its first query, so the new row stays invisible (a change to a row someone else "
                "changed would fail with a serialization error instead)."]
     else:
-        en += [f"Transaction A sees {seen}.",
+        m11 = act is not None
+        en += [f"Transaction A sees {seen}." + (f" On MariaDB 11.8 the {act} stops with error 1020 instead (see below)."
+                                                 if m11 and eng == "mariadb" else ""),
                "A plain SELECT under REPEATABLE READ is a consistent read: it reads the snapshot taken at A's first read, "
                f"so it said {n0} and keeps saying {n0}."]
         if act == "UPDATE":
@@ -736,8 +748,13 @@ def _rr(text, tabs, idx, eng):
         elif act == "locking read":
             en.append(f"The locking read itself counts {n0 + k} (it reads the latest rows), but it changes nothing, so the "
                       f"next plain SELECT still reads the snapshot: {n0}.")
-        en.append(f"Lab: MySQL 8.4 and MariaDB both gave {n0} → {seen} for this sequence. PostgreSQL's REPEATABLE READ gives "
-                  f"{0 if act == 'DELETE' else n0}: every statement there uses the snapshot.")
+        en.append(f"Lab: MySQL 8.4 and MariaDB 10.11 both gave {n0} → {seen} for this sequence. PostgreSQL's REPEATABLE READ "
+                  f"gives {0 if act == 'DELETE' else n0}: every statement there uses the snapshot.")
+        if m11:
+            en.append(f"MariaDB 11.8 has innodb_snapshot_isolation ON by default (10.11 has it OFF): in the lab A's {act} hit "
+                      "B's new rows, failed with error 1020 (Record has changed since last read) and A's whole transaction "
+                      "was rolled back. Catch 1020 and run the transaction again; SET SESSION innodb_snapshot_isolation = OFF "
+                      "gives the 10.11 result.")
     if eng == "postgresql":
         hl = [f"Transaction A ko {seen} dikhega.",
               "PostgreSQL ke REPEATABLE READ mein har statement, UPDATE bhi, pehli query ke snapshot pe chalta hai, isliye B ki "
@@ -749,11 +766,17 @@ def _rr(text, tabs, idx, eng):
     hl = [f"Transaction A ko {seen} dikhega.",
           f"REPEATABLE READ mein simple SELECT snapshot padhta hai ({n0}). UPDATE/DELETE/FOR UPDATE latest committed rows pe "
           "chalte hain (current read), to B ki nayi row bhi badalti hai; A ki badli row A ko dikhne lagti hai.",
-          "Lab: MySQL 8.4 aur MariaDB dono ne yahi diya."]
+          "Lab: MySQL 8.4 aur MariaDB 10.11 dono ne yahi diya."] + (
+          [f"MariaDB 11.8 mein innodb_snapshot_isolation default ON hai: lab mein A ka {act} error 1020 (Record has changed "
+           "since last read) se ruka aur A ka poora transaction rollback hua. 1020 pakad kar transaction dobara chalayein."]
+          if act else [])
     hi = [f"Transaction A को {seen} दिखेगा।",
           f"REPEATABLE READ में सामान्य SELECT snapshot पढ़ता है ({n0})। UPDATE/DELETE/FOR UPDATE latest committed rows पर "
           "चलते हैं (current read), तो B की नई row भी बदलती है; A की बदली row A को दिखने लगती है।",
-          "Lab: MySQL 8.4 और MariaDB दोनों ने यही दिया।"]
+          "Lab: MySQL 8.4 और MariaDB 10.11 दोनों ने यही दिया।"] + (
+          [f"MariaDB 11.8 में innodb_snapshot_isolation default ON है: lab में A का {act} error 1020 (Record has changed "
+           "since last read) से रुका और A का पूरा transaction rollback हुआ। 1020 पकड़कर transaction दोबारा चलाएँ।"]
+          if act else [])
     return _rr_out(en, hl, hi)
 
 
@@ -1050,6 +1073,12 @@ from app.products.dbaba import sqlexpert_pg  # noqa: E402,F401 - batch 2: Postgr
 from app.products.dbaba import sqlexpert_mariadb  # noqa: E402,F401 - batch 3: MariaDB topics register themselves
 
 LAB_PROVEN["intersect_precedence"] = _ALL4   # tests/practice/expert/test_expert_mariadb.py runs it on all four
+from app.products.dbaba import sqlexpert_std  # noqa: E402,F401 - batch 4: standard SQL topics register themselves
+
+for _tid in ("not_in_null", "logical_order", "relational_division", "interval_merge", "range_vs_rows", "scd2_merge",
+             "first_last_value", "anti_join", "crosstab_zero", "median_rownumber"):
+    LAB_PROVEN[_tid] = _ALL4   # tests/practice/expert/test_expert_std.py runs each on all four
+DEFAULT_ENGINE["scd2_merge"] = "sqlserver"   # MERGE ... OUTPUT is the one-statement form
 
 for _tp in TOPICS:
     if _tp["only"]:

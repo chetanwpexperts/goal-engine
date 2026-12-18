@@ -357,6 +357,11 @@ def _rr_lab(lab, action):
 def test_repeatable_read_count_is_what_dbaba_says(lab, action):
     out = built(Q.rr(action), "rr_snapshot_reads", lab.label)
     said = int(re.search(r"(?:sees|PostgreSQL:)\s*(\d+)", out["points"]["en"][0]).group(1))
+    if lab.label == "mariadb" and action and int(lab.e.run("SELECT @@innodb_snapshot_isolation")[0][0]):
+        with pytest.raises(Exception) as err:                                # MariaDB 11.8: snapshot isolation is on
+            _rr_lab(lab, action)
+        assert err.value.args[0] == 1020 and "error 1020" in out["points"]["en"][-1]
+        return
     first, last = _rr_lab(lab, action)
     assert first == 4 and last == said, (lab.label, action, first, last, said)
 

@@ -187,3 +187,54 @@ def test_gtid_domains_are_not_taught_yet(client, ml_mode):
 ])
 def test_pasted_queries_errors_and_reports_are_not_exam_questions(text):
     assert X.match(text) is None
+
+
+@pytest.mark.parametrize("topic", sorted(Q.STD_TOPICS))
+def test_each_standard_sql_topic_answers_with_its_proof(client, ml_mode, topic):
+    fresh(client)
+    r = say(client, Q.STD_TOPICS[topic])
+    assert X.match(Q.STD_TOPICS[topic])["topic"] == topic
+    assert ALL4 in r["reply"], r["reply"]
+
+
+def test_standard_sql_topics_keep_their_own_words():
+    def ans(text):
+        return X.reply(X.match(text), text)[0]
+    assert "NOT EXISTS (SELECT 1 FROM xl_leavers AS y WHERE y.emp_ref = x.emp_id)" in ans(Q.NOTIN)
+    assert "xl_core_courses" in ans(Q.DIVIDE) and "COUNT(DISTINCT" in ans(Q.DIVIDE)
+    merged = ans(Q.MERGEIV)
+    assert "MAX(check_out) OVER (PARTITION BY guest_id" in merged and "LAG(" not in merged.split("Common mistake")[0]
+    assert "ORDER BY paid_on, pay_id" in ans(Q.FRAMES)
+    assert "UNBOUNDED FOLLOWING" in ans(Q.FIRSTLAST)
+    assert "ELSE 0.00" in ans(Q.XTAB) and "grand_total" in ans(Q.XTAB)
+    assert "cnt / 2.0" in ans(Q.MEDIAN)
+
+
+def test_scd2_gives_merge_on_sql_server_and_two_steps_elsewhere():
+    def ans(text):
+        return X.reply(X.match(text), text)[0]
+    ms = ans(Q.SCD2.replace("We use PostgreSQL 16.", "We use SQL Server."))
+    assert "MERGE xl_dim_plans" in ms and "OUTPUT $action" in ms
+    for name in ("MySQL 8", "MariaDB", "PostgreSQL 16"):
+        two = ans(Q.SCD2.replace("We use PostgreSQL 16.", f"We use {name}."))
+        assert "MERGE" not in two.split("Common mistake")[0].split(":\n", 1)[1] or name == "PostgreSQL 16"
+        assert "UPDATE xl_dim_plans" in two and "INSERT INTO xl_dim_plans" in two
+
+
+def test_one_column_tables_are_read():
+    assert "xl_shops" in X.tables("Find every row in table xl_shops (id) that has no sale in xl_sales_rows (shop_id).")[0]
+    assert not any(t.lower() in ("row_number", "last_value") for t in X.tables(
+        "Use ROW_NUMBER(x) and LAST_VALUE(y) on xl_marks (batch_id, mark).")[0])
+
+
+@pytest.mark.parametrize("text, topic", [
+    (Q.MEDIAN, "median_rownumber"),
+    (Q.XTAB + " I need it as an Excel sheet.", None),
+])
+def test_close_topics_stay_apart(text, topic):
+    got = X.match(text)
+    assert (got or {}).get("topic") != "percentile_window"
+    if topic:
+        assert got["topic"] == topic
+    else:
+        assert got is None or got["topic"] != "crosstab_zero"

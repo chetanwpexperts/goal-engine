@@ -350,6 +350,7 @@ def _json_index(text, tabs, idx, eng):
 # ---------------------------------------------------------------- 27. P95 and the mean per group
 @topic("percentile_window", [r"percentile_cont|percentile_disc|\bp9\d\b|\bmedian\b|percentile",
                              r"over\b|window|partition|per |each|alongside|mean|avg|average"], 2, must=(0,),
+       avoid=r"without percentile|row_number|count\s*\(\s*\*\s*\)\s*over",   # batch 4's median_rownumber
        only=("mariadb", "sqlserver", "postgresql"))
 def _percentile(text, tabs, idx, eng):
     t, cols = _first(tabs, "api_logs", ["endpoint", "latency_ms"])
@@ -437,7 +438,8 @@ def _semijoin(text, tabs, idx, eng):
     q = f"SELECT c.{opk} FROM {outer} AS c WHERE c.{opk} IN (SELECT o.{ref} FROM {inner} AS o{cond})"  # nosec B608 - SQL text shown to the person, never run by the app
     sql = (f"-- which strategy did the optimizer pick?\nEXPLAIN {q};\n"  # nosec B608 - SQL text shown to the person, never run by the app
            f"--   Materialization: a MATERIALIZED row for {inner} and a <subquery2> row with distinct_key\n"
-           f"--   FirstMatch:      FirstMatch(c) in the Extra column of the {inner} row\n\n"
+           f"--   FirstMatch:      FirstMatch(c) in the Extra column of the {inner} row\n"
+           f"--   DuplicateWeedout: Start temporary / End temporary in the Extra column\n\n"
            f"-- compare both on your own data, in this session only:\n"
            f"SET SESSION optimizer_switch = 'materialization=off';   -- the optimizer can't materialize\n"
            f"SET SESSION optimizer_switch = 'firstmatch=off';        -- the optimizer can't use FirstMatch\n"
@@ -452,28 +454,35 @@ def _semijoin(text, tabs, idx, eng):
             [f"Both return each row of {outer} at most once. FirstMatch looks up {inner} for each row of {outer} and stops at the "
              f"first match. Materialization runs the subquery once into a temporary table with a unique key, then looks "
              f"each row of {outer} up in it.",
-             f"Materialization wins when the inner column has no index: in the lab (20,000 {outer}, 100,000 {inner}) it "
-             f"took 0.02 s, while FirstMatch was stopped after 20 s because it compared every row of {outer} with "
-             f"{inner} again.",
-             f"FirstMatch wins when few rows of {outer} are checked and {ref} has an index: for 49 rows in the lab it took "
-             f"0.001 s against 0.015 s, since Materialization first reads the whole subquery. With both switched off, "
-             f"DuplicateWeedout (Start temporary) took over."],
+             f"Materialization wins when the inner column has no index: in the lab (20,000 {outer}, 100,000 {inner}) "
+             f"MariaDB 10.11 and 11.8 both picked it and took 0.02 s. With materialization switched off, 10.11 fell back to "
+             f"FirstMatch, which compared every row of {outer} with {inner} again and was still running when stopped at 5 s; "
+             f"11.8 picked DuplicateWeedout (Start temporary) instead and took 0.04 s.",
+             f"FirstMatch wins when few rows of {outer} are checked and {ref} has an index: for 49 rows it read 140 rows in "
+             f"the lab against about 100,000 for Materialization, which first reads the whole subquery. MariaDB 11.8 picked "
+             f"FirstMatch there by itself; 10.11 picked Materialization until it was switched off. With both switched off, "
+             f"DuplicateWeedout took over."],
             [f"Dono har {outer} row ko zyada se zyada ek baar laate hain. FirstMatch har {outer} row ke liye {inner} mein "
              f"dhoondhta hai aur pehle match par ruk jaata hai. Materialization subquery ek baar chala kar unique key wali "
              f"temporary table banata hai, phir har {outer} row usmein dhoondhta hai.",
-             f"Inner column par index na ho to Materialization jeetta hai: lab mein (20,000 {outer}, 100,000 {inner}) usne "
-             f"0.02 s liye, jabki FirstMatch 20 s baad roka gaya kyunki woh har {outer} row ko {inner} rows se phir milata tha.",
-             f"Kam {outer} rows check hon aur {ref} par index ho to FirstMatch jeetta hai: lab mein 49 rows par 0.001 s "
-             f"bannam 0.015 s, kyunki Materialization pehle poori subquery padhta hai. Dono band karne par DuplicateWeedout "
-             f"(Start temporary) aa gaya."],
+             f"Inner column par index na ho to Materialization jeetta hai: lab mein (20,000 {outer}, 100,000 {inner}) "
+             f"MariaDB 10.11 aur 11.8 dono ne yahi chuna, 0.02 s. Materialization band karne par 10.11 FirstMatch par gaya, jo "
+             f"har {outer} row ko {inner} se phir milata raha aur 5 s par roka gaya tab bhi chal raha tha; 11.8 ne "
+             f"DuplicateWeedout (Start temporary) chuna, 0.04 s.",
+             f"Kam {outer} rows check hon aur {ref} par index ho to FirstMatch jeetta hai: lab mein 49 rows ke liye usne 140 "
+             f"rows padhi, Materialization ne lagbhag 100,000, kyunki woh pehle poori subquery padhta hai. MariaDB 11.8 ne "
+             f"khud FirstMatch chuna; 10.11 ne Materialization, jab tak use band nahi kiya. Dono band karne par "
+             f"DuplicateWeedout aa gaya."],
             [f"दोनों हर {outer} row को ज़्यादा से ज़्यादा एक बार लाते हैं। FirstMatch हर {outer} row के लिए {inner} में ढूँढता "
              f"है और पहले match पर रुक जाता है। Materialization subquery एक बार चलाकर unique key वाली temporary table बनाता "
              f"है, फिर हर {outer} row उसमें ढूँढता है।",
-             f"Inner column पर index न हो तो Materialization जीतता है: lab में (20,000 {outer}, 100,000 {inner}) उसने "
-             f"0.02 s लिए, जबकि FirstMatch 20 s बाद रोका गया क्योंकि वह हर {outer} row को {inner} rows से फिर मिलाता था।",
-             f"कम {outer} rows check हों और {ref} पर index हो तो FirstMatch जीतता है: lab में 49 rows पर 0.001 s बनाम "
-             f"0.015 s, क्योंकि Materialization पहले पूरी subquery पढ़ता है। दोनों बंद करने पर DuplicateWeedout "
-             f"(Start temporary) आ गया।"]),
+             f"Inner column पर index न हो तो Materialization जीतता है: lab में (20,000 {outer}, 100,000 {inner}) "
+             f"MariaDB 10.11 और 11.8 दोनों ने यही चुना, 0.02 s। Materialization बंद करने पर 10.11 FirstMatch पर गया, जो हर "
+             f"{outer} row को {inner} से फिर मिलाता रहा और 5 s पर रोकने तक चल रहा था; 11.8 ने DuplicateWeedout "
+             f"(Start temporary) चुना, 0.04 s।",
+             f"कम {outer} rows check हों और {ref} पर index हो तो FirstMatch जीतता है: lab में 49 rows के लिए उसने 140 rows "
+             f"पढ़ीं, Materialization ने लगभग 100,000, क्योंकि वह पहले पूरी subquery पढ़ता है। MariaDB 11.8 ने ख़ुद FirstMatch "
+             f"चुना; 10.11 ने Materialization, जब तक उसे बंद नहीं किया। दोनों बंद करने पर DuplicateWeedout आ गया।"]),
         "sql": sql,
         "mistake": _t("Turning a strategy off for the whole server because one query was slow. Compare per session, and "
                       "usually the fix is the index on the inner column.",

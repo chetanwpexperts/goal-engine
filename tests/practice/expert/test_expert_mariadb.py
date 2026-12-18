@@ -277,30 +277,40 @@ def test_semi_join_strategies_and_when_each_wins(maria):
     sw = lambda v: e.run(f"SET SESSION optimizer_switch = '{v}'")  # noqa: E731
     extra = lambda: " | ".join(f"{r[1]}:{r[2]}:{r[9] or ''}" for r in e.run("EXPLAIN " + q))  # noqa: E731
     e.run("SET SESSION max_statement_time = 5")
+    v11 = int(e.run("SELECT VERSION()")[0][0].split(".")[0]) >= 11            # the answer gives both 10.11 and 11.8
     try:
         sw("default")
-        assert "MATERIALIZED" in extra()                                     # no index: materialize
+        assert "MATERIALIZED" in extra()                                     # no index: materialize, on both
         t0 = time.time()
         assert len(e.run(q)) == 200 and time.time() - t0 < 2
         sw("materialization=off")
-        assert "FirstMatch(c)" in extra()
-        assert error_no(lambda: e.run(q)) == 1969                            # FirstMatch without an index: stopped at 5 s
+        if v11:
+            assert "Start temporary" in extra() and "FirstMatch" not in extra()   # 11.8: DuplicateWeedout, quick
+            t0 = time.time()
+            assert len(e.run(q)) == 200 and time.time() - t0 < 2
+        else:
+            assert "FirstMatch(c)" in extra()
+            assert error_no(lambda: e.run(q)) == 1969                        # 10.11: FirstMatch without an index, stopped at 5 s
         e.run(create_idx)
         e.run("ANALYZE TABLE xl_visits")
         few = q.replace("WHERE c.id IN", "WHERE c.id < 50 AND c.id IN")
+        plan = lambda: " ".join(str(r) for r in e.run("EXPLAIN " + few))  # noqa: E731
         sw("default")
-        assert "MATERIALIZED" in " ".join(str(r) for r in e.run("EXPLAIN " + few))
+        assert ("FirstMatch(c)" if v11 else "MATERIALIZED") in plan()       # 11.8 picks FirstMatch itself
+        sw("firstmatch=off")
+        assert "MATERIALIZED" in plan()
         r0 = _reads(e)
         e.run(few)
         mat = _reads(e) - r0
+        sw("default")
         sw("materialization=off")
-        assert "FirstMatch(c)" in " ".join(str(r) for r in e.run("EXPLAIN " + few))
+        assert "FirstMatch(c)" in plan()
         r0 = _reads(e)
         assert len(e.run(few)) == 49
         first = _reads(e) - r0
         assert first * 20 < mat                                              # few outer rows + index: FirstMatch reads far less
         sw("materialization=off,firstmatch=off")
-        assert "Start temporary" in " ".join(str(r) for r in e.run("EXPLAIN " + few))
+        assert "Start temporary" in plan()
     finally:
         sw("default")
         e.run("SET SESSION max_statement_time = 0")

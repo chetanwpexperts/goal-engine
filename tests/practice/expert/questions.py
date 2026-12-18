@@ -108,3 +108,29 @@ SETOPS = ("With tables xl_a, xl_b and xl_c (each has a column code), what does S
 MD_TOPICS = {"system_versioning_asof": VERSIONED, "connect_by_breadcrumb": CONNECT, "delete_returning": DELRET,
              "sequence_prev_value": SEQ, "json_generated_index": JSONIDX, "percentile_window": PCT,
              "semijoin_strategies": SEMI, "period_without_overlaps": PERIOD, "intersect_precedence": SETOPS}
+
+# ---------------------------------------------------------------- batch 4: standard SQL (my own wording and tables)
+NOTIN = ("xl_staff(emp_id) holds 1, 2 and 3 and xl_leavers(emp_ref) holds 2 and a NULL. Why does SELECT emp_id FROM "
+         "xl_staff WHERE emp_id NOT IN (SELECT emp_ref FROM xl_leavers) come back empty, and how do I write it safely?")
+LOGORDER = ("In what logical order does the database evaluate the clauses of a SELECT, and why can't a column alias from "
+            "the SELECT list be used in WHERE? My table is xl_sales(region, amount).")
+DIVIDE = ("Given xl_student_courses(student_id, course) and xl_core_courses(course), list every student_id who has taken "
+          "every course listed in xl_core_courses, even when that list changes.")
+MERGEIV = ("xl_stays(guest_id, check_in, check_out) has overlapping and back-to-back date ranges per guest. Merge them "
+           "into continuous ranges with window functions.")
+FRAMES = ("What is the difference between SUM(fee) OVER (ORDER BY paid_on) and the same with ROWS BETWEEN UNBOUNDED "
+          "PRECEDING AND CURRENT ROW when two payments in xl_payments(pay_id, paid_on, fee) share the same paid_on?")
+SCD2 = ("Load xl_stage_plans(plan_code, price_band) into xl_dim_plans(plan_key, plan_code, price_band, valid_from, "
+        "valid_to, is_current) as a slowly changing dimension type 2 when a band changes. We use PostgreSQL 16.")
+FIRSTLAST = ("For xl_visits(visitor_id, seen_at, source), show each visitor's first source and last source in one "
+             "query. Why does LAST_VALUE give the wrong answer by default?")
+ANTI = ("Which is faster for finding xl_shops(id) rows with no xl_sales_rows(shop_id) rows: NOT EXISTS or LEFT JOIN "
+        "... IS NULL, and does it matter whether shop_id is nullable? We run SQL Server.")
+XTAB = ("From xl_monthly(team, mon, sales) where mon is in ('Jan','Feb','Mar'), build a cross-tab with one row per team, "
+        "columns Jan, Feb, Mar and grand_total, showing 0.00 when a month is missing.")
+MEDIAN = ("Compute the median of mark per batch_id in xl_marks(batch_id, mark) with ROW_NUMBER() and COUNT(*) OVER(), "
+          "averaging the middle two when the count is even.")
+
+STD_TOPICS = {"not_in_null": NOTIN, "logical_order": LOGORDER, "relational_division": DIVIDE, "interval_merge": MERGEIV,
+              "range_vs_rows": FRAMES, "scd2_merge": SCD2, "first_last_value": FIRSTLAST, "anti_join": ANTI,
+              "crosstab_zero": XTAB, "median_rownumber": MEDIAN}

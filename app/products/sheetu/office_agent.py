@@ -1354,6 +1354,8 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     options = []
     if isinstance(task_reply, tuple):
         task_reply, options = task_reply
+    if fix_tip and not task_reply and likely and not re.search(r"#(ref|n/a|value|div/0|name|num|null|spill|calc)\b", text or "", re.I):
+        return f"{likely}\n\n{fix_tip}", options, "agent_plan"   # 'my total is wrong': the causes to check, then the tip
     if fix_tip and not task_reply:
         from app.products.sheetu.officeknow import xconcepts
 

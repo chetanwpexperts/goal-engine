@@ -124,7 +124,7 @@ def _comma_join(q: str, notes: list, assumptions: list) -> str:
             ons.append(" AND ".join(wparts[k] for k in mine))
             continue
         key = None
-        for y in srcs[:i]:
+        for y in reversed(srcs[:i]):                      # the nearest table first: a, a_b, b chains link b to a_b
             key = _guess_key(y, x, refs)
             if key:
                 break
@@ -307,6 +307,110 @@ def _case_compare(q: str, engine: str | None, findings: list, assumptions: list)
     return "".join(out) + q[last:] if out else q
 
 
+# ---- R6. a plain column beside a total with no GROUP BY: grouped by that column -------------------------------------
+def _missing_group(q: str, findings: list) -> str:
+    s, cl = _parts(q)
+    if "group by" in cl or "select" not in cl or re.search(r"\bover\s*\(", s, re.I):
+        return q
+    a, b = cl["select"]
+    items = [(o, it) for o, it in _split_top(s[a:b])]
+    plain, aggs = [], 0
+    for o, it in items:
+        raw = q[a + o:a + o + len(it)].strip()
+        if re.match(r"distinct\b", raw, re.I):
+            return q
+        if AGG.search(it):
+            aggs += 1
+            continue
+        expr = re.sub(r"\s+(?:as\s+)?[A-Za-z_]\w*$", "", raw, flags=re.I) if re.search(r"\s", raw) else raw
+        if expr == "*" or expr.endswith(".*") or re.fullmatch(r"'.*'|\d+(\.\d+)?", expr):
+            return q
+        plain.append(expr)
+    if not aggs or not plain:
+        return q
+    cut = min((cl[k][0] for k in ("having", "order by", "limit") if k in cl), default=None)
+    group = "GROUP BY " + ", ".join(plain)
+    if cut is None:
+        body = q.rstrip()
+        semi = body.endswith(";")
+        q2 = body.rstrip(";").rstrip() + "\n" + group + (";" if semi else "")
+    else:
+        kw_at = max(s.lower().rfind(k, 0, cut) for k in ("having", "order", "limit"))
+        q2 = q[:kw_at] + group + "\n" + q[kw_at:]
+    findings.append(_f("error", "group", f"{', '.join(plain)} is shown beside a total but there is no GROUP BY",
+                       f"{', '.join(plain)} total ke saath dikhaya hai par GROUP BY nahi hai", "GROUP BY",
+                       "A total (COUNT, SUM, MAX…) with a plain column needs GROUP BY on that column: one row per value. "
+                       "PostgreSQL, SQL Server and MySQL 5.7+ refuse it without; older MySQL returns one random row.",
+                       "Total (COUNT, SUM, MAX…) ke saath saadha column ho to us column pe GROUP BY chahiye: har value ki ek row. "
+                       "PostgreSQL, SQL Server aur MySQL 5.7+ iske bina mana karte hain."))
+    return q2
+
+
+# ---- R7. a total inside WHERE with no GROUP BY: the total of the whole table, as a sub-select ------------------------
+def _total_in_where(q: str, findings: list) -> str:
+    s, cl = _parts(q)
+    if "where" not in cl or "group by" in cl or "from" not in cl:
+        return q
+    fa, fb = cl["from"]
+    src = SOURCE.match(q[fa:fb].strip().rstrip(";"))
+    if not src or len(_split_top(s[fa:fb])) > 1:
+        return q
+    table = src.group(1) + (f" {src.group(2)}" if src.group(2) else "")
+    wa, wb = cl["where"]
+    w = q[wa:wb]
+    ms = list(re.finditer(r"\b(avg|sum|min|max|count)\s*\(([^()]*)\)", _mask(w), re.I))
+    if not ms:
+        return q
+    out, last = [], 0
+    for m in ms:
+        inner = w[m.start():m.end()]
+        out.append(w[last:m.start()] + f"(SELECT {inner} FROM {table})")
+        last = m.end()
+    nw = "".join(out) + w[last:]
+    findings.append(_f("error", "where", "A total (AVG, SUM…) can't be used inside WHERE",
+                       "Total (AVG, SUM…) WHERE ke andar nahi chal sakta", w.strip()[:60],
+                       "WHERE looks at one row at a time, before any total exists, so every database refuses it. To compare "
+                       "each row with the total of the whole table, compute the total in a sub-select.",
+                       "WHERE ek row dekhta hai, total banne se pehle, isliye har database mana karta hai. Har row ko poori table "
+                       "ke total se milana ho to total ek sub-select mein nikalo."))
+    return q[:wa] + nw + q[wb:]
+
+
+# ---- R8. "text" compared with a column: a string in MySQL, a column name in PostgreSQL and SQL Server ----------------
+def _double_quoted(q: str, engine: str | None, findings: list) -> str:
+    if engine not in ("postgresql", "sqlserver"):
+        return q
+    s = _mask(q)
+    if re.search(r'"\s*\.|\.\s*"|(?:select|from|join|by)\s+"', s, re.I):
+        return q                                          # double quotes used for names in this query: leave them
+    rx = re.compile(r'((?:[A-Za-z_]\w*\.)?[A-Za-z_]\w*\s*(?:=|<>|!=|\blike\b|\bin\s*\()\s*)"([^"\n]*)"', re.I)
+    if not rx.search(q):
+        return q
+    q2 = rx.sub(lambda m: m.group(1) + "'" + m.group(2).replace("'", "''") + "'", q)
+    name = "PostgreSQL" if engine == "postgresql" else "SQL Server"
+    findings.append(_f("error", "quotes", f'"text" in double quotes is a column name in {name}',
+                       f'"text" double quotes mein {name} mein column ka naam hota hai', '"..."',
+                       f"In {name} double quotes name a column or table; text values go in single quotes ('home'). "
+                       "MySQL accepts both, so a query copied from MySQL breaks here.",
+                       f"{name} mein double quotes column/table ka naam hote hain; text value single quotes mein ('home'). "
+                       "MySQL dono maanta hai, isliye MySQL se copy ki query yahan tootti hai."))
+    return q2
+
+
+def _null_compare(q: str) -> str:
+    """'= NULL' / '<> NULL' anywhere in a SELECT (sub-selects too): never true, IS [NOT] NULL is the only reading."""
+    s = _mask(q)
+    if not re.match(r"\s*(select|with)\b", s, re.I):
+        return q
+    out, last = [], 0
+    for m in re.finditer(r"(!=|<>|=)\s*null\b", s, re.I):
+        if re.search(r"\bset\s+[^;]*$", s[:m.start()], re.I):
+            continue
+        out.append(q[last:m.start()] + ("IS NOT NULL" if m.group(1) in ("!=", "<>") else "IS NULL"))
+        last = m.end()
+    return "".join(out) + q[last:] if out else q
+
+
 def _simple(q: str) -> bool:
     s = _mask(q)
     if ";" in s.rstrip().rstrip(";"):
@@ -317,12 +421,15 @@ def _simple(q: str) -> bool:
 def repair(sql: str, out: dict, engine: str | None = None) -> dict:
     """Adds the whole-query fixes to a check() result in place: corrected, the new findings, assumptions and what is left."""
     base = out.get("corrected") or sql
-    if not _simple(base):
-        return out
     findings, notes, assumptions = [], [], []
-    q = base
-    steps = (lambda x: _comma_join(x, notes, assumptions), lambda x: _having_rows(x, notes),
-             lambda x: _star_group(x, findings, assumptions), lambda x: _case_compare(x, engine, findings, assumptions))
+    q = _null_compare(base)
+    if _simple(q):
+        steps = (lambda x: _double_quoted(x, engine, findings), lambda x: _comma_join(x, notes, assumptions),
+                 lambda x: _having_rows(x, notes), lambda x: _star_group(x, findings, assumptions),
+                 lambda x: _missing_group(x, findings), lambda x: _case_compare(x, engine, findings, assumptions),
+                 lambda x: _total_in_where(x, findings))
+    else:
+        steps = ()
     for step in steps:
         try:
             q = step(q)

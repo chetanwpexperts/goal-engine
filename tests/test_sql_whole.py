@@ -4,6 +4,7 @@ PostgreSQL 16 and SQL Server 2022: the original refused (or wrong rows), the cor
 import re
 
 from app.products.dbaba import sqlcorrect
+from app.products.dbaba.sqlcorrect import check
 
 
 def fix(sql, engine="mysql"):
@@ -85,3 +86,45 @@ def test_the_whole_pasted_query_in_chat(client, ml_mode):
     assert "Fixed 5 mistakes" in reply and "Assumed:" in reply
     assert "JOIN orders o ON o.user_id = u.user_id" in reply and "ORDER BY order_count DESC" in reply
     assert "left as written" not in reply
+
+
+def test_total_with_plain_column_and_no_group_by_is_grouped():
+    out = check("SELECT customer_id, MAX(total) FROM orders", engine="postgresql")
+    assert re.sub(r"\s+", " ", out["corrected"]).strip() == "SELECT customer_id, MAX(total) FROM orders GROUP BY customer_id"
+    assert any(f["topic"] == "group" and f["kind"] == "error" for f in out["findings"])
+
+
+def test_missing_group_by_goes_before_order_by():
+    out = check("SELECT c.name, COUNT(*) AS n FROM customers c JOIN orders o ON o.customer_id = c.id ORDER BY n DESC",
+                engine="mysql")
+    flat = re.sub(r"\s+", " ", out["corrected"])
+    assert "GROUP BY c.name ORDER BY n DESC" in flat
+
+
+def test_total_inside_where_becomes_a_sub_select():
+    out = check("SELECT name FROM employees WHERE salary > AVG(salary)", engine="sqlserver")
+    assert out["corrected"] == "SELECT name FROM employees WHERE salary > (SELECT AVG(salary) FROM employees)"
+
+
+def test_double_quoted_text_is_a_string_on_postgresql_only():
+    pg = check('SELECT * FROM customers WHERE city = "home"', engine="postgresql")
+    assert pg["corrected"] == "SELECT * FROM customers WHERE city = 'home'"
+    my = check('SELECT * FROM customers WHERE city = "home"', engine="mysql")
+    assert not my.get("corrected") or '"home"' in my["corrected"]
+
+
+def test_double_quoted_names_are_left_alone():
+    out = check('SELECT "name" FROM "customers" WHERE "city" = \'home\'', engine="postgresql")
+    assert not out.get("corrected") or '"name"' in out["corrected"]
+
+
+def test_null_compare_inside_a_sub_select_is_fixed_too():
+    out = check("SELECT name FROM students s WHERE NOT EXISTS (SELECT 1 FROM enrollments e "
+                "WHERE e.student_id = s.id AND e.grade = NULL)", engine="mysql")
+    assert "e.grade IS NULL" in out["corrected"] and "= NULL" not in out["corrected"]
+
+
+def test_three_table_comma_join_links_each_table_to_its_neighbour():
+    out = check("SELECT o.id, p.name FROM orders o, order_items oi, products p WHERE o.status = 'paid'", engine="mysql")
+    flat = re.sub(r"\s+", " ", out["corrected"])
+    assert "oi.order_id = o.id" in flat and "oi.product_id = p.id" in flat

@@ -201,12 +201,12 @@ def formula_lesson(text: str, in_office: bool = False) -> dict | None:
         return None                                   # '1.23E+11': long ID numbers shown in E notation, no formula lesson fits
     if not xconcepts.is_sheet_question(text) and (not in_office or xconcepts.DB_HARD.search(text)):
         return None
-    if not xconcepts.XL_STRONG.search(text) and not xconcepts.CELL_RE.search(text) and not xconcepts._cols(text):
+    if not xconcepts.xl_signal(text) and not xconcepts.CELL_RE.search(text) and not xconcepts._cols(text):
         from app.products.shared import bridge
 
         if bridge.call("dbaba.sql_request", text, default=False):
             return None                               # 'employees ko salary ke hisaab se rank karo': a query to write
-    if not xconcepts.XL_STRONG.search(text):
+    if not xconcepts.xl_signal(text):
         from app.products.shared import bridge
 
         db_concept = bridge.call("dbaba.concept_match", text)

@@ -57,7 +57,7 @@
    },
    "cues": [
     "\\b(sum|total|add|jod|jodna|jodo|टोटल|जोड़|योग|कुल)",
-    "\\b(where|if|whose|for|only|wale|wali|jinka|jinki|jahan|jaha|ke liye|वाले|वाली|जहाँ|जिनका|जिनकी)\\b|\\bis\\b"
+    "\\b(where|if|whose|for|only|wale|wali|jinka|jinki|jahan|jaha|ke liye|वाले|वाली|जहाँ|जिनका|जिनकी)\\b|\\bis\\b|\\b(billed|paid|sold|charged|owed)\\s+(to|by)\\b"
    ],
    "not_cues": [
     "\\b(two|2|both|and also|multiple|do|dono|दो|दोनों)\\s+(condition|criteria|shart|शर्त|कंडीशन)",
@@ -83,7 +83,10 @@
      "sum amounts if status says Paid",
      "how do I total the values for one customer",
      "sum a column with a condition in another column",
-     "total marks of girls only"
+     "total marks of girls only",
+     "total billed to one customer",
+     "how much was paid by one client in total",
+     "total amount for one party"
     ],
     "hinglish": [
      "B column mein Delhi wale rows ka total kaise nikale",
@@ -250,7 +253,7 @@
    "source": "https://support.microsoft.com/en-us/office/sumifs-function-c9e748f5-7ea7-455d-9406-611cebce642b",
    "keys": [
     "\\bsumifs\\b",
-    "(\\b(sum|sumifs?|total|add|jod\\w*)\\b|टोटल|जोड़|योग|कुल).*\\b(where|if|jahan|for)\\b.+\\b(and|aur)\\b",
+    "(\\b(sum|sumifs?|total|add|jod\\w*)\\b|टोटल|जोड़|योग|कुल).*\\b(where|if|when|whose|jahan|for)\\b.+\\b(and|aur)\\b",
     "(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)"
    ],
    "need": [
@@ -277,10 +280,11 @@
    },
    "cues": [
     "\\b(count|how many|kitne|kitni|gin|ginna|गिनती|कितने|कितनी)\\b",
-    "\\b(where|if|whose|wale|wali|jinka|jahan|with|वाले|वाली|जहाँ)\\b|\\bis\\b|countif|\\b(are|have|has|having|pass|fail|pending|paid|present|absent|yes)\\b|पास|फेल"
+    "\\b(where|if|whose|wale|wali|jinka|jahan|with|वाले|वाली|जहाँ)\\b|\\bis\\b|countif|\\b(are|have|has|having|pass|fail|pending|paid|present|absent|yes)\\b|पास|फेल|लिखे|लिखा|\\blikh\\w*"
    ],
    "not_cues": [
-    "\\b(unique|distinct|blank|empty|khali|खाली|अलग)\\b"
+    "\\b(unique|distinct|blank|empty|khali|खाली|अलग)\\b",
+    "\\bhow many (days|months|years|working days)\\b|\\b(days?|din)\\s+(between|beech)\\b"
    ],
    "slots": "crit",
    "fill": {
@@ -379,7 +383,8 @@
     "(two|2|both|multiple|do|dono|दो|दोनों)\\s*(condition|criteria|shart|शर्त)|countifs|\\band\\b"
    ],
    "not_cues": [
-    "\\b(unique|distinct|blank|empty)\\b"
+    "\\b(unique|distinct|blank|empty)\\b",
+    "\\bhow many (days|months|years|working days)\\b|\\b(days?|din)\\s+(between|beech)\\b"
    ],
    "slots": "crit2",
    "fill": {
@@ -450,7 +455,7 @@
    "keys": [
     "\\bcountifs\\b",
     "(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)",
-    "(\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी).*\\b(where|if|jahan|from|are)\\b.+\\b(and|aur)\\b"
+    "(\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी).*\\b(where|if|when|whose|jahan|from|are)\\b.+\\b(and|aur)\\b"
    ],
    "need": [
     "\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी",
@@ -740,7 +745,9 @@
    "keys": [
     "\\b(unique|distinct)\\b|यूनिक|अलग.अलग"
    ],
-   "need": [],
+   "need": [
+    "\\b(unique|distinct|different|alag|once|ek baar)\\b|अलग|यूनिक|एक बार"
+   ],
    "not_cues": [],
    "beats": [
     "countif"
@@ -846,7 +853,7 @@
     "hi": "Doosri table ya sheet se value laana (VLOOKUP)"
    },
    "cues": [
-    "vlookup|v lookup|look ?up|lookup|\\b(match|fetch|bring|get|pull|lana|laana|लाना|मिलान)\\b.*\\b(sheet|table|list|शीट)\\b|\\b(from|se)\\s+sheet|दूसरी शीट"
+    "vlookup|v lookup|look ?up|lookup|\\b(match|fetch|bring|get|pull|lana|laana|लाना|मिलान)\\b.*\\b(sheet|table|list|शीट)\\b|\\b(from|se)\\s+sheet|दूसरी शीट|(?=.*\\b(fetch|bring|get|pull|lana|laana)\\b)(?=.*\\b(sheet|price list|rate list|table|शीट)\\b)"
    ],
    "not_cues": [
     "#n/a|\\bn/a\\b|(?<!without any )(?<!without an )(?<!without )(?<!no )\\berror|xlookup|index|two criteria|2 criteria|do shart"
@@ -869,7 +876,9 @@
      "fetch the rate from a price list using the code",
      "get data from one sheet to another by matching id",
      "match two lists and bring the name",
-     "find a value in a table and return the next column"
+     "find a value in a table and return the next column",
+     "pull the rate for each code from the price list sheet",
+     "get the matching price from another sheet"
     ],
     "hinglish": [
      "do sheet se data match karna hai vlookup se",
@@ -1468,7 +1477,9 @@
    "keys": [
     "\\biferror\\b",
     "(#\\S+|\\berror\\w*|एरर|त्रुटि).{0,30}(hide|replace|hatana|hatao|chhupa\\w*|छिपा\\w*|हटा\\w*|instead|की जगह|blank)",
-    "(hide|replace|hatana|hatao|chhup\\w*|instead of|ki jagah|की जगह|छिपा\\w*|show (a )?(blank|0|zero)|blank instead).{0,30}(#|error|errors|n/a|एरर|त्रुटि)"
+    "(hide|replace|hatana|hatao|chhup\\w*|instead of|ki jagah|की जगह|छिपा\\w*|show (a )?(blank|0|zero)|blank instead).{0,30}(#|error|errors|n/a|एरर|त्रुटि)",
+    "\\berrors?\\b.{0,80}\\binstead\\b",
+    "\\b(show|display|put|write|likho|dikhao)\\s+['\"][^'\"]{1,25}['\"]\\s+(instead|when|if)\\b"
    ],
    "need": [],
    "not_cues": [],
@@ -1495,7 +1506,7 @@
     "first name|pehla naam|पहला नाम|first word|pehla shabd"
    ],
    "not_cues": [
-    "join|combine|and last|aur last|जोड़"
+    "join|combine|and last|aur last|जोड़|\\bjod\\w*|\\btogether\\b|\\bek (cell|sath|saath)\\b|\\bone cell\\b|एक सेल"
    ],
    "slots": "cells",
    "fill": {
@@ -1576,7 +1587,7 @@
     "last name|surname|aakhri naam|antim naam|उपनाम|last word|आखिरी नाम"
    ],
    "not_cues": [
-    "join|combine|first and|aur first|जोड़"
+    "join|combine|first and|aur first|जोड़|\\bjod\\w*|\\btogether\\b|\\bek (cell|sath|saath)\\b|\\bone cell\\b|एक सेल"
    ],
    "slots": "cells",
    "fill": {
@@ -1894,7 +1905,8 @@
    "versions": "TEXTSPLIT: Excel 365; Text to Columns: all versions",
    "source": "https://support.microsoft.com/en-us/office/textsplit-function-b1ca414e-4c21-4ca0-b1b7-bdecace8a6e7",
    "keys": [
-    "text to columns|textsplit|\\bsplit\\b"
+    "text to columns|textsplit|\\bsplit\\b",
+    "\\b(each|every|har)\\b.{0,30}\\b(own|separate|alag|apne)\\b.{0,12}\\b(column|cell|कॉलम)|\\binto (separate|different) (columns|cells)\\b"
    ],
    "need": [],
    "beats": [],
@@ -2057,7 +2069,9 @@
    },
    "versions": "All Excel versions and Google Sheets",
    "source": "https://support.microsoft.com/en-us/office/calculate-the-difference-between-two-dates-8235e7c9-b430-44ca-9425-46100a162f38",
-   "keys": [],
+   "keys": [
+    "\\bhow many days\\b|\\b(days?|din|दिन)\\b.{0,20}\\b(between|beech|बीच)\\b"
+   ],
    "need": [],
    "beats": [],
    "lab": {

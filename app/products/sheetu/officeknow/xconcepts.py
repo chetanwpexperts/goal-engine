@@ -270,14 +270,21 @@ HEADER_VALUE = re.compile(r"\b(?:where|if|whose|jahan|jaha)\s+(?:the\s+)?([A-Za-
 LOOSE_VALUE = re.compile(r"\"([^\"]+)\"|'([^']{2,})'|\btimes\s+(\S+)\s+(?:appears|occurs|comes|is there)|\btimes\s+(?:does|do|did|is|has)\s+(\S+)\s+(?:appear|occur|come|show)|(?:kitni|kitne)\s+baar\s+(\S+)\s+(?:likha|aaya|aata|aa)|(\S+)\s+(?:kitni|kitne)\s+baar(?!\s+\S+\s+(?:likha|aaya|aata|aa)\b)"
                          r"|(\S+)\s+(?:wale|wali|wala|वाली|वाले|वाला)(?!\S)|\bonly\s+(?:for\s+)?((?-i:[A-Z])[\w-]+)|\bsirf\s+((?-i:[A-Z])[\w-]+)"
                          r"|कितनी\s+बार\s+(\S+)\s+(?:लिखा|आया)|(\S+)\s+कितनी\s+बार(?!\s+\S+\s+(?:लिखा|आया))"
+                         r"|\b(?:for|in|of)\s+the\s+((?-i:[A-Z])[\w-]+)\s+(?:region|city|department|dept|branch|zone|team|area|state|store|category|product)\b"
                          r"|\b(?:for|to|by)\s+((?-i:[A-Z])[\w-]+(?:\s+(?-i:[A-Z])[\w-]+){0,2})(?=\s*[?.!,]|\s*$)|\bthe\s+((?-i:[A-Z])[\w-]+)\s+(?:entries|rows|cells|values|ones)\b", re.I)
 # 'column A has salesperson names': what a column holds, not a condition on it
 DESC_RE = re.compile(r"\b(?:column|col)\s+((?-i:[A-Z]{1,2}))\s+(?:has|have|holds|contains|is|mein|me)\s+(?:the\s+)?((?:[a-z]+\s+){0,2}"
                      r"(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|quantity|quantities|qty|items?|"
-                     r"products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|costs?|departments?|categories|category))\b")
+                     r"products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\b")
 DESC_IN = re.compile(r"\b((?:[a-z]+\s+){0,2}(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|"
                      r"quantity|quantities|qty|items?|products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|"
-                     r"costs?|departments?|categories|category))\s+(?:are\s+|is\s+)?in\s+(?:column|col)\s+((?-i:[A-Z]{1,2}))\b")
+                     r"costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\s+(?:are\s+|is\s+)?in\s+(?:column|col)\s+((?-i:[A-Z]{1,2}))\b")
+# 'regions are in A and amounts in F': the same, with the column letter alone
+DESC_BARE = re.compile(r"\b((?:[a-z]+\s+){0,2}(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|"
+                       r"quantity|quantities|qty|items?|products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|"
+                       r"costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\s+(?:are\s+|is\s+)?in\s+((?-i:[A-Z]{1,2}))(?![\w'])")
+TOTAL_CELL = re.compile(r"\b(?:total|grand total|kul|sum)\s+(?:is\s+|are\s+)?(?:in|at|mein|me)\s+\$?([A-Za-z]{1,2})\$?([1-9]\d{0,5})\b|कुल\s+\$?([A-Za-z]{1,2})\$?([1-9]\d{0,5})", re.I)
+MONTHS_N = re.compile(r"\b(\d{1,3})\s*(months?|mahine|mahina|महीने|महीना|years?|saal|साल)\b", re.I)
 AMOUNT_WORDS = re.compile(r"\b(amounts?|sales|prices?|marks|salary|salaries|totals?|quantity|quantities|qty|revenue|costs?|scores?|values?|numbers?)$",
                           re.I)
 CMP_RE = re.compile(r"(>=|<=|<>|>|<|=)\s*(-?\d+(?:\.\d+)?)")
@@ -338,7 +345,10 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
     if kind in ("crit", "crit2"):
         desc = {m.group(1): m.group(2) for m in DESC_RE.finditer(t)}
         desc.update({m.group(2): m.group(1) for m in DESC_IN.finditer(t)})
-        crit = [(col, v) for col, v in _criteria(t) if desc.get(col) != v and not desc.get(col, "").startswith(v)]
+        desc.update({m.group(2): m.group(1) for m in DESC_BARE.finditer(t) if m.group(2) not in desc})
+        crit = [(col, v) for col, v in _criteria(t) if desc.get(col) != v and not desc.get(col, "").startswith(v)
+                and not (desc.get(col) and v.lower().startswith(desc[col].lower()))]    # 'column B has sales for ...'
+
         cols = [col for _, col in _cols(t)]
         if desc and "val_col" in fill:
             amount = [col for col, h in desc.items() if AMOUNT_WORDS.search(h)]
@@ -440,10 +450,10 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
         for m in CELL_RE.finditer(t):
             seg = t[prev:m.start()][-40:]
             prev = m.end()
-            for role, rx in LOAN_ROLES:
-                if role not in roles and re.search(rx, seg, re.I):
-                    roles[role] = m.group(1).upper() + m.group(2)
-                    break
+            near = [(mm.end(), role) for role, rx in LOAN_ROLES if role not in roles
+                    for mm in re.finditer(rx, seg, re.I)]
+            if near:
+                roles[max(near)[1]] = m.group(1).upper() + m.group(2)
         if {"principal", "rate"} <= roles.keys() and ("months" in roles or "years" in roles):
             got["_loan_cells"] = roles
     elif kind == "loan":
@@ -463,12 +473,27 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
     elif kind == "cells":
         cells = _cells(t)
         cols = [col for _, col in _cols(t)]
-        if not cells and cols:
-            cells = [col + "2" for col in cols]
-        if cells:
-            got["c1"] = cells[0]
-        if len(cells) > 1 and "c2" in fill:
-            got["c2"] = cells[1]
+        tot = TOTAL_CELL.search(t) if "c2" in fill else None
+        if tot:
+            # 'sales in B and total in B20': each row's cell over the one total cell, fixed with $ so it copies down
+            tc, tr = [g for g in tot.groups() if g][:2]
+            tc = tc.upper()
+            got["c2"] = f"${tc}${tr}"
+            part = [col for col in cols if f"{col}{tr}" != f"{tc}{tr}" or col != tc] or [tc]
+            rest = [x for x in cells if x != tc + tr]
+            got["c1"] = rest[0] if rest else part[0] + "2"
+        else:
+            if not cells and cols:
+                cells = [col + "2" for col in cols]
+            if cells:
+                got["c1"] = cells[0]
+            if len(cells) > 1 and "c2" in fill:
+                got["c2"] = cells[1]
+        if "n" in fill:
+            mn = MONTHS_N.search(t)
+            if mn:
+                k = int(mn.group(1))
+                got["n"] = str(k * 12 if re.match(r"y|s|स", mn.group(2), re.I) else k)
     elif kind == "cols":
         rng = RANGE_RE.search(t)
         cols = [col for _, col in _cols(t)] or [re.sub(r"\d+", "", x) for x in _cells(t)]
@@ -477,8 +502,10 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
             got["_rows"] = (rng.group(2), rng.group(4))
         elif cols:
             got["c1"] = cols[0]
-    out = {**fill, **got}
-    used_defaults = any(k not in got for k in fill)
+    out = {**fill, **got, "_got": set(got)}
+    used_defaults = any(k not in got for k in fill if k != "n") and not got.get("_loan_cells")
+    if "c1" in out:
+        out["c1col"] = re.sub(r"[$\d]", "", out["c1"])
     return out, used_defaults
 
 
@@ -526,6 +553,11 @@ def answer(text: str, hi: bool = False, c: dict | None = None) -> tuple[str, dic
         return None
     lang = lang_of(text, hi)
     vals, defaults = slots(c, text)
+    one = {"sumifs": "sumif", "countifs": "countif"}.get(c["id"])
+    if one and "crit_val" in vals["_got"] and "crit2_val" not in vals["_got"]:
+        # one condition found ('sales for the North region'): SUMIFS with a made-up second one would be wrong
+        c = next((x for x in concepts() if x["id"] == one), c)
+        vals, defaults = slots(c, text)
     vals["f"] = _rows(_fmt(c["formula"], vals), vals)
     sep = SEP_RE.search(text or "") if c["id"] == "join_text" else None
     if sep:

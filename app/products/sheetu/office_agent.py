@@ -1301,10 +1301,15 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     from app.products.sheetu.officeknow import diagnose
 
     sure_issue = rec.get("kind") == "issue" and rec["confidence"] >= SURE and bool(PROBLEM_WORDS.search(text or "") or SYMPTOM_WORDS.search(text or ""))
-    if lesson is not None and open_file(db, agent) is None and (sure_issue or diagnose.describes_problem(text)):
+    tip_lesson = None
+    if lesson is not None and lesson.get("kind") == "error" and open_file(db, agent) is None and \
+            (sure_issue or diagnose.describes_problem(text)):
         from app.products.sheetu.officeknow import xconcepts
 
-        fix_tip, lesson = xconcepts.answer(text, turn.hi, lesson)[0], None   # '#REF! after deleting a row': offer the fix, then teach
+        # '#REF! after deleting a row': the fix for that error first, then the offer to find every such cell in their file.
+        # A formula question ('vlookup can't look left') is a how-to, whatever words it uses: it stays a lesson.
+        fix_tip, tip_lesson = xconcepts.answer(text, turn.hi, lesson)
+        lesson = None
     if lesson is not None:                                    # how to write the formula, fitted to the cells named
         from app.products.sheetu.officeknow import xconcepts
 
@@ -1349,7 +1354,16 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     options = []
     if isinstance(task_reply, tuple):
         task_reply, options = task_reply
-    reply = task_reply or likely or plan_reply(rec, turn.hi)
     if fix_tip and not task_reply:
-        reply = f"{reply}\n\n{fix_tip}"
+        from app.products.sheetu.officeknow import xconcepts
+
+        lang = xconcepts.lang_of(text, turn.hi)
+        if tip_lesson:
+            goal.title = ((tip_lesson["title"].get("hi") if lang != "en" else None) or tip_lesson["title"]["en"])[:200]
+            db.commit()
+        offer = {"hindi": "समझ गया। फ़ाइल कार्ड पर डाल दो: मैं हर ऐसी सेल ढूंढ कर दिखाऊंगा और ठीक कर दूंगा।",
+                 "hinglish": "Samjha. File card pe daal do: main har aisi cell dhoondh ke dikhaunga aur theek kar dunga."}.get(
+            lang, "Understood. Drop the file on the card and I'll find every cell like this, show you, and fix it.")
+        return f"{fix_tip}\n\n{offer}", options, "agent_plan"
+    reply = task_reply or likely or plan_reply(rec, turn.hi)
     return reply, options, "agent_plan"

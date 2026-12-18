@@ -1626,9 +1626,9 @@
     ]
    },
    "answer": {
-    "en": "{f}\n\nIt returns the last word, so it works for two- and three-part names.",
-    "hinglish": "{f}\n\nAakhri shabd deta hai, isliye 2 ya 3 hisse wale naam pe chalta hai.",
-    "hindi": "{f}\n\nआखिरी शब्द देता है, इसलिए 2 या 3 हिस्सों वाले नाम पर चलता है।"
+    "en": "{f}\n\nIt returns the last word, so it works for two- and three-part names. In Excel 365: =TEXTAFTER({c1},\" \",-1)",
+    "hinglish": "{f}\n\nAakhri shabd deta hai, isliye 2 ya 3 hisse wale naam pe chalta hai. Excel 365 mein: =TEXTAFTER({c1},\" \",-1)",
+    "hindi": "{f}\n\nआखिरी शब्द देता है, इसलिए 2 या 3 हिस्सों वाले नाम पर चलता है। Excel 365 में: =TEXTAFTER({c1},\" \",-1)"
    },
    "mistake": {
     "en": "Names that end with a title like \"Jr\" return the title; check those rows.",
@@ -2267,9 +2267,10 @@
    ],
    "slots": "cells",
    "fill": {
-    "c1": "A2"
+    "c1": "A2",
+    "n": "3"
    },
-   "formula": "=EDATE({c1},3)",
+   "formula": "=EDATE({c1},{n})",
    "alt": "={c1}+30",
    "phrasings": {
     "en": [
@@ -2303,9 +2304,9 @@
     ]
    },
    "answer": {
-    "en": "Months: {f} (3 months later; -3 goes back).\nDays: {alt}\nYears: =EDATE({c1},12)",
-    "hinglish": "Mahine: {f} (3 mahine baad; -3 peeche).\nDin: {alt}\nSaal: =EDATE({c1},12)",
-    "hindi": "महीने: {f} (3 महीने बाद; -3 पीछे)।\nदिन: {alt}\nसाल: =EDATE({c1},12)"
+    "en": "Months: {f} ({n} months later; a minus goes back).\nDays: {alt}\nYears: =EDATE({c1},12)",
+    "hinglish": "Mahine: {f} ({n} mahine baad; minus lagao to peeche).\nDin: {alt}\nSaal: =EDATE({c1},12)",
+    "hindi": "महीने: {f} ({n} महीने बाद; माइनस लगाएं तो पीछे)।\nदिन: {alt}\nसाल: =EDATE({c1},12)"
    },
    "mistake": {
     "en": "If you see a number like 46100, format the cell as Date.",
@@ -2551,9 +2552,9 @@
     ]
    },
    "answer": {
-    "en": "{f} and format the cell as Percentage (Home > %). Or show a plain number: ={c1}/{c2}*100.\nShare of a column total: ={c1}/SUM($B$2:$B$100)",
-    "hinglish": "{f} aur cell ko Percentage format karo (Home > %). Ya seedha number: ={c1}/{c2}*100.\nColumn total ka hissa: ={c1}/SUM($B$2:$B$100)",
-    "hindi": "{f} और सेल को Percentage फॉर्मेट करें (Home > %)। या सीधी संख्या: ={c1}/{c2}*100।\nकॉलम कुल का हिस्सा: ={c1}/SUM($B$2:$B$100)"
+    "en": "{f} and format the cell as Percentage (Home > %). Or show a plain number: ={c1}/{c2}*100.\nShare of a column total: ={c1}/SUM(${c1col}$2:${c1col}$100)",
+    "hinglish": "{f} aur cell ko Percentage format karo (Home > %). Ya seedha number: ={c1}/{c2}*100.\nColumn total ka hissa: ={c1}/SUM(${c1col}$2:${c1col}$100)",
+    "hindi": "{f} और सेल को Percentage फॉर्मेट करें (Home > %)। या सीधी संख्या: ={c1}/{c2}*100।\nकॉलम कुल का हिस्सा: ={c1}/SUM(${c1col}$2:${c1col}$100)"
    },
    "mistake": {
     "en": "Using *100 and the % format together shows 5000%; use one or the other.",

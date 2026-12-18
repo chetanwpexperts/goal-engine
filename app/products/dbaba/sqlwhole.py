@@ -12,6 +12,9 @@ Families, each a general rule (none is tied to one query):
   R8. SELECT * across a join      -> the first table's columns and the other tables' columns the query itself uses,
                                      only when another fix already changes the result (else same rows, same columns)
   R9. LIKE '%x' / '%x%'           -> said, with the index that can serve it (a query alone can't)
+  R10. col BETWEEN 'day' AND 'day' -> col >= first day AND col < the day after (whole last day on a DATETIME, same rows on a DATE)
+  R11. code/phone/PIN column = 123 -> the value in quotes (right on a text column and on a number column alike)
+  R12. GROUP BY t.key beside other t columns -> those columns added (same groups when it is the key; SQL Server needs it)
 
 Only a plain single SELECT is rewritten (no CTEs or UNION, and no sub-select outside its WHERE): anything else keeps the
 checker's own answer.
@@ -587,6 +590,194 @@ def _leading_wildcard(q: str, engine: str | None, findings: list) -> str:
     return q
 
 
+# ---- R10. BETWEEN 'day' AND 'day': the last day whole, whatever the column holds ---------------------------------------
+DATE_BETWEEN = re.compile(r"(?<![\w$.:`\"])(not\s+)?([`\"]?[A-Za-z_][\w$]*[`\"]?(?:\.[`\"]?[A-Za-z_][\w$]*[`\"]?)?)\s+(not\s+)?between\s+"
+                          r"(date\s+)?'(\d{4}-\d{2}-\d{2})'\s+and\s+(date\s+)?'(\d{4}-\d{2}-\d{2})'", re.I)
+
+
+def _date_end(q: str, findings: list, assumptions: list) -> str:
+    """col BETWEEN '2026-12-01' AND '2026-12-18' stops at 00:00 on the 18th when col holds a time; col >= first day AND
+    col < the day after the last gives the whole last day on a DATETIME / TIMESTAMP, and exactly the same rows on a DATE."""
+    import datetime as _dt
+
+    from app.products.dbaba.sqlverify import column_family
+
+    s = _mask(q)
+    dep = _depths(s)
+    _s, cl = _parts(q)
+    wparts_ok = "where" in cl and _where_parts(q) is not None
+    out, last = [], 0
+    for m in DATE_BETWEEN.finditer(q):
+        if s[m.start(2)] != q[m.start(2)] or m.group(1) or m.group(3):
+            continue                                      # inside a string or comment, or NOT BETWEEN: left as it is
+        col = m.group(2)
+        if col.lower() in RESERVED or col.lower() in ("and", "or", "not", "date", "between"):
+            continue
+        qual, name = (col.split(".", 1) if "." in col else (None, col))
+        fam = column_family(qual.strip('`"') if qual else None, name.strip('`"'))
+        if fam in ("date", "number"):
+            continue                                      # the schema says a plain day (same rows) or not a date at all
+        try:
+            nxt = (_dt.date.fromisoformat(m.group(7)) + _dt.timedelta(days=1)).isoformat()
+            if _dt.date.fromisoformat(m.group(5)) > _dt.date.fromisoformat(m.group(7)):
+                continue                                  # high before low: the checker's own BETWEEN rule says it
+        except ValueError:
+            continue
+        lo, hi = (m.group(4) or "") + f"'{m.group(5)}'", (m.group(6) or "") + f"'{nxt}'"
+        new = f"{col} >= {lo} AND {col} < {hi}"
+        whole_part = wparts_ok and dep[m.start()] == 0 and cl["where"][0] <= m.start() < cl["where"][1]
+        if not whole_part:
+            new = f"({new})"
+        out.append(q[last:m.start()] + new)
+        last = m.end()
+        short = name.strip('`"')
+        findings.append(_f("check", "date_range", f"BETWEEN ... AND '{m.group(7)}' stops at 00:00 on {m.group(7)}",
+                           f"BETWEEN ... AND '{m.group(7)}' {m.group(7)} ko 00:00 pe ruk jata hai", m.group(0),
+                           f"If {short} stores a time too (DATETIME / TIMESTAMP), '{m.group(7)}' means {m.group(7)} 00:00:00, so "
+                           f"everything later that day is left out, with no error. {new.strip('()')} covers the whole last day, and "
+                           f"gives exactly the same rows if {short} is a plain DATE, so it is right either way.",
+                           f"Agar {short} mein time bhi hai (DATETIME / TIMESTAMP) to '{m.group(7)}' ka matlab {m.group(7)} 00:00:00 "
+                           f"hai, aur us din ka baaki hissa bina error chhoot jata hai. {new.strip('()')} poora aakhri din leta hai, "
+                           f"aur {short} DATE ho to bhi wahi rows deta hai."))
+    if not out:
+        return q
+    assumptions.append({"en": "I took the date range to include the whole last day, as BETWEEN with dates usually means.",
+                        "hi": "Date range mein aakhri poora din shaamil maana, jaise BETWEEN dates ka aam matlab hota hai."})
+    return "".join(out) + q[last:]
+
+
+# ---- R11. a code-like column (code, phone, PIN, zip, SKU ...) compared with a bare number: the value in quotes ---------
+CODE_WORDS = {"code", "phone", "mobile", "zip", "zipcode", "pin", "pincode", "postal", "postcode", "sku", "isbn", "aadhaar",
+              "aadhar", "barcode", "ean", "upc", "imei", "msisdn", "gstin", "ifsc", "telephone", "tel", "cell"}
+NOT_CODE_END = {"id", "count", "type", "qty", "amount", "len", "length", "total", "flag", "status", "level", "len"}
+CODE_CMP = re.compile(r"(?<![\w$.:`\"'])([`\"]?[A-Za-z_][\w$]*[`\"]?(?:\.[`\"]?[A-Za-z_][\w$]*[`\"]?)?)\s*(=|<>|!=)\s*(\d+)(?![\w.'])"
+                      r"|(?<![\w$.:`\"'])([`\"]?[A-Za-z_][\w$]*[`\"]?(?:\.[`\"]?[A-Za-z_][\w$]*[`\"]?)?)\s+(not\s+)?in\s*\("
+                      r"(\s*\d+(?:\s*,\s*\d+)*\s*)\)", re.I)
+
+
+def _code_words(name: str) -> list[str]:
+    name = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name.strip('`"'))
+    return [w for w in re.split(r"[_$\d]+", name.lower()) if w]
+
+
+def _code_number(q: str, findings: list, assumptions: list) -> str:
+    """EmployeeCode = 10492: a code is text in most tables. A bare number makes MySQL/MariaDB turn every row's text into a
+    number (no index, and '010492' matches too), PostgreSQL refuses it and SQL Server fails on any code with a letter. In
+    quotes it is right on both kinds of column: on a number column every database reads '10492' as 10492."""
+    from app.products.dbaba.sqlverify import column_family
+
+    s = _mask(q)
+    out, last, cols = [], 0, []
+    for m in CODE_CMP.finditer(q):
+        col = m.group(1) or m.group(4)
+        at = m.start(1) if m.group(1) else m.start(4)
+        if s[at] != q[at]:
+            continue                                      # inside a string or a comment
+        qual, name = (col.split(".", 1) if "." in col else (None, col))
+        words = _code_words(name)
+        if not words or not (set(words) & CODE_WORDS) or words[-1] in NOT_CODE_END:
+            continue
+        if column_family(qual.strip('`"') if qual else None, name.strip('`"')) == "number":
+            continue                                      # the schema says it is a number column: nothing to change
+        if m.group(1):
+            new = f"{col} {m.group(2)} '{m.group(3)}'"
+        else:
+            vals = ", ".join(f"'{v.strip()}'" for v in m.group(6).split(","))
+            new = f"{col} {(m.group(5) or '').upper()}IN ({vals})"
+        out.append(q[last:m.start()] + new)
+        last = m.end()
+        cols.append(name.strip('`"'))
+        findings.append(_f("check", "implicit_cast", f"{name.strip(chr(96) + chr(34))} looks like a code but is compared with a number",
+                           f"{name.strip(chr(96) + chr(34))} code jaisa hai par number se compare ho raha hai", m.group(0),
+                           f"Codes, phone numbers and PINs are usually stored as text. If {name.strip(chr(96) + chr(34))} is text, a bare "
+                           "number makes MySQL/MariaDB turn every row's value into a number: the index can't be used, and values like "
+                           "'010492' or '10492 ' match too. PostgreSQL refuses it (error 42883) and SQL Server fails on the first value "
+                           "that isn't a number. In quotes it is right on both kinds of column: on a number column the database reads "
+                           f"the quoted value as a number. Fixed: {new}.",
+                           f"Code, phone aur PIN aksar text mein rakhe jaate hain. {name.strip(chr(96) + chr(34))} text ho to bina quotes "
+                           "ke number se MySQL/MariaDB har row ko number banate hain: index kaam nahi aata aur '010492' jaisi values bhi "
+                           "mil jaati hain. PostgreSQL error deta hai aur SQL Server pehli non-number value pe fail hota hai. Quotes mein "
+                           f"dono tarah ke column pe sahi hai. Theek kiya: {new}."))
+    if not out:
+        return q
+    who = ", ".join(dict.fromkeys(cols))
+    assumptions.append({"en": f"I put the value for {who} in quotes. If your codes are saved with leading zeros (like 010492), "
+                              "write the code exactly as it is saved.",
+                        "hi": f"{who} ki value quotes mein likhi. Aapke codes aage zero ke saath save hain (jaise 010492) to code "
+                              "bilkul waise hi likho jaise save hai."})
+    return "".join(out) + q[last:]
+
+
+# ---- R12. GROUP BY the key with other columns of that table beside it: those columns grouped too ---------------------
+def _partial_group(q: str, out: dict, findings: list, assumptions: list, engine: str | None = None) -> str:
+    """SELECT u.id, u.dept, COUNT(*) ... GROUP BY u.id: MySQL 5.7+ and PostgreSQL accept it only when u.id really is the
+    table's key; SQL Server refuses it always. Adding u.dept to GROUP BY gives the same groups when u.id is the key, and
+    runs on every engine. When the checker already called a column ungrouped (the GROUP BY column isn't plainly the key),
+    the same fix is made and said as a choice: one row per combination, every shown column grouped."""
+    seen = [f for f in (out.get("findings") or []) + findings if f.get("topic") == "group"]
+    ungrouped = [f for f in seen if f.get("title_en") == "Columns in SELECT that aren't grouped"]
+    if any(f not in ungrouped and " is multiplied by " not in f.get("title_en", "") for f in seen):
+        return q                                          # (a total repeated by a join is its own matter: neither helps nor hurts)
+    s, cl = _parts(q)
+    if "group by" not in cl or "select" not in cl or re.search(r"\bover\s*(\(|[A-Za-z_])", s, re.I):
+        return q
+    ga, gb = cl["group by"]
+    while gb > ga and (s[gb - 1].isspace() or s[gb - 1] == ";"):
+        gb -= 1                                           # the body without its trailing ';' and spaces
+    gtext = s[ga:gb]
+    if re.search(r"\b(rollup|cube|grouping\s+sets)\b", gtext, re.I) or re.search(r"\bdistinct\b", s[:cl["select"][1]], re.I):
+        return q
+    groups = [x.strip() for _o, x in _split_top(gtext)]
+    if any(g.isdigit() for g in groups):
+        return q
+    gnorm = {re.sub(r"[\s`\"]", "", g).lower() for g in groups}
+    gcols = {g.split(".")[-1] for g in gnorm}
+    a, b = cl["select"]
+    add, aggs = [], 0
+    for o, it in _split_top(s[a:b]):
+        raw = q[a + o:a + o + len(it)].strip()
+        if AGG.search(it) and not _scalar_minmax(it):
+            aggs += 1
+            continue
+        alias = re.search(r"\s(?:as\s+)?([A-Za-z_]\w*)$", raw, re.I)
+        expr = re.sub(r"\s+(?:as\s+)?[A-Za-z_]\w*$", "", raw, flags=re.I) if re.search(r"\s", raw) else raw
+        if expr == "*" or expr.endswith(".*"):
+            return q
+        if re.fullmatch(r"'.*'|\d+(\.\d+)?|null|true|false", expr, re.I):
+            continue
+        n = re.sub(r"[\s`\"]", "", expr).lower()
+        if n in gnorm or (alias and alias.group(1).lower() in gnorm):
+            continue
+        if re.fullmatch(r"[a-z_]\w*", n) and n in gcols:
+            continue                                      # a bare name that GROUP BY has with its table in front
+        if "." not in n and re.fullmatch(r"[a-z_]\w*", n) is None:
+            return q                                      # an expression: left to the checker
+        add.append(expr)
+    if not add or not aggs:
+        return q
+    if ungrouped:
+        for f in ungrouped:
+            f["applied"] = True
+        assumptions.append({"en": f"I added {', '.join(add)} to GROUP BY, so there is one row for each "
+                                  f"{', '.join(groups + add)} and every column you show is grouped. If you wanted one row per "
+                                  f"{', '.join(groups)}, take {', '.join(add)} out of SELECT instead.",
+                            "hi": f"{', '.join(add)} ko GROUP BY mein joda, ab har {', '.join(groups + add)} ki ek row. Har "
+                                  f"{', '.join(groups)} ki ek row chahiye thi to {', '.join(add)} ko SELECT se hata do."})
+        return q[:ga] + " " + q[ga:gb].strip() + ", " + ", ".join(add) + q[gb:]
+    if len(add) > 2 and engine != "sqlserver":
+        return q        # a wide report grouped by its key runs as written on MySQL/PostgreSQL: not forced into a long GROUP BY
+    findings.append(_f("check", "group_key", f"{', '.join(add)} is shown but not in GROUP BY",
+                       f"{', '.join(add)} dikhaya hai par GROUP BY mein nahi hai", "GROUP BY " + q[ga:gb].strip(),
+                       f"MySQL 5.7+ and PostgreSQL accept this only when {', '.join(groups)} is the table's own key (then each group has "
+                       f"one {', '.join(add)}). If it isn't, MySQL stops with error 1055 and MariaDB shows any one value; SQL Server "
+                       f"refuses it always. Grouping by {', '.join(groups + add)} gives the same rows when it is the key, and runs on "
+                       "every database.",
+                       f"MySQL 5.7+ aur PostgreSQL ise tabhi maante hain jab {', '.join(groups)} table ki apni key ho. Nahi to MySQL "
+                       f"error 1055 deta hai aur MariaDB koi bhi ek value dikhata hai; SQL Server hamesha mana karta hai. "
+                       f"{', '.join(groups + add)} se group karo: key ho to wahi rows, aur har database pe chalta hai."))
+    return q[:ga] + " " + q[ga:gb].strip() + ", " + ", ".join(add) + q[gb:]
+
+
 def _from_plain(q: str) -> bool:
     """A single SELECT whose only sub-selects sit in its WHERE: the top-level clauses can still be rewritten."""
     s, cl = _parts(q)
@@ -634,11 +825,13 @@ def _repair(sql: str, out: dict, engine: str | None = None) -> dict:
     q = _null_compare(base)
     tail = (lambda x: _in_joined(x, findings, assumptions), lambda x: _random_offset(x, findings),
             lambda x: _star_join(x, assumptions) if _rows_change(out, findings) else x,
-            lambda x: _leading_wildcard(x, engine, findings))
+            lambda x: _leading_wildcard(x, engine, findings), lambda x: _date_end(x, findings, assumptions),
+            lambda x: _code_number(x, findings, assumptions))
     if _simple(q):
         steps = (lambda x: _double_quoted(x, engine, findings), lambda x: _comma_join(x, notes, assumptions),
                  lambda x: _having_rows(x, notes), lambda x: _star_group(x, findings, assumptions),
-                 lambda x: _missing_group(x, findings), lambda x: _case_compare(x, engine, findings, assumptions),
+                 lambda x: _missing_group(x, findings), lambda x: _partial_group(x, out, findings, assumptions, engine),
+                 lambda x: _case_compare(x, engine, findings, assumptions),
                  lambda x: _total_in_where(x, findings)) + tail
     elif _from_plain(q):
         steps = (lambda x: _comma_join(x, notes, assumptions),) + tail
@@ -661,7 +854,10 @@ def _repair(sql: str, out: dict, engine: str | None = None) -> dict:
         except Exception:  # noqa: BLE001
             again = None
         if again is not None and any(f["kind"] == "error" for f in again):
-            return out                                    # our rewrite must never leave a query that can't run
+            for f in findings:                            # our rewrite must never leave a query that can't run, and a fix
+                if f.get("applied"):                      # that isn't in the answer must not be called done
+                    f["applied"] = None
+            return out
         out["corrected"] = q
         out["left"] = [{"title_en": f["title_en"], "title_hi": f["title_hi"]} for f in (again or [])
                        if f["kind"] in ("error", "wrong")]

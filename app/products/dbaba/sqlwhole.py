@@ -307,11 +307,17 @@ def _case_compare(q: str, engine: str | None, findings: list, assumptions: list)
     return "".join(out) + q[last:] if out else q
 
 
+def _scalar_minmax(item: str) -> bool:
+    """SQLite's max(a, b) / min(a, b): two or more arguments make it the row-by-row function, not a total."""
+    m = re.fullmatch(r"\s*(max|min)\s*\(([\s\S]*)\)(\s+(as\s+)?[A-Za-z_]\w*)?\s*", item, re.I)
+    return bool(m) and len(_split_top(m.group(2))) > 1
+
+
 # ---- R6. a plain column beside a total with no GROUP BY: grouped by that column -------------------------------------
 def _missing_group(q: str, findings: list) -> str:
     s, cl = _parts(q)
-    if "group by" in cl or "select" not in cl or re.search(r"\bover\s*\(", s, re.I):
-        return q
+    if "group by" in cl or "select" not in cl or re.search(r"\bover\s*(\(|[A-Za-z_])", s, re.I):
+        return q                                  # a window total (OVER (...) / OVER w) sits beside plain columns fine
     a, b = cl["select"]
     items = [(o, it) for o, it in _split_top(s[a:b])]
     plain, aggs = [], 0
@@ -319,7 +325,7 @@ def _missing_group(q: str, findings: list) -> str:
         raw = q[a + o:a + o + len(it)].strip()
         if re.match(r"distinct\b", raw, re.I):
             return q
-        if AGG.search(it):
+        if AGG.search(it) and not _scalar_minmax(it):
             aggs += 1
             continue
         expr = re.sub(r"\s+(?:as\s+)?[A-Za-z_]\w*$", "", raw, flags=re.I) if re.search(r"\s", raw) else raw

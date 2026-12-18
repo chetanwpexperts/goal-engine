@@ -284,7 +284,7 @@ def test_what_it_cant_do_yet_is_said_plainly(client, ml_mode, text, what):
 
 def test_unknown_excel_task_gets_no_false_promise(client, ml_mode):
     reply = say(client, "excel mein GST calculate karna hai")["reply"]
-    assert "fixed copy milegi" not in reply and "expert" in reply
+    assert "fixed copy milegi" not in reply and ("expert" in reply or "=B2*18%" in reply)   # an honest hand-off, or the formula itself
     sci = say(client, "aadhaar numbers showing as 1.23E+11")["reply"]       # an Excel display problem, not Aadhaar advice
     assert "Drop the file" in sci and "Seva Kendra" not in sci
 

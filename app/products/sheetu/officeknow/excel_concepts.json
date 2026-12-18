@@ -1,0 +1,4162 @@
+{
+ "other": {
+  "en": [
+   "convert a pdf into an excel file",
+   "how do I make a pivot table",
+   "create a chart from the data",
+   "protect the workbook with a password",
+   "freeze panes so the header stays",
+   "print the sheet on one page",
+   "add a drop down list to a cell",
+   "merge many excel files into one",
+   "excel file won't open",
+   "my workbook is very slow",
+   "record a macro",
+   "insert a new row",
+   "what can excel do",
+   "teach me excel basics",
+   "send this sheet by email",
+   "make a dashboard",
+   "excel keyboard shortcuts",
+   "change the page orientation",
+   "lock some cells",
+   "import data from a website",
+   "make a gantt chart",
+   "add a comment to a cell",
+   "wrap text in a cell",
+   "hide a column"
+  ],
+  "hinglish": [
+   "excel sikhna hai",
+   "chart banana hai",
+   "sheet ko password lagana hai",
+   "pivot table kaise banaye",
+   "file khul nahi rahi",
+   "dropdown banana hai",
+   "row insert karni hai",
+   "do file ek mein karni hai",
+   "cells lock karne hain"
+  ],
+  "hindi": [
+   "एक्सेल सीखना है",
+   "चार्ट बनाना है",
+   "शीट पर पासवर्ड लगाना है",
+   "पिवट टेबल कैसे बनाएँ",
+   "फ़ाइल नहीं खुल रही",
+   "ड्रॉपडाउन सूची बनानी है"
+  ]
+ },
+ "about": "Excel formula and error lessons for Sheetu (office agent). Each example's result was worked out by LibreOffice (tests/practice/xlab.py fills 'lab'). Sources are Microsoft's support pages.",
+ "concepts": [
+  {
+   "id": "sumif",
+   "kind": "formula",
+   "title": {
+    "en": "Total of the rows that match one condition",
+    "hi": "Ek shart wali rows ka total"
+   },
+   "cues": [
+    "\\b(sum|total|add|jod|jodna|jodo|टोटल|जोड़|योग|कुल)",
+    "\\b(where|if|whose|for|only|wale|wali|jinka|jinki|jahan|jaha|ke liye|वाले|वाली|जहाँ|जिनका|जिनकी)\\b|\\bis\\b"
+   ],
+   "not_cues": [
+    "\\b(two|2|both|and also|multiple|do|dono|दो|दोनों)\\s+(condition|criteria|shart|शर्त|कंडीशन)",
+    "\\bmonth|mahine|महीने"
+   ],
+   "slots": "crit",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "Delhi",
+    "val_col": "B"
+   },
+   "formula": "=SUMIF({crit_col}:{crit_col},\"{crit_val}\",{val_col}:{val_col})",
+   "phrasings": {
+    "en": [
+     "excel formula to sum column B where column A is Delhi",
+     "sum if a column has a value",
+     "total sales for one region excel",
+     "sumif formula",
+     "add amounts only for paid rows",
+     "sum values based on a condition",
+     "add up the amount column only where the city is Pune",
+     "total of sales for region North",
+     "sum amounts if status says Paid",
+     "how do I total the values for one customer",
+     "sum a column with a condition in another column",
+     "total marks of girls only"
+    ],
+    "hinglish": [
+     "B column mein Delhi wale rows ka total kaise nikale",
+     "sirf paid wali rows ka total chahiye",
+     "sumif kaise lagate hain",
+     "ek city ka total amount nikalna hai excel mein",
+     "sirf Mumbai ka total chahiye",
+     "jahan status paid hai unka amount jodo",
+     "ek customer ka total kaise nikalu",
+     "condition ke saath sum karna hai",
+     "Delhi wali sale ka total"
+    ],
+    "hindi": [
+     "दिल्ली वाली पंक्तियों का कुल कैसे निकालें",
+     "शर्त के साथ जोड़ कैसे करें एक्सेल में",
+     "सिर्फ एक शहर की बिक्री का टोटल",
+     "शर्त वाला जोड़ कैसे लगाएँ",
+     "भुगतान हो चुकी पंक्तियों का कुल",
+     "एक ग्राहक का कुल योग"
+    ]
+   },
+   "test": {
+    "en": [
+     "total of column C where column A says North",
+     "how do I add up sales only for Mumbai"
+    ],
+    "hinglish": [
+     "column A mein Pune hai to B ka total chahiye"
+    ],
+    "hindi": [
+     "सिर्फ मुंबई वाली बिक्री का टोटल चाहिए"
+    ]
+   },
+   "answer": {
+    "en": "Use SUMIF:\n\n{f}\n\nIt adds the {val_col} values on rows where {crit_col} is \"{crit_val}\". For a number condition write it in quotes, like \">500\".",
+    "hinglish": "SUMIF lagao:\n\n{f}\n\nYe un rows ka {val_col} jodta hai jahan {crit_col} mein \"{crit_val}\" hai. Number wali shart quotes mein likho, jaise \">500\".",
+    "hindi": "SUMIF लगाइए:\n\n{f}\n\nयह उन पंक्तियों का {val_col} जोड़ता है जहाँ {crit_col} में \"{crit_val}\" है। संख्या वाली शर्त कोट्स में लिखें, जैसे \">500\"।"
+   },
+   "mistake": {
+    "en": "Amounts saved as text are skipped and the total comes out low; convert them to numbers first.",
+    "hinglish": "Text ke roop mein save amounts chhoot jaate hain aur total kam aata hai; pehle unhe number banao.",
+    "hindi": "टेक्स्ट के रूप में सेव राशियाँ छूट जाती हैं और कुल कम आता है; पहले उन्हें संख्या बनाइए।"
+   },
+   "example": {
+    "cells": {
+     "A1": "City",
+     "B1": "Amount",
+     "A2": "Delhi",
+     "B2": 100,
+     "A3": "Pune",
+     "B3": 50,
+     "A4": "Delhi",
+     "B4": 25
+    },
+    "at": "D1",
+    "formula": "=SUMIF(A:A,\"Delhi\",B:B)",
+    "expect": 125
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/sumif-function-169b8c99-c05c-4483-a712-1697a653039b",
+   "keys": [
+    "\\bsumif\\b"
+   ],
+   "need": [
+    "\\b(sum|sumifs?|total|add|jod\\w*)\\b|टोटल|जोड़|योग|कुल"
+   ],
+   "beats": [
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMIF(A:A,\"Delhi\",B:B)",
+    "result": "125",
+    "ok": true
+   }
+  },
+  {
+   "id": "sumifs",
+   "kind": "formula",
+   "title": {
+    "en": "Total with two or more conditions",
+    "hi": "Do ya zyada shart ke saath total"
+   },
+   "cues": [
+    "\\b(sum|total|add|jod|टोटल|जोड़|कुल)",
+    "(two|2|both|multiple|more than one|do|dono|दो|दोनों|aur|and)\\s*(condition|criteria|shart|शर्त)|sumifs|\\band\\b.*\\b(and|where)\\b"
+   ],
+   "slots": "crit2",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "Delhi",
+    "crit2_col": "C",
+    "crit2_val": "Paid",
+    "val_col": "B"
+   },
+   "formula": "=SUMIFS({val_col}:{val_col},{crit_col}:{crit_col},\"{crit_val}\",{crit2_col}:{crit2_col},\"{crit2_val}\")",
+   "phrasings": {
+    "en": [
+     "sumifs with two conditions",
+     "sum with multiple criteria excel",
+     "total where city is Delhi and status is Paid",
+     "sum based on two columns condition",
+     "sum where two conditions are true",
+     "total for Delhi in January",
+     "add values matching both region and product",
+     "sum with criteria in two different columns",
+     "total sales of product A in the north"
+    ],
+    "hinglish": [
+     "do shart ke saath total kaise nikale",
+     "city aur status dono match ho to amount jodna hai",
+     "do condition wala sum",
+     "region aur month dono match ho to total",
+     "Delhi aur paid dono ho to jodna hai"
+    ],
+    "hindi": [
+     "दो शर्तों के साथ कुल कैसे निकालें",
+     "दो शर्तों वाला योग",
+     "दोनों शर्तें पूरी हों तो जोड़",
+     "शहर और महीने के हिसाब से कुल"
+    ]
+   },
+   "test": {
+    "en": [
+     "add amounts where region is East and month is January"
+    ],
+    "hinglish": [
+     "sumifs kaise use kare do condition"
+    ],
+    "hindi": [
+     "दो कंडीशन वाला sum फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "Use SUMIFS (the column to add comes first, then each column and its condition):\n\n{f}",
+    "hinglish": "SUMIFS lagao (pehle jodne wala column, phir har column aur uski shart):\n\n{f}",
+    "hindi": "SUMIFS लगाइए (पहले जोड़ने वाला कॉलम, फिर हर कॉलम और उसकी शर्त):\n\n{f}"
+   },
+   "mistake": {
+    "en": "SUMIFS puts the sum column first; SUMIF puts it last. Mixing the order gives a wrong total or #VALUE!.",
+    "hinglish": "SUMIFS mein sum column pehle aata hai, SUMIF mein last. Order ulta hua to total galat ya #VALUE! aata hai.",
+    "hindi": "SUMIFS में जोड़ने वाला कॉलम पहले आता है, SUMIF में आखिर में। क्रम उल्टा हो तो कुल गलत या #VALUE! आता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "City",
+     "B1": "Amount",
+     "C1": "Status",
+     "A2": "Delhi",
+     "B2": 100,
+     "C2": "Paid",
+     "A3": "Delhi",
+     "B3": 40,
+     "C3": "Due",
+     "A4": "Pune",
+     "B4": 70,
+     "C4": "Paid"
+    },
+    "at": "E1",
+    "formula": "=SUMIFS(B:B,A:A,\"Delhi\",C:C,\"Paid\")",
+    "expect": 100
+   },
+   "versions": "Excel 2007 and later, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/sumifs-function-c9e748f5-7ea7-455d-9406-611cebce642b",
+   "keys": [
+    "\\bsumifs\\b",
+    "(\\b(sum|sumifs?|total|add|jod\\w*)\\b|टोटल|जोड़|योग|कुल).*\\b(where|if|jahan|for)\\b.+\\b(and|aur)\\b",
+    "(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)"
+   ],
+   "need": [
+    "\\b(sum|sumifs?|total|add|jod\\w*)\\b|टोटल|जोड़|योग|कुल",
+    "\\b(and|aur|both|dono|multiple)\\b|different columns|दोनों|और|sumifs|countifs|(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)"
+   ],
+   "not_cues": [],
+   "beats": [
+    "sumif"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMIFS(B:B,A:A,\"Delhi\",C:C,\"Paid\")",
+    "result": "100",
+    "ok": true
+   }
+  },
+  {
+   "id": "countif",
+   "kind": "formula",
+   "title": {
+    "en": "Count the rows that match a condition",
+    "hi": "Shart wali rows ginna"
+   },
+   "cues": [
+    "\\b(count|how many|kitne|kitni|gin|ginna|गिनती|कितने|कितनी)\\b",
+    "\\b(where|if|whose|wale|wali|jinka|jahan|with|वाले|वाली|जहाँ)\\b|\\bis\\b|countif|\\b(are|have|has|having|pass|fail|pending|paid|present|absent|yes)\\b|पास|फेल"
+   ],
+   "not_cues": [
+    "\\b(unique|distinct|blank|empty|khali|खाली|अलग)\\b"
+   ],
+   "slots": "crit",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "Delhi"
+   },
+   "formula": "=COUNTIF({crit_col}:{crit_col},\"{crit_val}\")",
+   "phrasings": {
+    "en": [
+     "countif formula",
+     "count how many times Delhi appears in column A",
+     "count cells with a value excel",
+     "count rows where status is paid",
+     "count cells that say Yes",
+     "how many rows have status Pending",
+     "count the number of times a name appears",
+     "count how many marks are above 40",
+     "number of entries for one city"
+    ],
+    "hinglish": [
+     "column A mein Delhi kitni baar hai",
+     "paid wali rows kitni hain ginna hai",
+     "kitni rows mein yes likha hai",
+     "pending kitne hain gino",
+     "ek naam kitni baar aaya hai",
+     "40 se upar kitne hain"
+    ],
+    "hindi": [
+     "कॉलम में दिल्ली कितनी बार है",
+     "कितनी बार नाम आया है",
+     "कितनी पंक्तियों में हाँ लिखा है",
+     "शर्त वाली गिनती कैसे करें",
+     "40 से ऊपर कितने हैं"
+    ]
+   },
+   "test": {
+    "en": [
+     "how many orders are pending in column C"
+    ],
+    "hinglish": [
+     "kitne students pass hain count karna hai"
+    ],
+    "hindi": [
+     "कितने पास हैं गिनना है"
+    ]
+   },
+   "answer": {
+    "en": "Use COUNTIF:\n\n{f}\n\nFor numbers use a condition in quotes, like \">=40\".",
+    "hinglish": "COUNTIF lagao:\n\n{f}\n\nNumber ke liye shart quotes mein, jaise \">=40\".",
+    "hindi": "COUNTIF लगाइए:\n\n{f}\n\nसंख्या के लिए शर्त कोट्स में, जैसे \">=40\"।"
+   },
+   "mistake": {
+    "en": "\"Delhi \" with a trailing space doesn't match \"Delhi\"; clean spaces with TRIM first.",
+    "hinglish": "\"Delhi \" (aakhir mein space) \"Delhi\" se match nahi hota; pehle TRIM se space hatao.",
+    "hindi": "\"Delhi \" (आखिर में स्पेस) \"Delhi\" से मेल नहीं खाता; पहले TRIM से स्पेस हटाइए।"
+   },
+   "example": {
+    "cells": {
+     "A1": "City",
+     "A2": "Delhi",
+     "A3": "Pune",
+     "A4": "Delhi"
+    },
+    "at": "C1",
+    "formula": "=COUNTIF(A:A,\"Delhi\")",
+    "expect": 2
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/countif-function-e0de10c6-f885-4e71-abb4-1f464816df34",
+   "keys": [
+    "\\bcountif\\b",
+    "^(?!.*\\b(blank|empty|unique|distinct|filled|non.?blank|khali)\\b).*\\bcount\\b.{0,25}\\b(entries|rows|cells|times|students|people|orders|items)\\b"
+   ],
+   "need": [
+    "\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी"
+   ],
+   "beats": [
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=COUNTIF(A:A,\"Delhi\")",
+    "result": "2",
+    "ok": true
+   }
+  },
+  {
+   "id": "countifs",
+   "kind": "formula",
+   "title": {
+    "en": "Count with two or more conditions",
+    "hi": "Do shart ke saath ginna"
+   },
+   "cues": [
+    "\\b(count|how many|kitne|kitni|गिन|कितने)",
+    "(two|2|both|multiple|do|dono|दो|दोनों)\\s*(condition|criteria|shart|शर्त)|countifs|\\band\\b"
+   ],
+   "not_cues": [
+    "\\b(unique|distinct|blank|empty)\\b"
+   ],
+   "slots": "crit2",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "Delhi",
+    "crit2_col": "C",
+    "crit2_val": "Paid"
+   },
+   "formula": "=COUNTIFS({crit_col}:{crit_col},\"{crit_val}\",{crit2_col}:{crit2_col},\"{crit2_val}\")",
+   "phrasings": {
+    "en": [
+     "countifs two conditions",
+     "count rows where city is Delhi and status is Paid",
+     "count with multiple criteria",
+     "count rows meeting two criteria",
+     "how many orders are from Delhi and paid",
+     "count where city and status both match"
+    ],
+    "hinglish": [
+     "do condition ke saath count kaise kare",
+     "do shart wali ginti",
+     "Delhi aur paid dono wale kitne hain"
+    ],
+    "hindi": [
+     "दो शर्तों के साथ गिनती",
+     "दो शर्तों वाली गिनती",
+     "दोनों शर्तें मानने वाली पंक्तियाँ गिनें"
+    ]
+   },
+   "test": {
+    "en": [
+     "how many orders are from Pune and delivered"
+    ],
+    "hinglish": [
+     "countifs kaise lagaye"
+    ],
+    "hindi": [
+     "दो कंडीशन वाली गिनती कैसे करें"
+    ]
+   },
+   "answer": {
+    "en": "Use COUNTIFS, one column and condition per pair:\n\n{f}",
+    "hinglish": "COUNTIFS lagao, har column ke saath uski shart:\n\n{f}",
+    "hindi": "COUNTIFS लगाइए, हर कॉलम के साथ उसकी शर्त:\n\n{f}"
+   },
+   "mistake": {
+    "en": "Every range must be the same size (A2:A100 with C2:C100), or COUNTIFS returns #VALUE!.",
+    "hinglish": "Saari ranges ek size ki honi chahiye (A2:A100 ke saath C2:C100), warna #VALUE! aata hai.",
+    "hindi": "सभी रेंज एक ही आकार की हों (A2:A100 के साथ C2:C100), नहीं तो #VALUE! आता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "City",
+     "C1": "Status",
+     "A2": "Delhi",
+     "C2": "Paid",
+     "A3": "Delhi",
+     "C3": "Due",
+     "A4": "Delhi",
+     "C4": "Paid"
+    },
+    "at": "E1",
+    "formula": "=COUNTIFS(A:A,\"Delhi\",C:C,\"Paid\")",
+    "expect": 2
+   },
+   "versions": "Excel 2007 and later, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/countifs-function-dda3dc6e-f74e-4aee-88bc-aa8c2a866842",
+   "keys": [
+    "\\bcountifs\\b",
+    "(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)",
+    "(\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी).*\\b(where|if|jahan|from|are)\\b.+\\b(and|aur)\\b"
+   ],
+   "need": [
+    "\\b(count|countifs?|how many|number of|kitne|kitni|gin\\w*)\\b|गिन\\w*|कितने|कितनी",
+    "\\b(and|aur|both|dono|multiple)\\b|different columns|दोनों|और|sumifs|countifs|(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)"
+   ],
+   "beats": [
+    "countif"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=COUNTIFS(A:A,\"Delhi\",C:C,\"Paid\")",
+    "result": "2",
+    "ok": true
+   }
+  },
+  {
+   "id": "averageif",
+   "kind": "formula",
+   "title": {
+    "en": "Average of the rows that match a condition",
+    "hi": "Shart wali rows ka average"
+   },
+   "cues": [
+    "\\b(average|avg|mean|ausat|औसत)",
+    "\\b(where|if|whose|for|wale|wali|jinka|jahan|वाले|वाली|जहाँ)\\b|\\bis\\b|averageif|\\b(class|department|region|city|team|group)\\b|विभाग|क्षेत्र"
+   ],
+   "slots": "crit",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "Delhi",
+    "val_col": "B"
+   },
+   "formula": "=AVERAGEIF({crit_col}:{crit_col},\"{crit_val}\",{val_col}:{val_col})",
+   "phrasings": {
+    "en": [
+     "averageif formula",
+     "average sales for Delhi only",
+     "average where column A is Delhi",
+     "average of values that match a condition",
+     "mean salary for the sales department",
+     "average score where class is 10B",
+     "average amount for one region"
+    ],
+    "hinglish": [
+     "sirf Delhi ka average kaise nikale",
+     "condition wala average",
+     "ek department ki average salary",
+     "sirf ek region ka average"
+    ],
+    "hindi": [
+     "सिर्फ दिल्ली का औसत कैसे निकालें",
+     "शर्त वाला औसत कैसे निकालें",
+     "एक विभाग का औसत वेतन",
+     "एक क्षेत्र का औसत"
+    ]
+   },
+   "test": {
+    "en": [
+     "average marks of class 10A students"
+    ],
+    "hinglish": [
+     "north region ka average sale chahiye"
+    ],
+    "hindi": [
+     "शर्त वाला औसत"
+    ]
+   },
+   "answer": {
+    "en": "Use AVERAGEIF:\n\n{f}\n\nFor two or more conditions use AVERAGEIFS (average column first).",
+    "hinglish": "AVERAGEIF lagao:\n\n{f}\n\nDo ya zyada shart ke liye AVERAGEIFS (average wala column pehle).",
+    "hindi": "AVERAGEIF लगाइए:\n\n{f}\n\nदो या ज़्यादा शर्तों के लिए AVERAGEIFS (औसत वाला कॉलम पहले)।"
+   },
+   "mistake": {
+    "en": "If no row matches, it returns #DIV/0!; wrap it in IFERROR(...,0) if you want 0.",
+    "hinglish": "Koi row match na ho to #DIV/0! aata hai; 0 chahiye to IFERROR(...,0) mein lapeto.",
+    "hindi": "कोई पंक्ति मेल न खाए तो #DIV/0! आता है; 0 चाहिए तो IFERROR(...,0) में लपेटें।"
+   },
+   "example": {
+    "cells": {
+     "A1": "City",
+     "B1": "Amount",
+     "A2": "Delhi",
+     "B2": 100,
+     "A3": "Pune",
+     "B3": 50,
+     "A4": "Delhi",
+     "B4": 20
+    },
+    "at": "D1",
+    "formula": "=AVERAGEIF(A:A,\"Delhi\",B:B)",
+    "expect": 60
+   },
+   "versions": "Excel 2007 and later, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/averageif-function-faec8e2e-0dec-4308-af69-f5576d8ac642",
+   "keys": [
+    "\\baverageifs?\\b",
+    "(\\b(average|averageifs?|avg|mean|ausat)\\b|औसत).{0,40}\\b(in|for|of|per|each|har|ki|ka|ke)\\b.{0,25}(department|dept|region|city|class|category|group|team|branch|zone|state|विभाग|क्षेत्र|शहर|वर्ग|समूह)"
+   ],
+   "need": [
+    "\\b(average|averageifs?|avg|mean|ausat)\\b|औसत"
+   ],
+   "not_cues": [],
+   "beats": [
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=AVERAGEIF(A:A,\"Delhi\",B:B)",
+    "result": "60",
+    "ok": true
+   }
+  },
+  {
+   "id": "maxifs",
+   "kind": "formula",
+   "title": {
+    "en": "Highest or lowest value for one group",
+    "hi": "Ek group ka sabse zyada ya kam"
+   },
+   "cues": [
+    "\\b(highest|maximum|max|largest|biggest|lowest|minimum|min|smallest|sabse zyada|sabse kam|सबसे ज़्यादा|सबसे कम|अधिकतम|न्यूनतम)",
+    "\\b(per|for each|each|where|for|wale|wali|har|जहाँ|हर|वाले)\\b|maxifs|minifs|region|city|department"
+   ],
+   "slots": "crit",
+   "fill": {
+    "crit_col": "A",
+    "crit_val": "North",
+    "val_col": "B"
+   },
+   "formula": "=MAXIFS({val_col}:{val_col},{crit_col}:{crit_col},\"{crit_val}\")",
+   "phrasings": {
+    "en": [
+     "highest sales per region",
+     "max value where region is North",
+     "maxifs formula",
+     "lowest price for one product",
+     "highest value for one category",
+     "max amount where customer is Ravi",
+     "smallest price in one group",
+     "minimum marks in class 10A",
+     "largest order for each region"
+    ],
+    "hinglish": [
+     "har region ki sabse zyada sale kaise nikale",
+     "ek group ka maximum",
+     "sabse badi sale ek region ki",
+     "ek class ke sabse kam marks"
+    ],
+    "hindi": [
+     "हर क्षेत्र की सबसे ज़्यादा बिक्री",
+     "एक समूह का अधिकतम मान",
+     "एक वर्ग का न्यूनतम",
+     "किसी ग्राहक का सबसे बड़ा ऑर्डर"
+    ]
+   },
+   "test": {
+    "en": [
+     "biggest order amount for customer Ravi"
+    ],
+    "hinglish": [
+     "Delhi ka sabse kam amount chahiye"
+    ],
+    "hindi": [
+     "एक ग्रुप का अधिकतम मान"
+    ]
+   },
+   "answer": {
+    "en": "Use MAXIFS (MINIFS for the lowest):\n\n{f}",
+    "hinglish": "MAXIFS lagao (sabse kam ke liye MINIFS):\n\n{f}",
+    "hindi": "MAXIFS लगाइए (सबसे कम के लिए MINIFS):\n\n{f}"
+   },
+   "mistake": {
+    "en": "MAXIFS needs Excel 2019 or 365; in Excel 2016 use =MAX(IF(A2:A100=\"North\",B2:B100)) entered with Ctrl+Shift+Enter.",
+    "hinglish": "MAXIFS Excel 2019 ya 365 mein hai; Excel 2016 mein =MAX(IF(A2:A100=\"North\",B2:B100)) Ctrl+Shift+Enter se lagao.",
+    "hindi": "MAXIFS Excel 2019 या 365 में है; Excel 2016 में =MAX(IF(A2:A100=\"North\",B2:B100)) Ctrl+Shift+Enter से लगाएँ।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Region",
+     "B1": "Sales",
+     "A2": "North",
+     "B2": 30,
+     "A3": "South",
+     "B3": 90,
+     "A4": "North",
+     "B4": 70
+    },
+    "at": "D1",
+    "formula": "=MAXIFS(B:B,A:A,\"North\")",
+    "expect": 70
+   },
+   "versions": "Excel 2019, Excel 365, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/maxifs-function-dfd611e6-da2c-488a-919b-9b6376b28883",
+   "keys": [
+    "\\b(maxifs|minifs)\\b",
+    "(\\b(highest|maximum|max|maxifs|minifs|largest|biggest|lowest|minimum|min|smallest|sabse)\\b|सबसे|अधिकतम|न्यूनतम).{0,40}\\b(in|for|of|per|each|har|ki|ka|ke)\\b.{0,25}(department|dept|region|city|class|category|group|team|branch|zone|state|विभाग|क्षेत्र|शहर|वर्ग|समूह)"
+   ],
+   "need": [
+    "\\b(highest|maximum|max|maxifs|minifs|largest|biggest|lowest|minimum|min|smallest|sabse)\\b|सबसे|अधिकतम|न्यूनतम"
+   ],
+   "not_cues": [],
+   "beats": [
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=MAXIFS(B:B,A:A,\"North\")",
+    "result": "70",
+    "ok": true
+   }
+  },
+  {
+   "id": "count_unique",
+   "kind": "formula",
+   "title": {
+    "en": "Count unique values",
+    "hi": "Alag-alag values ginna"
+   },
+   "cues": [
+    "\\b(count|how many|kitne|kitni|गिन|कितने)|\\bunique\\b",
+    "\\b(unique|distinct|different|alag|अलग|यूनिक)\\b"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "A"
+   },
+   "formula": "=SUMPRODUCT(({c1}2:{c1}100<>\"\")/COUNTIF({c1}2:{c1}100,{c1}2:{c1}100&\"\"))",
+   "alt": "=COUNTA(UNIQUE(FILTER({c1}2:{c1}100,{c1}2:{c1}100<>\"\")))",
+   "phrasings": {
+    "en": [
+     "count unique values in column A excel",
+     "count distinct names",
+     "how many different customers are there",
+     "count each name only once",
+     "how many unique values",
+     "number of different products in a list"
+    ],
+    "hinglish": [
+     "column mein kitne alag naam hain",
+     "unique values count kaise kare",
+     "har naam ek baar gino",
+     "alag alag values kitni hain",
+     "unique naam kitne hain"
+    ],
+    "hindi": [
+     "कॉलम में कितने अलग नाम हैं",
+     "यूनिक मान कितने हैं",
+     "हर नाम एक बार गिनें",
+     "अलग-अलग मानों की गिनती"
+    ]
+   },
+   "test": {
+    "en": [
+     "number of distinct cities in column B"
+    ],
+    "hinglish": [
+     "kitne alag customers hain ginna hai"
+    ],
+    "hindi": [
+     "यूनिक वैल्यू की गिनती"
+    ]
+   },
+   "answer": {
+    "en": "This works in every Excel version:\n\n{f}\n\nIn Excel 365 it's shorter: {alt}",
+    "hinglish": "Ye har Excel version mein chalta hai:\n\n{f}\n\nExcel 365 mein chhota: {alt}",
+    "hindi": "यह हर Excel संस्करण में चलता है:\n\n{f}\n\nExcel 365 में छोटा: {alt}"
+   },
+   "mistake": {
+    "en": "Set the range to your real rows; blank cells are skipped by the <>\"\" part.",
+    "hinglish": "Range apni asli rows tak rakho; khali cells <>\"\" wale hisse se chhoot jaate hain.",
+    "hindi": "रेंज अपनी असली पंक्तियों तक रखें; खाली सेल <>\"\" वाले हिस्से से छूट जाते हैं।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Name",
+     "A2": "Ravi",
+     "A3": "Amit",
+     "A4": "Ravi",
+     "A5": "Neha"
+    },
+    "at": "C1",
+    "formula": "=SUMPRODUCT((A2:A100<>\"\")/COUNTIF(A2:A100,A2:A100&\"\"))",
+    "expect": 3
+   },
+   "versions": "All Excel versions; the UNIQUE form needs Excel 365 or 2021",
+   "source": "https://support.microsoft.com/en-us/office/count-unique-values-among-duplicates-8d9a69b3-b867-490e-82e0-a929fbc1e273",
+   "keys": [
+    "\\b(unique|distinct)\\b|यूनिक|अलग.अलग"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "countif"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMPRODUCT((A2:A100<>\"\")/COUNTIF(A2:A100,A2:A100&\"\"))",
+    "result": "3",
+    "ok": true
+   }
+  },
+  {
+   "id": "count_blank",
+   "kind": "formula",
+   "title": {
+    "en": "Count blank or filled cells",
+    "hi": "Khali ya bhari cells ginna"
+   },
+   "cues": [
+    "\\b(count|how many|kitne|kitni|गिन|कितने)",
+    "\\b(blank|empty|khali|खाली|filled|non.?blank|not empty|bhare|भरे)\\b"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "A"
+   },
+   "formula": "=COUNTBLANK({c1}2:{c1}100)",
+   "alt": "=COUNTA({c1}2:{c1}100)",
+   "phrasings": {
+    "en": [
+     "count blank cells in a range",
+     "count empty cells excel",
+     "count non blank cells",
+     "number of empty cells",
+     "count cells that are not blank",
+     "how many blanks in a range"
+    ],
+    "hinglish": [
+     "khali cells kitne hain kaise gine",
+     "khali cell gino",
+     "kitne cell bhare hain"
+    ],
+    "hindi": [
+     "खाली सेल कैसे गिनें",
+     "खाली सेल की गिनती",
+     "भरे हुए सेल कितने हैं"
+    ]
+   },
+   "test": {
+    "en": [
+     "how many cells are empty in column D"
+    ],
+    "hinglish": [
+     "bhare hue cells count karne hain"
+    ],
+    "hindi": [
+     "कितने सेल खाली हैं"
+    ]
+   },
+   "answer": {
+    "en": "Blank cells: {f}\nFilled cells: {alt}",
+    "hinglish": "Khali cells: {f}\nBhare cells: {alt}",
+    "hindi": "खाली सेल: {f}\nभरे सेल: {alt}"
+   },
+   "mistake": {
+    "en": "A cell with a formula that shows \"\" counts as blank for COUNTBLANK but as filled for COUNTA.",
+    "hinglish": "Jis cell ka formula \"\" dikhata hai wo COUNTBLANK mein khali aur COUNTA mein bhara gina jaata hai.",
+    "hindi": "जिस सेल का फॉर्मूला \"\" दिखाता है, वह COUNTBLANK में खाली और COUNTA में भरा गिना जाता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Name",
+     "A2": "Ravi",
+     "A4": "Neha"
+    },
+    "at": "C1",
+    "formula": "=COUNTBLANK(A2:A5)",
+    "expect": 2
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/countblank-function-6a92d772-675c-4bee-b346-24af6bd3ac22",
+   "keys": [
+    "\\bcountblank\\b|\\bcounta\\b",
+    "\\bcountblank\\b|\\bcounta\\b|\\b(bhare|khali)\\b|भरे|खाली|\\b(blank|empty)\\s+cells?|non.?blank"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "countif"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=COUNTBLANK(A2:A5)",
+    "result": "2",
+    "ok": true
+   }
+  },
+  {
+   "id": "vlookup",
+   "kind": "formula",
+   "title": {
+    "en": "Bring a value from another table or sheet (VLOOKUP)",
+    "hi": "Doosri table ya sheet se value laana (VLOOKUP)"
+   },
+   "cues": [
+    "vlookup|v lookup|look ?up|lookup|\\b(match|fetch|bring|get|pull|lana|laana|लाना|मिलान)\\b.*\\b(sheet|table|list|शीट)\\b|\\b(from|se)\\s+sheet|दूसरी शीट"
+   ],
+   "not_cues": [
+    "#n/a|\\bn/a\\b|(?<!without any )(?<!without an )(?<!without )(?<!no )\\berror|xlookup|index|two criteria|2 criteria|do shart"
+   ],
+   "slots": "lookup",
+   "fill": {
+    "key": "A2",
+    "sheet": "Sheet2",
+    "col": "2",
+    "last": "B"
+   },
+   "formula": "=VLOOKUP({key},{sheet}!A:{last},{col},FALSE)",
+   "phrasings": {
+    "en": [
+     "how to get price from Sheet2 using vlookup by product code",
+     "vlookup formula",
+     "match data from two sheets",
+     "bring value from another sheet by id",
+     "look up a value from another sheet",
+     "fetch the rate from a price list using the code",
+     "get data from one sheet to another by matching id",
+     "match two lists and bring the name",
+     "find a value in a table and return the next column"
+    ],
+    "hinglish": [
+     "do sheet se data match karna hai vlookup se",
+     "vlookup kaise lagate hain",
+     "doosri sheet se price lana hai",
+     "dusri sheet se value lani hai",
+     "code se naam lana hai",
+     "do list match karke data lana",
+     "master sheet se rate uthana hai"
+    ],
+    "hindi": [
+     "दूसरी शीट से कीमत कैसे लाएँ",
+     "VLOOKUP कैसे लगाएँ",
+     "दूसरी शीट से मान लाना",
+     "कोड से नाम लाना",
+     "दो सूची मिलाकर डेटा लाना",
+     "शीट से शीट में डेटा मिलाना"
+    ]
+   },
+   "test": {
+    "en": [
+     "pull employee name from master sheet using emp id"
+    ],
+    "hinglish": [
+     "product code se rate laana hai dusri sheet se"
+    ],
+    "hindi": [
+     "दो शीट का डेटा मिलाना है"
+    ]
+   },
+   "answer": {
+    "en": "Use VLOOKUP:\n\n{f}\n\nIt looks for {key} in the first column of {sheet}!A:{last} and returns column {col}. FALSE means exact match.",
+    "hinglish": "VLOOKUP lagao:\n\n{f}\n\nYe {key} ko {sheet}!A:{last} ke pehle column mein dhoondta hai aur column {col} deta hai. FALSE matlab exact match.",
+    "hindi": "VLOOKUP लगाइए:\n\n{f}\n\nयह {key} को {sheet}!A:{last} के पहले कॉलम में ढूँढता है और कॉलम {col} देता है। FALSE यानी सटीक मिलान।"
+   },
+   "mistake": {
+    "en": "Leaving out FALSE makes VLOOKUP guess the nearest match and return a wrong price without any error.",
+    "hinglish": "FALSE chhod diya to VLOOKUP nearest match le leta hai aur bina error galat price deta hai.",
+    "hindi": "FALSE छोड़ दिया तो VLOOKUP सबसे नज़दीकी मान ले लेता है और बिना त्रुटि गलत कीमत देता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Code",
+     "A2": "P2",
+     "Sheet2!A1": "Code",
+     "Sheet2!B1": "Price",
+     "Sheet2!A2": "P1",
+     "Sheet2!B2": 10,
+     "Sheet2!A3": "P2",
+     "Sheet2!B3": 25
+    },
+    "at": "B2",
+    "formula": "=VLOOKUP(A2,Sheet2!A:B,2,FALSE)",
+    "expect": 25
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/vlookup-function-0bbc8083-26fe-4963-8ab8-93a18ad188a1",
+   "keys": [
+    "\\bv\\s?lookup\\b|वीलुकअप",
+    "\\bv\\s?lookup\\b.{0,40}\\b(wrong|galat|incorrect|different) (value|result|answer|price|data)"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=VLOOKUP(A2,Sheet2!A:B,2,FALSE)",
+    "result": "25",
+    "ok": true
+   }
+  },
+  {
+   "id": "xlookup",
+   "kind": "formula",
+   "title": {
+    "en": "XLOOKUP, the newer lookup",
+    "hi": "XLOOKUP, naya lookup"
+   },
+   "cues": [
+    "xlookup|x lookup"
+   ],
+   "slots": "lookup",
+   "fill": {
+    "key": "A2",
+    "sheet": "Sheet2",
+    "col": "2"
+   },
+   "formula": "=XLOOKUP({key},{sheet}!A:A,{sheet}!B:B,\"Not found\")",
+   "lab_formula": "=INDEX(Sheet2!B:B,MATCH(A2,Sheet2!A:A,0))",
+   "phrasings": {
+    "en": [
+     "xlookup example",
+     "how to use xlookup",
+     "xlookup formula",
+     "xlookup not found message",
+     "xlookup vs vlookup"
+    ],
+    "hinglish": [
+     "xlookup kaise use kare",
+     "xlookup samjhao"
+    ],
+    "hindi": [
+     "XLOOKUP कैसे लगाएँ",
+     "एक्सलुकअप का उपयोग"
+    ]
+   },
+   "test": {
+    "en": [
+     "xlookup to get price by code"
+    ],
+    "hinglish": [
+     "xlookup ka example do"
+    ],
+    "hindi": [
+     "XLOOKUP का उदाहरण"
+    ]
+   },
+   "answer": {
+    "en": "XLOOKUP needs the column to search and the column to return:\n\n{f}\n\nIt's exact match by default and can look left. It needs Excel 365 or 2021; older Excel: =INDEX({sheet}!B:B,MATCH({key},{sheet}!A:A,0)).",
+    "hinglish": "XLOOKUP mein dhoondne wala column aur wapas dene wala column do:\n\n{f}\n\nDefault exact match hai aur left bhi dekh sakta hai. Excel 365 ya 2021 chahiye; purane Excel mein =INDEX({sheet}!B:B,MATCH({key},{sheet}!A:A,0)).",
+    "hindi": "XLOOKUP में खोजने वाला कॉलम और लौटाने वाला कॉलम दें:\n\n{f}\n\nयह डिफ़ॉल्ट रूप से सटीक मिलान करता है और बाईं ओर भी देख सकता है। Excel 365 या 2021 चाहिए; पुराने Excel में =INDEX({sheet}!B:B,MATCH({key},{sheet}!A:A,0))।"
+   },
+   "mistake": {
+    "en": "In Excel 2016 or 2019 it shows #NAME?; use INDEX/MATCH there.",
+    "hinglish": "Excel 2016 ya 2019 mein #NAME? aata hai; wahan INDEX/MATCH lagao.",
+    "hindi": "Excel 2016 या 2019 में #NAME? आता है; वहाँ INDEX/MATCH लगाइए।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Code",
+     "A2": "P2",
+     "Sheet2!A1": "Code",
+     "Sheet2!B1": "Price",
+     "Sheet2!A2": "P1",
+     "Sheet2!B2": 10,
+     "Sheet2!A3": "P2",
+     "Sheet2!B3": 25
+    },
+    "at": "B2",
+    "formula": "=INDEX(Sheet2!B:B,MATCH(A2,Sheet2!A:A,0))",
+    "expect": 25
+   },
+   "lab_note": "XLOOKUP itself isn't in LibreOffice 24.2; the lab runs the INDEX/MATCH form, which returns the same value.",
+   "versions": "Excel 365, Excel 2021, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/xlookup-function-b7fd680e-6d10-43e6-84f9-88eae8bf5929",
+   "keys": [
+    "\\bx\\s?lookup\\b"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=INDEX(Sheet2!B:B,MATCH(A2,Sheet2!A:A,0))",
+    "result": "25",
+    "ok": true,
+    "note": "XLOOKUP itself isn't in LibreOffice 24.2; the lab runs the INDEX/MATCH form, which returns the same value."
+   }
+  },
+  {
+   "id": "index_match",
+   "kind": "formula",
+   "title": {
+    "en": "INDEX and MATCH (lookup that can look left)",
+    "hi": "INDEX aur MATCH (left mein bhi lookup)"
+   },
+   "cues": [
+    "index.{0,4}match|\\bmatch\\b.*\\bindex\\b|look(ing)? left|left lookup|ulta lookup"
+   ],
+   "not_cues": [
+    "two criteria|2 criteria|multiple criteria|two conditions|do shart|दो शर्त"
+   ],
+   "slots": "lookup",
+   "fill": {
+    "key": "A2",
+    "sheet": "Sheet2",
+    "col": "2"
+   },
+   "formula": "=INDEX({sheet}!B:B,MATCH({key},{sheet}!A:A,0))",
+   "phrasings": {
+    "en": [
+     "index match formula",
+     "how to use index and match",
+     "lookup a value to the left",
+     "index match instead of vlookup when the id is on the right",
+     "lookup to the left side",
+     "index and match together"
+    ],
+    "hinglish": [
+     "index match kaise lagaye",
+     "index match samjhao",
+     "left side wala lookup"
+    ],
+    "hindi": [
+     "INDEX MATCH कैसे लगाएँ",
+     "इंडेक्स और मैच साथ में",
+     "इंडेक्स मैच कैसे लगाएँ"
+    ]
+   },
+   "test": {
+    "en": [
+     "index match instead of vlookup"
+    ],
+    "hinglish": [
+     "index match ka formula batao"
+    ],
+    "hindi": [
+     "इंडेक्स मैच फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nMATCH finds the row of {key} in {sheet}!A:A (0 = exact), INDEX returns that row from {sheet}!B:B. The return column can be on either side.",
+    "hinglish": "{f}\n\nMATCH {sheet}!A:A mein {key} ki row dhoondta hai (0 = exact), INDEX {sheet}!B:B se wahi row deta hai. Return column kisi bhi taraf ho sakta hai.",
+    "hindi": "{f}\n\nMATCH {sheet}!A:A में {key} की पंक्ति ढूँढता है (0 = सटीक), INDEX {sheet}!B:B से वही पंक्ति देता है। लौटाने वाला कॉलम किसी भी तरफ हो सकता है।"
+   },
+   "mistake": {
+    "en": "Without the 0 in MATCH it assumes sorted data and can return the wrong row.",
+    "hinglish": "MATCH mein 0 na ho to wo sorted data maanta hai aur galat row de sakta hai.",
+    "hindi": "MATCH में 0 न हो तो वह क्रमबद्ध डेटा मानता है और गलत पंक्ति दे सकता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Code",
+     "A2": "P2",
+     "Sheet2!A1": "Code",
+     "Sheet2!B1": "Price",
+     "Sheet2!A2": "P1",
+     "Sheet2!B2": 10,
+     "Sheet2!A3": "P2",
+     "Sheet2!B3": 25
+    },
+    "at": "B2",
+    "formula": "=INDEX(Sheet2!B:B,MATCH(A2,Sheet2!A:A,0))",
+    "expect": 25
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/look-up-values-with-vlookup-index-or-match-68297403-7c3c-4150-9e3c-4d348188976b",
+   "keys": [
+    "\\bindex\\b.{0,6}\\bmatch\\b|इंडेक्स\\s*मैच",
+    "look(ing|s)? (up )?(to the )?left|left lookup|left of the|column on the left|baayein|बाईं"
+   ],
+   "need": [],
+   "beats": [
+    "vlookup"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=INDEX(Sheet2!B:B,MATCH(A2,Sheet2!A:A,0))",
+    "result": "25",
+    "ok": true
+   }
+  },
+  {
+   "id": "lookup_two_criteria",
+   "kind": "formula",
+   "title": {
+    "en": "Lookup with two conditions",
+    "hi": "Do shart ke saath lookup"
+   },
+   "cues": [
+    "index.{0,4}match|lookup|vlookup|xlookup|find|dhoondh|ढूँढ",
+    "(two|2|multiple|both|do|dono|दो|दोनों)\\s*(criteria|condition|columns?|shart|शर्त)"
+   ],
+   "slots": "none",
+   "fill": {},
+   "formula": "=INDEX(C2:C100,MATCH(1,INDEX((A2:A100=F1)*(B2:B100=G1),0),0))",
+   "phrasings": {
+    "en": [
+     "index match with two criteria",
+     "vlookup with two conditions",
+     "lookup based on two columns",
+     "lookup using two columns",
+     "find a value that matches two conditions",
+     "vlookup with name and date both"
+    ],
+    "hinglish": [
+     "do shart ke saath vlookup kaise kare",
+     "do column match karke value lana",
+     "do criteria wala lookup"
+    ],
+    "hindi": [
+     "दो शर्तों वाला लुकअप",
+     "दो कॉलम मिलाकर मान खोजें",
+     "दो शर्तों से लुकअप"
+    ]
+   },
+   "test": {
+    "en": [
+     "find price where product and size both match"
+    ],
+    "hinglish": [
+     "index match do criteria"
+    ],
+    "hindi": [
+     "दो कॉलम मिलाकर मान लाना"
+    ]
+   },
+   "answer": {
+    "en": "With the two values in F1 and G1, and the columns to match in A and B:\n\n{f}\n\nIt returns C from the first row where A = F1 and B = G1. No Ctrl+Shift+Enter needed.",
+    "hinglish": "Dono values F1 aur G1 mein, match wale columns A aur B:\n\n{f}\n\nPehli row jahan A = F1 aur B = G1, uska C deta hai. Ctrl+Shift+Enter ki zaroorat nahi.",
+    "hindi": "दोनों मान F1 और G1 में, मिलाने वाले कॉलम A और B:\n\n{f}\n\nपहली पंक्ति जहाँ A = F1 और B = G1, उसका C देता है। Ctrl+Shift+Enter की ज़रूरत नहीं।"
+   },
+   "mistake": {
+    "en": "All three ranges must cover the same rows, or MATCH lands on the wrong row.",
+    "hinglish": "Teeno ranges same rows ki honi chahiye, warna MATCH galat row pe jaata hai.",
+    "hindi": "तीनों रेंज समान पंक्तियों की हों, नहीं तो MATCH गलत पंक्ति पर जाता है।"
+   },
+   "example": {
+    "cells": {
+     "A1": "Product",
+     "B1": "Size",
+     "C1": "Price",
+     "A2": "Shirt",
+     "B2": "M",
+     "C2": 300,
+     "A3": "Shirt",
+     "B3": "L",
+     "C3": 350,
+     "A4": "Pant",
+     "B4": "L",
+     "C4": 500,
+     "F1": "Shirt",
+     "G1": "L"
+    },
+    "at": "H1",
+    "formula": "=INDEX(C2:C100,MATCH(1,INDEX((A2:A100=F1)*(B2:B100=G1),0),0))",
+    "expect": 350
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/look-up-values-with-vlookup-index-or-match-68297403-7c3c-4150-9e3c-4d348188976b",
+   "keys": [
+    "(lookup|vlookup|xlookup|index|match|find|dhoondh\\w*|laa?na|nikal\\w*|खोज\\w*|लुकअप|लाना|मान).{0,40}(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)",
+    "(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम).{0,40}(lookup|vlookup|xlookup|index|match|find|dhoondh\\w*|laa?na|nikal\\w*|खोज\\w*|लुकअप|लाना|मान)",
+    "^(?!.*\\b(sum|total|count|add|average|kitne|gin\\w*|jod\\w*)\\b).*\\b(both|dono)\\b.{0,15}\\bmatch"
+   ],
+   "need": [
+    "\\b(and|aur|both|dono|multiple)\\b|different columns|दोनों|और|sumifs|countifs|(?<![\\w])(two|2|both|multiple|do|dono|दो|दोनों)\\s+(criteria|conditions?|condition|columns?|shart|शर्त\\w*|कंडीशन|कॉलम)"
+   ],
+   "not_cues": [],
+   "beats": [
+    "vlookup",
+    "index_match",
+    "xlookup",
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=INDEX(C2:C100,MATCH(1,INDEX((A2:A100=F1)*(B2:B100=G1),0),0))",
+    "result": "350",
+    "ok": true
+   }
+  },
+  {
+   "id": "if_basic",
+   "kind": "formula",
+   "title": {
+    "en": "IF: show one thing or another",
+    "hi": "IF: ek ya doosri cheez dikhana"
+   },
+   "cues": [
+    "\\bif\\b|\\bagar\\b|\\bअगर\\b|\\bto\\b.*\\bwarna\\b|else|nahi to|नहीं तो|warna|वरना",
+    "(pass|fail|yes|no|else|warna|nahi to|then|otherwise|वरना|नहीं तो|>=|<=|>|<|more than|less than|zyada|kam)"
+   ],
+   "not_cues": [
+    "#|error|iferror|grade|\\b(a|b|c)\\s*grade|nested|ifs\\b|sumif|countif|averageif"
+   ],
+   "slots": "if",
+   "fill": {
+    "c1": "B2",
+    "op": ">=",
+    "num": "40",
+    "yes": "Pass",
+    "no": "Fail"
+   },
+   "formula": "=IF({c1}{op}{num},\"{yes}\",\"{no}\")",
+   "phrasings": {
+    "en": [
+     "IF marks in B2 >= 40 then Pass else Fail",
+     "if formula excel",
+     "if value is more than 100 show yes else no",
+     "show Yes if value is above target",
+     "if cell is greater than 50 write High",
+     "if else in excel",
+     "how does the IF function work"
+    ],
+    "hinglish": [
+     "agar marks 40 se zyada to pass warna fail",
+     "if formula kaise lagaye",
+     "agar value 50 se zyada to High",
+     "if else kaise lagaye excel mein",
+     "if function samjhao"
+    ],
+    "hindi": [
+     "अगर अंक 40 से ज़्यादा हों तो पास वरना फेल",
+     "अगर मान 50 से ज़्यादा हो तो हाई लिखें",
+     "IF फ़ंक्शन का उपयोग",
+     "अगर वरना वाला फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "if sales above 5000 show Target met otherwise Not met"
+    ],
+    "hinglish": [
+     "agar amount 1000 se kam hai to Low likho"
+    ],
+    "hindi": [
+     "IF फॉर्मूला कैसे लगाएँ"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nThe test comes first, then what to show when it's true, then when it's false. Copy it down the column.",
+    "hinglish": "{f}\n\nPehle shart, phir sahi hone pe kya dikhe, phir galat hone pe. Neeche tak copy karo.",
+    "hindi": "{f}\n\nपहले शर्त, फिर सही होने पर क्या दिखे, फिर गलत होने पर। नीचे तक कॉपी करें।"
+   },
+   "mistake": {
+    "en": "Text results need double quotes (\"Pass\"); without them Excel shows #NAME?.",
+    "hinglish": "Text result double quotes mein chahiye (\"Pass\"); bina quotes #NAME? aata hai.",
+    "hindi": "टेक्स्ट परिणाम डबल कोट्स में चाहिए (\"Pass\"); बिना कोट्स #NAME? आता है।"
+   },
+   "example": {
+    "cells": {
+     "B1": "Marks",
+     "B2": 52
+    },
+    "at": "C2",
+    "formula": "=IF(B2>=40,\"Pass\",\"Fail\")",
+    "expect": "Pass"
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/if-function-69aed7c9-4e8a-4755-a9bc-aa8bbff73be2",
+   "keys": [
+    "\\bif (function|formula|else|statement)\\b|\\bif\\s*(फॉर्मूला|फ़ंक्शन)|if.?else|अगर.{0,30}(तो|वरना)|\\bagar\\b.{0,40}\\b(to|warna)\\b|\\bthen\\b.{0,30}\\b(else|otherwise)\\b"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=IF(B2>=40,\"Pass\",\"Fail\")",
+    "result": "Pass",
+    "ok": true
+   }
+  },
+  {
+   "id": "grades_ifs",
+   "kind": "formula",
+   "title": {
+    "en": "Grades from marks (several IF levels)",
+    "hi": "Marks se grade (kai IF)"
+   },
+   "cues": [
+    "grade|nested if|multiple if|ifs\\b|division|first division|kai if|bahut saare if|ग्रेड",
+    "."
+   ],
+   "not_cues": [
+    "#|error"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "B2"
+   },
+   "formula": "=IF({c1}>=90,\"A\",IF({c1}>=75,\"B\",IF({c1}>=60,\"C\",IF({c1}>=40,\"D\",\"F\"))))",
+   "alt": "=IFS({c1}>=90,\"A\",{c1}>=75,\"B\",{c1}>=60,\"C\",{c1}>=40,\"D\",TRUE,\"F\")",
+   "phrasings": {
+    "en": [
+     "grade formula in excel from marks",
+     "nested if for grades",
+     "ifs function example",
+     "grade A B C from score",
+     "multiple if conditions for grading",
+     "assign grade from percentage"
+    ],
+    "hinglish": [
+     "marks se grade kaise nikale excel mein",
+     "percentage se grade",
+     "kai if laga ke grade"
+    ],
+    "hindi": [
+     "अंकों से ग्रेड कैसे निकालें",
+     "प्रतिशत से ग्रेड",
+     "कई IF वाला फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "assign A B C grade based on percentage"
+    ],
+    "hinglish": [
+     "grade wala formula chahiye"
+    ],
+    "hindi": [
+     "ग्रेड का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "Check the highest level first:\n\n{f}\n\nIn Excel 2019/365: {alt}\nChange the cut-offs to yours.",
+    "hinglish": "Sabse upar wala level pehle check karo:\n\n{f}\n\nExcel 2019/365 mein: {alt}\nCut-off apne hisaab se badlo.",
+    "hindi": "सबसे ऊँचा स्तर पहले जाँचें:\n\n{f}\n\nExcel 2019/365 में: {alt}\nसीमाएँ अपने हिसाब से बदलें।"
+   },
+   "mistake": {
+    "en": "Checking >=40 first gives everyone above 40 a D; the order must go from highest to lowest.",
+    "hinglish": ">=40 pehle check kiya to 40 se upar sabko D milega; order upar se neeche hona chahiye.",
+    "hindi": ">=40 पहले जाँचा तो 40 से ऊपर सबको D मिलेगा; क्रम ऊपर से नीचे होना चाहिए।"
+   },
+   "example": {
+    "cells": {
+     "B1": "Marks",
+     "B2": 78
+    },
+    "at": "C2",
+    "formula": "=IF(B2>=90,\"A\",IF(B2>=75,\"B\",IF(B2>=60,\"C\",IF(B2>=40,\"D\",\"F\"))))",
+    "expect": "B"
+   },
+   "versions": "All Excel versions; IFS needs Excel 2019 or 365",
+   "source": "https://support.microsoft.com/en-us/office/ifs-function-36329a26-37b2-467c-972b-4a39bd951d45",
+   "keys": [
+    "\\bgrades?\\b|ग्रेड|\\bifs\\b"
+   ],
+   "need": [],
+   "beats": [
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=IF(B2>=90,\"A\",IF(B2>=75,\"B\",IF(B2>=60,\"C\",IF(B2>=40,\"D\",\"F\"))))",
+    "result": "B",
+    "ok": true
+   }
+  },
+  {
+   "id": "iferror",
+   "kind": "formula",
+   "title": {
+    "en": "Hide errors with IFERROR",
+    "hi": "IFERROR se error chhupana"
+   },
+   "cues": [
+    "iferror|hide.{0,15}(error|#)|show (0|zero|blank).{0,20}(error|#)|error.{0,15}(hide|chhup|blank|0)|#div/0!?.{0,20}(hide|chhup|remove|hata)|छिपा"
+   ],
+   "slots": "none",
+   "fill": {},
+   "formula": "=IFERROR(A2/B2,0)",
+   "phrasings": {
+    "en": [
+     "#DIV/0! error how to hide",
+     "iferror formula",
+     "show 0 instead of error",
+     "hide #N/A in vlookup",
+     "hide errors in formulas",
+     "show blank when error",
+     "remove error values and show zero"
+    ],
+    "hinglish": [
+     "error ki jagah 0 kaise dikhaye",
+     "error chhupana hai",
+     "error ki jagah khali dikhao"
+    ],
+    "hindi": [
+     "त्रुटि की जगह 0 कैसे दिखाएँ",
+     "त्रुटि छिपाना है",
+     "एरर की जगह खाली दिखाएँ",
+     "गलती वाले मान छिपाएँ"
+    ]
+   },
+   "test": {
+    "en": [
+     "replace #N/A with blank"
+    ],
+    "hinglish": [
+     "#div/0 hatana hai"
+    ],
+    "hindi": [
+     "एरर छिपाना है"
+    ]
+   },
+   "answer": {
+    "en": "Wrap the formula in IFERROR and give what to show instead:\n\n{f}\n\nUse \"\" to show a blank. For VLOOKUP: =IFERROR(VLOOKUP(A2,Sheet2!A:B,2,FALSE),\"Not found\").",
+    "hinglish": "Formula ko IFERROR mein lapeto aur error ki jagah kya dikhe wo do:\n\n{f}\n\nKhali ke liye \"\". VLOOKUP ke liye: =IFERROR(VLOOKUP(A2,Sheet2!A:B,2,FALSE),\"Not found\").",
+    "hindi": "फॉर्मूले को IFERROR में लपेटें और त्रुटि की जगह क्या दिखे वह दें:\n\n{f}\n\nखाली के लिए \"\"। VLOOKUP के लिए: =IFERROR(VLOOKUP(A2,Sheet2!A:B,2,FALSE),\"Not found\")।"
+   },
+   "mistake": {
+    "en": "IFERROR hides every error, including real mistakes like a typo in a range; fix the cause first, then hide what's expected.",
+    "hinglish": "IFERROR har error chhupa deta hai, asli galti bhi; pehle wajah theek karo, phir expected error chhupao.",
+    "hindi": "IFERROR हर त्रुटि छिपा देता है, असली गलती भी; पहले कारण ठीक करें, फिर अपेक्षित त्रुटि छिपाएँ।"
+   },
+   "example": {
+    "cells": {
+     "A2": 10,
+     "B2": 0
+    },
+    "at": "C2",
+    "formula": "=IFERROR(A2/B2,0)",
+    "expect": 0
+   },
+   "versions": "Excel 2007 and later, Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/iferror-function-c526fd07-caeb-47b8-8bb6-63f3e417f611",
+   "keys": [
+    "\\biferror\\b",
+    "(#\\S+|\\berror\\w*|एरर|त्रुटि).{0,30}(hide|replace|hatana|hatao|chhupa\\w*|छिपा\\w*|हटा\\w*|instead|की जगह|blank)",
+    "(hide|replace|hatana|hatao|chhup\\w*|instead of|ki jagah|की जगह|छिपा\\w*|show (a )?(blank|0|zero)|blank instead).{0,30}(#|error|errors|n/a|एरर|त्रुटि)"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "err_div0",
+    "err_na",
+    "if_basic"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=IFERROR(A2/B2,0)",
+    "result": "0",
+    "ok": true
+   }
+  },
+  {
+   "id": "first_name",
+   "kind": "formula",
+   "title": {
+    "en": "First name from a full name",
+    "hi": "Poore naam se pehla naam"
+   },
+   "cues": [
+    "first name|pehla naam|पहला नाम|first word|pehla shabd"
+   ],
+   "not_cues": [
+    "join|combine|and last|aur last|जोड़"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=LEFT({c1},FIND(\" \",{c1}&\" \")-1)",
+   "phrasings": {
+    "en": [
+     "extract first name from full name in A2",
+     "get first name excel",
+     "first word of a cell",
+     "get the first part of a name",
+     "split first name from name"
+    ],
+    "hinglish": [
+     "full name se first name kaise nikale",
+     "naam ka pehla shabd",
+     "first name alag karo"
+    ],
+    "hindi": [
+     "पूरे नाम से पहला नाम कैसे निकालें",
+     "नाम का पहला शब्द",
+     "पहला नाम निकालना"
+    ]
+   },
+   "test": {
+    "en": [
+     "separate first name from name column"
+    ],
+    "hinglish": [
+     "naam ka pehla hissa chahiye"
+    ],
+    "hindi": [
+     "पहला नाम अलग करना है"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nIt takes everything before the first space. The &\" \" keeps it working for one-word names.",
+    "hinglish": "{f}\n\nPehle space se pehle ka sab le leta hai. &\" \" se ek shabd wale naam pe bhi chalta hai.",
+    "hindi": "{f}\n\nपहले स्पेस से पहले का सब ले लेता है। &\" \" से एक शब्द वाले नाम पर भी चलता है।"
+   },
+   "mistake": {
+    "en": "Names with a leading space give a blank; use TRIM({c1}) inside first.",
+    "hinglish": "Shuru mein space ho to khali aata hai; andar TRIM({c1}) lagao.",
+    "hindi": "शुरुआत में स्पेस हो तो खाली आता है; अंदर TRIM({c1}) लगाएँ।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Ravi Kumar Sharma"
+    },
+    "at": "B2",
+    "formula": "=LEFT(A2,FIND(\" \",A2&\" \")-1)",
+    "expect": "Ravi"
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/split-text-into-different-columns-with-functions-49ec57f9-3d5a-44b2-82da-50dded6e4a68",
+   "keys": [
+    "first name|पहला नाम|pehla naam|first word|pehla shabd",
+    "(text|word|part|everything) before (the )?(first )?space|space se pehle"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=LEFT(A2,FIND(\" \",A2&\" \")-1)",
+    "result": "Ravi",
+    "ok": true
+   }
+  },
+  {
+   "id": "last_name",
+   "kind": "formula",
+   "title": {
+    "en": "Last name from a full name",
+    "hi": "Poore naam se aakhri naam"
+   },
+   "cues": [
+    "last name|surname|aakhri naam|antim naam|उपनाम|last word|आखिरी नाम"
+   ],
+   "not_cues": [
+    "join|combine|first and|aur first|जोड़"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=TRIM(RIGHT(SUBSTITUTE({c1},\" \",REPT(\" \",100)),100))",
+   "phrasings": {
+    "en": [
+     "extract last name excel",
+     "get surname from full name",
+     "last word in a cell",
+     "last part of a name",
+     "surname from name column"
+    ],
+    "hinglish": [
+     "naam se surname kaise nikale",
+     "naam ka aakhri shabd",
+     "surname alag karo"
+    ],
+    "hindi": [
+     "नाम से उपनाम कैसे निकालें",
+     "नाम का आखिरी शब्द",
+     "उपनाम अलग करें",
+     "आखिरी नाम अलग करना"
+    ]
+   },
+   "test": {
+    "en": [
+     "take the last name out of the name column"
+    ],
+    "hinglish": [
+     "last name alag karna hai"
+    ],
+    "hindi": [
+     "आखिरी नाम निकालना है"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nIt returns the last word, so it works for two- and three-part names.",
+    "hinglish": "{f}\n\nAakhri shabd deta hai, isliye 2 ya 3 hisse wale naam pe chalta hai.",
+    "hindi": "{f}\n\nआखिरी शब्द देता है, इसलिए 2 या 3 हिस्सों वाले नाम पर चलता है।"
+   },
+   "mistake": {
+    "en": "Names that end with a title like \"Jr\" return the title; check those rows.",
+    "hinglish": "Naam ke aakhir mein \"Jr\" jaisa title ho to wahi aata hai; un rows ko dekh lo.",
+    "hindi": "नाम के आखिर में \"Jr\" जैसा शीर्षक हो तो वही आता है; उन पंक्तियों को देख लें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Ravi Kumar Sharma"
+    },
+    "at": "B2",
+    "formula": "=TRIM(RIGHT(SUBSTITUTE(A2,\" \",REPT(\" \",100)),100))",
+    "expect": "Sharma"
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/split-text-into-different-columns-with-functions-49ec57f9-3d5a-44b2-82da-50dded6e4a68",
+   "keys": [
+    "last name|surname|आखिरी नाम|उपनाम|aakhri naam|last word"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=TRIM(RIGHT(SUBSTITUTE(A2,\" \",REPT(\" \",100)),100))",
+    "result": "Sharma",
+    "ok": true
+   }
+  },
+  {
+   "id": "join_text",
+   "kind": "formula",
+   "title": {
+    "en": "Join text from two cells",
+    "hi": "Do cells ka text jodna"
+   },
+   "cues": [
+    "\\b(join|combine|merge|concatenate|concat|add|jod|jodna|milana|जोड़|मिला)",
+    "(name|naam|text|cells?|columns?|नाम|first.*last|and last|aur last)"
+   ],
+   "not_cues": [
+    "\\bsum|total|amount|number|cells? (with|that)|merge cells|unmerge|split|alag",
+    "\\b(files?|workbooks?|sheets)\\b|फ़ाइल|फाइल"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2",
+    "c2": "B2"
+   },
+   "formula": "={c1}&\" \"&{c2}",
+   "alt": "=TEXTJOIN(\", \",TRUE,A2:D2)",
+   "phrasings": {
+    "en": [
+     "join first name and last name with a space",
+     "concatenate two cells excel",
+     "combine text from two columns",
+     "put two cells together in one",
+     "join city and state with a comma",
+     "combine first and last name",
+     "concatenate with a space"
+    ],
+    "hinglish": [
+     "first name aur last name jodna hai",
+     "do cell ko ek mein jodna",
+     "naam aur surname ek cell mein",
+     "text ko comma ke saath jodo"
+    ],
+    "hindi": [
+     "पहला और आखिरी नाम जोड़ना है",
+     "दो सेल को एक में जोड़ें",
+     "नाम और उपनाम एक सेल में",
+     "कॉलम का टेक्स्ट मिलाएँ"
+    ]
+   },
+   "test": {
+    "en": [
+     "merge city and state into one cell with a comma"
+    ],
+    "hinglish": [
+     "do column ka text ek mein karna hai"
+    ],
+    "hindi": [
+     "दो कॉलम का टेक्स्ट जोड़ें"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nThe \" \" puts a space between them. To join a whole row with commas and skip blanks: {alt}",
+    "hinglish": "{f}\n\n\" \" beech mein space daalta hai. Poori row comma ke saath jodni ho aur khali chhodne ho: {alt}",
+    "hindi": "{f}\n\n\" \" बीच में स्पेस डालता है। पूरी पंक्ति कॉमा के साथ जोड़नी हो और खाली छोड़ने हों: {alt}"
+   },
+   "mistake": {
+    "en": "Joining a date shows its serial number; use TEXT(date,\"dd-mm-yyyy\") inside.",
+    "hinglish": "Date jodne pe number dikhta hai; andar TEXT(date,\"dd-mm-yyyy\") lagao.",
+    "hindi": "तारीख जोड़ने पर संख्या दिखती है; अंदर TEXT(date,\"dd-mm-yyyy\") लगाएँ।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Ravi",
+     "B2": "Sharma"
+    },
+    "at": "C2",
+    "formula": "=A2&\" \"&B2",
+    "expect": "Ravi Sharma"
+   },
+   "versions": "All Excel versions; TEXTJOIN needs Excel 2019 or 365",
+   "source": "https://support.microsoft.com/en-us/office/combine-text-from-two-or-more-cells-into-one-cell-81ba0946-ce78-42ed-b3c3-21340eb164a6",
+   "keys": [
+    "textjoin|concatenate|\\bconcat\\b",
+    "\\b(join|combine|merge|jod\\w*)\\s+[A-Z]{1,2}\\d+\\s+(and|&|aur|with|or)\\s+[A-Z]{1,2}\\d+",
+    "\\btext\\b.{0,20}\\bek (mein|me|cell)\\b|ek (cell|column) mein (karna|lana|jodna)|एक (सेल|कॉलम) में",
+    "\\b(combine|concatenate|concat|join|merge)\\b.{0,40}\\bwith an? (dash|hyphen|slash|comma|space|underscore)",
+    "\\b(combine|concatenate|concat|join|merge)\\b.{0,40}\\b(into one|in one|one cell|together|with a (comma|space))"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=A2&\" \"&B2",
+    "result": "Ravi Sharma",
+    "ok": true
+   }
+  },
+  {
+   "id": "trim_spaces",
+   "kind": "formula",
+   "title": {
+    "en": "Remove extra spaces",
+    "hi": "Extra space hatana"
+   },
+   "cues": [
+    "\\b(space|spaces|trim|स्पेस)\\b"
+   ],
+   "not_cues": [
+    "disk|storage"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=TRIM({c1})",
+   "alt": "=TRIM(SUBSTITUTE({c1},CHAR(160),\" \"))",
+   "phrasings": {
+    "en": [
+     "remove extra spaces from text in excel",
+     "trim function",
+     "delete leading and trailing spaces",
+     "remove leading spaces",
+     "extra spaces in names"
+    ],
+    "hinglish": [
+     "text se extra space kaise hataye",
+     "space hatao text se"
+    ],
+    "hindi": [
+     "टेक्स्ट से फालतू स्पेस कैसे हटाएँ",
+     "फालतू स्पेस हटाएँ",
+     "नाम में अतिरिक्त स्पेस"
+    ]
+   },
+   "test": {
+    "en": [
+     "clean spaces in names column"
+    ],
+    "hinglish": [
+     "naam mein faltu space hai"
+    ],
+    "hindi": [
+     "अतिरिक्त स्पेस हटाने का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nIt removes spaces at both ends and leaves single spaces between words. Data copied from a website may have non-breaking spaces; for those: {alt}",
+    "hinglish": "{f}\n\nDono taraf ke space hatata hai aur shabdon ke beech ek space rakhta hai. Website se copy data mein alag space ho sakta hai; uske liye: {alt}",
+    "hindi": "{f}\n\nदोनों तरफ के स्पेस हटाता है और शब्दों के बीच एक स्पेस रखता है। वेबसाइट से कॉपी डेटा में अलग स्पेस हो सकता है; उसके लिए: {alt}"
+   },
+   "mistake": {
+    "en": "The result is a formula; copy the column and Paste Special > Values to keep the clean text.",
+    "hinglish": "Result formula hai; column copy karke Paste Special > Values karo.",
+    "hindi": "परिणाम फॉर्मूला है; कॉलम कॉपी करके Paste Special > Values करें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "  Ravi   Sharma "
+    },
+    "at": "B2",
+    "formula": "=TRIM(A2)",
+    "expect": "Ravi Sharma"
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/trim-function-410388fa-c5df-49c6-b16c-9e5630b479f9",
+   "keys": [
+    "\\btrim\\b"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=TRIM(A2)",
+    "result": "Ravi Sharma",
+    "ok": true
+   }
+  },
+  {
+   "id": "split_text",
+   "kind": "formula",
+   "title": {
+    "en": "Split text by a comma or space",
+    "hi": "Comma ya space se text todna"
+   },
+   "cues": [
+    "\\b(split|separate|break|tod|todna|alag|अलग|तोड़)",
+    "(comma|space|dash|delimiter|character|columns?|कॉमा|कॉलम|,)"
+   ],
+   "not_cues": [
+    "first name|last name|sheet|file"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=TEXTSPLIT({c1},\",\")",
+   "lab_formula": "=TRIM(MID(SUBSTITUTE(A2,\",\",REPT(\" \",100)),1,100))",
+   "phrasings": {
+    "en": [
+     "split text by comma into columns",
+     "separate values by comma excel",
+     "text to columns",
+     "split one column into two",
+     "separate text at a dash",
+     "break full address into city and state"
+    ],
+    "hinglish": [
+     "comma se text alag alag column mein kaise kare",
+     "ek column ko do mein todo",
+     "text ko comma pe alag karo",
+     "cell ka data alag columns mein"
+    ],
+    "hindi": [
+     "कॉमा से टेक्स्ट अलग कॉलम में कैसे करें",
+     "एक कॉलम को दो में बाँटें",
+     "टेक्स्ट को अलग करना",
+     "सेल का डेटा तोड़ना"
+    ]
+   },
+   "test": {
+    "en": [
+     "break address into parts at each comma"
+    ],
+    "hinglish": [
+     "ek cell ka data todna hai"
+    ],
+    "hindi": [
+     "टेक्स्ट को कॉलम में बाँटना है"
+    ]
+   },
+   "answer": {
+    "en": "Without a formula: select the column, Data > Text to Columns > Delimited > Comma.\nExcel 365 formula: {f}\nOlder Excel, piece n (here 1): =TRIM(MID(SUBSTITUTE({c1},\",\",REPT(\" \",100)),(1-1)*100+1,100))",
+    "hinglish": "Bina formula: column select karo, Data > Text to Columns > Delimited > Comma.\nExcel 365 formula: {f}\nPurane Excel mein hissa n (yahan 1): =TRIM(MID(SUBSTITUTE({c1},\",\",REPT(\" \",100)),(1-1)*100+1,100))",
+    "hindi": "बिना फॉर्मूला: कॉलम चुनें, Data > Text to Columns > Delimited > Comma।\nExcel 365 फॉर्मूला: {f}\nपुराने Excel में हिस्सा n (यहाँ 1): =TRIM(MID(SUBSTITUTE({c1},\",\",REPT(\" \",100)),(1-1)*100+1,100))"
+   },
+   "mistake": {
+    "en": "Text to Columns overwrites the columns to the right; leave empty columns first.",
+    "hinglish": "Text to Columns right wale columns overwrite kar deta hai; pehle khali columns chhodo.",
+    "hindi": "Text to Columns दाईं ओर के कॉलम मिटा देता है; पहले खाली कॉलम छोड़ें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Mohali, Punjab, India"
+    },
+    "at": "B2",
+    "formula": "=TRIM(MID(SUBSTITUTE(A2,\",\",REPT(\" \",100)),1,100))",
+    "expect": "Mohali"
+   },
+   "lab_note": "TEXTSPLIT isn't in LibreOffice 24.2; the lab runs the older-Excel form for the first piece.",
+   "versions": "TEXTSPLIT: Excel 365; Text to Columns: all versions",
+   "source": "https://support.microsoft.com/en-us/office/textsplit-function-b1ca414e-4c21-4ca0-b1b7-bdecace8a6e7",
+   "keys": [
+    "text to columns|textsplit|\\bsplit\\b"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=TRIM(MID(SUBSTITUTE(A2,\",\",REPT(\" \",100)),1,100))",
+    "result": "Mohali",
+    "ok": true,
+    "note": "TEXTSPLIT isn't in LibreOffice 24.2; the lab runs the older-Excel form for the first piece."
+   }
+  },
+  {
+   "id": "change_case",
+   "kind": "formula",
+   "title": {
+    "en": "Change text to UPPER, lower or Proper case",
+    "hi": "Text ko capital ya small karna"
+   },
+   "cues": [
+    "upper|lower|proper|capital|caps|small letter|title case|uppercase|lowercase|बड़े अक्षर|छोटे अक्षर"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=PROPER({c1})",
+   "alt": "=UPPER({c1})",
+   "phrasings": {
+    "en": [
+     "convert text to proper case",
+     "make all caps in excel",
+     "lowercase formula",
+     "capitalize first letter of every word",
+     "change text to upper case"
+    ],
+    "hinglish": [
+     "naam ko capital letter mein kaise kare",
+     "har shabd ka pehla akshar capital",
+     "small letter ko capital"
+    ],
+    "hindi": [
+     "टेक्स्ट को बड़े अक्षरों में कैसे करें",
+     "हर शब्द का पहला अक्षर कैपिटल",
+     "छोटे अक्षरों को बड़ा करें"
+    ]
+   },
+   "test": {
+    "en": [
+     "first letter capital of each word"
+    ],
+    "hinglish": [
+     "sab small letter mein karna hai"
+    ],
+    "hindi": [
+     "हर शब्द का पहला अक्षर बड़ा"
+    ]
+   },
+   "answer": {
+    "en": "First letter of each word capital: {f}\nAll capitals: {alt}\nAll small: =LOWER({c1})",
+    "hinglish": "Har shabd ka pehla akshar capital: {f}\nSab capital: {alt}\nSab small: =LOWER({c1})",
+    "hindi": "हर शब्द का पहला अक्षर बड़ा: {f}\nसब बड़े: {alt}\nसब छोटे: =LOWER({c1})"
+   },
+   "mistake": {
+    "en": "PROPER turns \"McDonald\" into \"Mcdonald\"; check names like that by hand.",
+    "hinglish": "PROPER \"McDonald\" ko \"Mcdonald\" bana deta hai; aise naam haath se dekho.",
+    "hindi": "PROPER \"McDonald\" को \"Mcdonald\" बना देता है; ऐसे नाम हाथ से देखें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "ravi KUMAR"
+    },
+    "at": "B2",
+    "formula": "=PROPER(A2)",
+    "expect": "Ravi Kumar"
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/proper-function-52a5a283-e8b2-49be-8506-b2887b889f94",
+   "keys": [
+    "\\b(proper|upper|lower)\\b"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=PROPER(A2)",
+    "result": "Ravi Kumar",
+    "ok": true
+   }
+  },
+  {
+   "id": "days_between",
+   "kind": "formula",
+   "title": {
+    "en": "Days between two dates",
+    "hi": "Do dates ke beech ke din"
+   },
+   "cues": [
+    "\\b(days?|din|दिन)\\b",
+    "(between|difference|from.*to|gap|beech|antar|बीच|अंतर|बाकी|left|remaining|till)"
+   ],
+   "not_cues": [
+    "working|work days|weekend|business days|holiday|chhutti|कार्य"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2",
+    "c2": "B2"
+   },
+   "formula": "={c2}-{c1}",
+   "phrasings": {
+    "en": [
+     "days between two dates in excel",
+     "difference between two dates in days",
+     "how many days from A2 to B2",
+     "number of days between start and end date",
+     "days left until due date",
+     "date difference in days"
+    ],
+    "hinglish": [
+     "do date ke beech kitne din hain",
+     "do tarikh ka antar",
+     "kitne din bache hain"
+    ],
+    "hindi": [
+     "दो तारीखों के बीच कितने दिन",
+     "तारीखों के बीच दिन",
+     "कितने दिन बचे हैं"
+    ]
+   },
+   "test": {
+    "en": [
+     "number of days between order date and delivery date"
+    ],
+    "hinglish": [
+     "date ka difference din mein chahiye"
+    ],
+    "hindi": [
+     "तारीखों का अंतर दिनों में"
+    ]
+   },
+   "answer": {
+    "en": "Subtract the earlier date from the later one:\n\n{f}\n\nFormat the result cell as Number (not Date). Days until today: =TODAY()-{c1}.",
+    "hinglish": "Badi date mein se chhoti date ghatao:\n\n{f}\n\nResult cell ko Number format karo (Date nahi). Aaj tak ke din: =TODAY()-{c1}.",
+    "hindi": "बाद वाली तारीख से पहले वाली घटाएँ:\n\n{f}\n\nपरिणाम सेल को Number फॉर्मेट करें (Date नहीं)। आज तक के दिन: =TODAY()-{c1}।"
+   },
+   "mistake": {
+    "en": "Dates typed as text (like 12.03.2026) give #VALUE!; they must be real dates.",
+    "hinglish": "Text mein likhi dates (jaise 12.03.2026) #VALUE! deti hain; asli date honi chahiye.",
+    "hindi": "टेक्स्ट में लिखी तारीखें (जैसे 12.03.2026) #VALUE! देती हैं; असली तारीख होनी चाहिए।"
+   },
+   "example": {
+    "cells": {
+     "A2": "=DATE(2026,1,10)",
+     "B2": "=DATE(2026,3,1)"
+    },
+    "at": "C2",
+    "formula": "=B2-A2",
+    "expect": 50
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/calculate-the-difference-between-two-dates-8235e7c9-b430-44ca-9425-46100a162f38",
+   "keys": [],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=B2-A2",
+    "result": "50",
+    "ok": true
+   }
+  },
+  {
+   "id": "workdays",
+   "kind": "formula",
+   "title": {
+    "en": "Working days between two dates",
+    "hi": "Do dates ke beech working days"
+   },
+   "cues": [
+    "working days?|work days?|business days?|weekdays|excluding weekends?|without (saturday|sunday|weekend)|networkdays|kaam ke din|कार्य दिवस|छुट्टी"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2",
+    "c2": "B2"
+   },
+   "formula": "=NETWORKDAYS({c1},{c2})",
+   "alt": "=NETWORKDAYS.INTL({c1},{c2},11)",
+   "phrasings": {
+    "en": [
+     "working days between two dates excluding weekends",
+     "networkdays formula",
+     "business days between dates",
+     "working days excluding Sundays",
+     "business days between two dates",
+     "count weekdays only"
+    ],
+    "hinglish": [
+     "sunday chhod ke kitne din kaam ke hain",
+     "kaam ke din kitne hain",
+     "sunday chhod ke din gino"
+    ],
+    "hindi": [
+     "शनिवार रविवार छोड़कर कार्य दिवस",
+     "कार्य दिवस कितने हैं",
+     "रविवार छोड़कर दिन गिनें"
+    ]
+   },
+   "test": {
+    "en": [
+     "count weekdays between start and end date"
+    ],
+    "hinglish": [
+     "working days kaise nikale"
+    ],
+    "hindi": [
+     "कितने कार्य दिवस हैं"
+    ]
+   },
+   "answer": {
+    "en": "Monday to Friday, both dates counted: {f}\nOnly Sunday off: {alt}\nAdd a holiday list as the last argument, like =NETWORKDAYS({c1},{c2},H2:H20).",
+    "hinglish": "Monday se Friday, dono dates gini jaati hain: {f}\nSirf Sunday chhutti: {alt}\nChhuttiyon ki list last mein do, jaise =NETWORKDAYS({c1},{c2},H2:H20).",
+    "hindi": "सोमवार से शुक्रवार, दोनों तारीखें गिनी जाती हैं: {f}\nसिर्फ रविवार छुट्टी: {alt}\nछुट्टियों की सूची आखिर में दें, जैसे =NETWORKDAYS({c1},{c2},H2:H20)।"
+   },
+   "mistake": {
+    "en": "NETWORKDAYS counts the start and end day both; plain subtraction counts one less.",
+    "hinglish": "NETWORKDAYS start aur end dono din ginta hai; seedha ghatane mein ek kam aata hai.",
+    "hindi": "NETWORKDAYS शुरू और अंत दोनों दिन गिनता है; सीधे घटाने में एक कम आता है।"
+   },
+   "example": {
+    "cells": {
+     "A2": "=DATE(2026,12,1)",
+     "B2": "=DATE(2026,12,31)"
+    },
+    "at": "C2",
+    "formula": "=NETWORKDAYS(A2,B2)",
+    "expect": 23
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/networkdays-function-48e717bf-a7a3-495f-969e-5005e3eb18e7",
+   "keys": [
+    "networkdays|working days?|work days?|कार्य दिवस",
+    "networkdays|working days?|work days?|weekdays?|business days?|excluding weekends?|sunday chhod|कार्य दिवस|रविवार छोड़"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "days_between"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=NETWORKDAYS(A2,B2)",
+    "result": "23",
+    "ok": true
+   }
+  },
+  {
+   "id": "age_from_dob",
+   "kind": "formula",
+   "title": {
+    "en": "Age from date of birth",
+    "hi": "Janam tithi se umar"
+   },
+   "cues": [
+    "\\b(age|umar|umr|aayu|उम्र|आयु)\\b|years? (of service|experience|between)|kitne saal"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "B2"
+   },
+   "formula": "=DATEDIF({c1},TODAY(),\"Y\")",
+   "alt": "=DATEDIF({c1},TODAY(),\"Y\")&\" years \"&DATEDIF({c1},TODAY(),\"YM\")&\" months\"",
+   "phrasings": {
+    "en": [
+     "calculate age from date of birth in excel",
+     "age formula excel",
+     "years of service from joining date",
+     "how old is a person from birth date",
+     "age in years and months",
+     "service years from date of joining"
+    ],
+    "hinglish": [
+     "dob se age kaise nikale",
+     "umar kaise nikale",
+     "joining date se kitne saal hue"
+    ],
+    "hindi": [
+     "जन्म तिथि से उम्र कैसे निकालें",
+     "उम्र का फॉर्मूला",
+     "जन्म तिथि से आयु",
+     "नौकरी के कितने साल हुए"
+    ]
+   },
+   "test": {
+    "en": [
+     "how old is someone born on the date in C2"
+    ],
+    "hinglish": [
+     "janam tithi se umar ka formula"
+    ],
+    "hindi": [
+     "आयु निकालने का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "Full years: {f}\nYears and months: {alt}",
+    "hinglish": "Poore saal: {f}\nSaal aur mahine: {alt}",
+    "hindi": "पूरे वर्ष: {f}\nवर्ष और महीने: {alt}"
+   },
+   "mistake": {
+    "en": "DATEDIF doesn't appear in Excel's function list but it works; type it in full. The date of birth must be a real date.",
+    "hinglish": "DATEDIF Excel ki function list mein nahi dikhta par chalta hai; poora type karo. DOB asli date honi chahiye.",
+    "hindi": "DATEDIF Excel की फ़ंक्शन सूची में नहीं दिखता पर चलता है; पूरा टाइप करें। जन्म तिथि असली तारीख हो।"
+   },
+   "example": {
+    "cells": {
+     "B2": "=DATE(1990,6,15)",
+     "C1": "=DATE(2026,12,18)"
+    },
+    "at": "C2",
+    "formula": "=DATEDIF(B2,C1,\"Y\")",
+    "expect": 36
+   },
+   "lab_note": "The lab uses a fixed 'today' (18 Dec 2026) in C1 so the result doesn't change with the day.",
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/datedif-function-25dba1a4-2812-480b-84dd-8b32a451b35c",
+   "keys": [
+    "datedif|\\b(age|umar|umr)\\b|उम्र|आयु|\\bdob\\b|date of birth",
+    "datedif|\\b(age|umar|umr)\\b|उम्र|आयु|\\bdob\\b|date of birth|how old|born on|born in|years of service"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "days_between"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=DATEDIF(B2,C1,\"Y\")",
+    "result": "36",
+    "ok": true,
+    "note": "The lab uses a fixed 'today' (18 Dec 2026) in C1 so the result doesn't change with the day."
+   }
+  },
+  {
+   "id": "add_months",
+   "kind": "formula",
+   "title": {
+    "en": "Add days or months to a date",
+    "hi": "Date mein din ya mahine jodna"
+   },
+   "cues": [
+    "\\b(add|plus|jod|jodna|baad|after|later|जोड़|बाद)\\b",
+    "\\b(months?|days?|years?|mahine|din|saal|महीने|दिन|साल)\\b",
+    "\\b(date|tarikh|tareekh|तारीख)\\b|due date|expiry|renewal"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=EDATE({c1},3)",
+   "alt": "={c1}+30",
+   "phrasings": {
+    "en": [
+     "add 3 months to a date in excel",
+     "date after 30 days formula",
+     "expiry date one year after start date",
+     "add days to a date",
+     "date plus 6 months",
+     "renewal date one year later"
+    ],
+    "hinglish": [
+     "date mein 3 mahine kaise jode",
+     "tarikh mein din jodna",
+     "6 mahine baad ki date"
+    ],
+    "hindi": [
+     "तारीख में 3 महीने कैसे जोड़ें",
+     "तारीख में दिन जोड़ें",
+     "6 महीने बाद की तारीख"
+    ]
+   },
+   "test": {
+    "en": [
+     "due date 45 days after invoice date"
+    ],
+    "hinglish": [
+     "joining date ke 6 mahine baad ki date"
+    ],
+    "hindi": [
+     "तारीख में दिन जोड़ना"
+    ]
+   },
+   "answer": {
+    "en": "Months: {f} (3 months later; -3 goes back).\nDays: {alt}\nYears: =EDATE({c1},12)",
+    "hinglish": "Mahine: {f} (3 mahine baad; -3 peeche).\nDin: {alt}\nSaal: =EDATE({c1},12)",
+    "hindi": "महीने: {f} (3 महीने बाद; -3 पीछे)।\nदिन: {alt}\nसाल: =EDATE({c1},12)"
+   },
+   "mistake": {
+    "en": "If you see a number like 46100, format the cell as Date.",
+    "hinglish": "46100 jaisa number dikhe to cell ko Date format karo.",
+    "hindi": "46100 जैसी संख्या दिखे तो सेल को Date फॉर्मेट करें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "=DATE(2026,11,30)"
+    },
+    "at": "B2",
+    "formula": "=EDATE(A2,3)",
+    "expect": 46446
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/edate-function-3c920eb2-6e66-44e7-a1f5-753ae47ee4f5",
+   "keys": [
+    "\\bedate\\b"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=EDATE(A2,3)",
+    "result": "46446",
+    "ok": true
+   }
+  },
+  {
+   "id": "month_end",
+   "kind": "formula",
+   "title": {
+    "en": "Last day of the month",
+    "hi": "Mahine ka aakhri din"
+   },
+   "cues": [
+    "(last|end|aakhri|आखिरी).{0,10}(day|date|din).{0,10}(month|mahine|महीने)|month.?end|eomonth|mahine ka aakhri"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=EOMONTH({c1},0)",
+   "alt": "=EOMONTH({c1},-1)+1",
+   "phrasings": {
+    "en": [
+     "last day of the month excel",
+     "eomonth formula",
+     "month end date from a date",
+     "end of the month date",
+     "first and last day of month"
+    ],
+    "hinglish": [
+     "mahine ka aakhri din kaise nikale",
+     "month ki last date"
+    ],
+    "hindi": [
+     "महीने का आखिरी दिन कैसे निकालें",
+     "महीने की आखिरी तारीख",
+     "माह की अंतिम तिथि"
+    ]
+   },
+   "test": {
+    "en": [
+     "end of month for each invoice date"
+    ],
+    "hinglish": [
+     "month end date chahiye"
+    ],
+    "hindi": [
+     "माह का अंतिम दिन"
+    ]
+   },
+   "answer": {
+    "en": "Month end: {f}\nFirst day of the same month: {alt}",
+    "hinglish": "Mahine ka aakhri din: {f}\nUsi mahine ki 1 tareekh: {alt}",
+    "hindi": "महीने का आखिरी दिन: {f}\nउसी महीने की 1 तारीख: {alt}"
+   },
+   "mistake": {
+    "en": "The result shows as a number until you format it as Date.",
+    "hinglish": "Date format na karo to result number dikhta hai.",
+    "hindi": "Date फॉर्मेट न करें तो परिणाम संख्या दिखता है।"
+   },
+   "example": {
+    "cells": {
+     "A2": "=DATE(2028,2,10)"
+    },
+    "at": "B2",
+    "formula": "=EOMONTH(A2,0)",
+    "expect": 46812
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/eomonth-function-7314ffa1-2bc9-4005-9d66-f49db127d628",
+   "keys": [
+    "eomonth|month.?end|अंतिम दिन|आखिरी दिन"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "add_months",
+    "date_parts"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=EOMONTH(A2,0)",
+    "result": "46812",
+    "ok": true
+   }
+  },
+  {
+   "id": "date_parts",
+   "kind": "formula",
+   "title": {
+    "en": "Month, year or day name from a date",
+    "hi": "Date se mahina, saal ya din ka naam"
+   },
+   "cues": [
+    "(month|year|day|weekday|mahina|saal|din|महीना|साल|दिन).{0,25}(from|of|se|ka|ki|से|का)\\s.{0,15}(date|tarikh|तारीख)|month name|day name|weekday|mahine ka naam|din ka naam"
+   ],
+   "not_cues": [
+    "last day|end of month|between|add"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=TEXT({c1},\"mmmm\")",
+   "alt": "=TEXT({c1},\"dddd\")",
+   "phrasings": {
+    "en": [
+     "month name from date excel",
+     "get year from a date",
+     "day name from date",
+     "get month from a date",
+     "year from date column",
+     "weekday name of a date"
+    ],
+    "hinglish": [
+     "date se mahine ka naam kaise nikale",
+     "date se month nikalo",
+     "date ka din kaunsa hai"
+    ],
+    "hindi": [
+     "तारीख से महीने का नाम",
+     "तारीख से महीना",
+     "तारीख का दिन कौन सा है",
+     "तारीख से वर्ष"
+    ]
+   },
+   "test": {
+    "en": [
+     "which weekday is the date in A2"
+    ],
+    "hinglish": [
+     "date se saal alag karna hai"
+    ],
+    "hindi": [
+     "तारीख से साल निकालना"
+    ]
+   },
+   "answer": {
+    "en": "Month name: {f}\nDay name: {alt}\nNumbers: =YEAR({c1}), =MONTH({c1}), =DAY({c1})",
+    "hinglish": "Mahine ka naam: {f}\nDin ka naam: {alt}\nNumber: =YEAR({c1}), =MONTH({c1}), =DAY({c1})",
+    "hindi": "महीने का नाम: {f}\nदिन का नाम: {alt}\nसंख्या: =YEAR({c1}), =MONTH({c1}), =DAY({c1})"
+   },
+   "mistake": {
+    "en": "TEXT gives text, so sorting by it goes alphabetically (April before January); sort by MONTH() instead.",
+    "hinglish": "TEXT text deta hai, isliye sort alphabetically hota hai (April pehle); MONTH() se sort karo.",
+    "hindi": "TEXT टेक्स्ट देता है, इसलिए क्रम वर्णानुक्रम में होता है (April पहले); MONTH() से क्रमबद्ध करें।"
+   },
+   "example": {
+    "cells": {
+     "A2": "=DATE(2026,12,18)"
+    },
+    "at": "B2",
+    "formula": "=MONTH(A2)",
+    "expect": 12
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/text-function-20d5ac4d-7b94-49fd-bb38-93d29371225c",
+   "keys": [
+    "(date|tarikh|तारीख)\\s*(se|से|ka|की|का)\\s*(saal|mahina|month|year|din|day|साल|महीना|वर्ष|दिन)",
+    "\\b(month|year|day|weekday)\\s+(name\\s+)?(from|of)\\s+(a |the |each )?date|month name|day name|weekday"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=MONTH(A2)",
+    "result": "12",
+    "ok": true
+   }
+  },
+  {
+   "id": "percentage",
+   "kind": "formula",
+   "title": {
+    "en": "Percentage of a total",
+    "hi": "Total ka percentage"
+   },
+   "cues": [
+    "percent|percentage|%|pratishat|प्रतिशत|फीसदी"
+   ],
+   "not_cues": [
+    "change|increase|decrease|growth|badh|ghat|gst|tax|discount|interest|बढ़|घट"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "B2",
+    "c2": "C2"
+   },
+   "formula": "={c1}/{c2}",
+   "phrasings": {
+    "en": [
+     "percentage formula excel",
+     "what percent is B2 of C2",
+     "marks percentage formula",
+     "calculate percent of total",
+     "what percentage is one number of another",
+     "percent share of each item"
+    ],
+    "hinglish": [
+     "percentage kaise nikale excel mein",
+     "kitna percent hai",
+     "total ka kitna hissa"
+    ],
+    "hindi": [
+     "प्रतिशत कैसे निकालें",
+     "कुल का कितना प्रतिशत",
+     "प्रतिशत का फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "share of each region in total sales"
+    ],
+    "hinglish": [
+     "obtained marks ka percentage"
+    ],
+    "hindi": [
+     "कुल का प्रतिशत"
+    ]
+   },
+   "answer": {
+    "en": "{f} and format the cell as Percentage (Home > %). Or show a plain number: ={c1}/{c2}*100.\nShare of a column total: ={c1}/SUM($B$2:$B$100)",
+    "hinglish": "{f} aur cell ko Percentage format karo (Home > %). Ya seedha number: ={c1}/{c2}*100.\nColumn total ka hissa: ={c1}/SUM($B$2:$B$100)",
+    "hindi": "{f} और सेल को Percentage फॉर्मेट करें (Home > %)। या सीधी संख्या: ={c1}/{c2}*100।\nकॉलम कुल का हिस्सा: ={c1}/SUM($B$2:$B$100)"
+   },
+   "mistake": {
+    "en": "Using *100 and the % format together shows 5000%; use one or the other.",
+    "hinglish": "*100 aur % format dono lagaye to 5000% dikhega; ek hi use karo.",
+    "hindi": "*100 और % फॉर्मेट दोनों लगाए तो 5000% दिखेगा; एक ही इस्तेमाल करें।"
+   },
+   "example": {
+    "cells": {
+     "B2": 45,
+     "C2": 60
+    },
+    "at": "D2",
+    "formula": "=B2/C2",
+    "expect": 0.75
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/calculate-percentages-6b6d4d8f-0e11-4e7f-8a6e-8f2c2aa2a0d2",
+   "keys": [
+    "\\bshare of\\b|kitna hissa|हिस्सा|percent of (the )?total|percentage of"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=B2/C2",
+    "result": "0.75",
+    "ok": true
+   }
+  },
+  {
+   "id": "percent_change",
+   "kind": "formula",
+   "title": {
+    "en": "Percentage increase or decrease",
+    "hi": "Kitne percent badha ya ghata"
+   },
+   "cues": [
+    "percent|percentage|%|प्रतिशत",
+    "change|increase|decrease|growth|grew|badh|ghat|बढ़|घट|old.*new|purana.*naya"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "B2",
+    "c2": "C2"
+   },
+   "formula": "=({c2}-{c1})/{c1}",
+   "phrasings": {
+    "en": [
+     "percentage change formula excel old value B2 new value C2",
+     "percent increase formula",
+     "growth percentage",
+     "increase percentage between two numbers",
+     "how much did sales grow in percent",
+     "percent decrease formula"
+    ],
+    "hinglish": [
+     "kitne percent badha kaise nikale",
+     "kitna percent ghata",
+     "growth percent nikalo"
+    ],
+    "hindi": [
+     "कितने प्रतिशत बढ़ा कैसे निकालें",
+     "कितने प्रतिशत घटा",
+     "प्रतिशत वृद्धि का फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "sales growth % from last year to this year"
+    ],
+    "hinglish": [
+     "purani aur nayi value ka percent change"
+    ],
+    "hindi": [
+     "प्रतिशत परिवर्तन का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "(new - old) / old:\n\n{f}\n\nFormat as Percentage. A minus result is a decrease.",
+    "hinglish": "(naya - purana) / purana:\n\n{f}\n\nPercentage format karo. Minus aaye to ghata hai.",
+    "hindi": "(नया - पुराना) / पुराना:\n\n{f}\n\nPercentage फॉर्मेट करें। ऋणात्मक आए तो घटा है।"
+   },
+   "mistake": {
+    "en": "Dividing by the new value instead of the old one gives the wrong percentage; if the old value is 0 you get #DIV/0!.",
+    "hinglish": "Purani ki jagah nayi value se divide kiya to galat percent; purani 0 ho to #DIV/0!.",
+    "hindi": "पुराने की जगह नए मान से भाग दिया तो गलत प्रतिशत; पुराना 0 हो तो #DIV/0!।"
+   },
+   "example": {
+    "cells": {
+     "B2": 200,
+     "C2": 250
+    },
+    "at": "D2",
+    "formula": "=(C2-B2)/B2",
+    "expect": 0.25
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/calculate-percentages-6b6d4d8f-0e11-4e7f-8a6e-8f2c2aa2a0d2",
+   "keys": [
+    "(percent|%|प्रतिशत).{0,30}(change|increase|decrease|growth|badh|ghat|परिवर्तन|बढ़|घट)|(growth|change|increase|decrease|परिवर्तन).{0,20}(percent|%|प्रतिशत)"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "percentage"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=(C2-B2)/B2",
+    "result": "0.25",
+    "ok": true
+   }
+  },
+  {
+   "id": "gst",
+   "kind": "formula",
+   "title": {
+    "en": "GST on an amount",
+    "hi": "Amount par GST"
+   },
+   "cues": [
+    "\\bgst\\b|\\bvat\\b|tax amount|जीएसटी|कर राशि"
+   ],
+   "not_cues": [
+    "registration|register|return|filing|number|gstin|portal"
+   ],
+   "slots": "pct",
+   "fill": {
+    "c1": "B2",
+    "rate": "18"
+   },
+   "formula": "={c1}*{rate}%",
+   "phrasings": {
+    "en": [
+     "GST 18% on amount in B2",
+     "gst formula in excel",
+     "amount including gst",
+     "remove gst from total",
+     "add gst to price",
+     "gst amount on bill value",
+     "price without gst"
+    ],
+    "hinglish": [
+     "excel mein gst kaise calculate kare",
+     "18 percent gst ka formula",
+     "gst jodna hai price mein",
+     "gst hatana hai total se"
+    ],
+    "hindi": [
+     "एक्सेल में जीएसटी कैसे निकालें",
+     "कीमत में जीएसटी जोड़ें",
+     "जीएसटी के बिना कीमत"
+    ]
+   },
+   "test": {
+    "en": [
+     "calculate 12% gst and total"
+    ],
+    "hinglish": [
+     "gst ke saath total amount"
+    ],
+    "hindi": [
+     "जीएसटी सहित कुल राशि"
+    ]
+   },
+   "answer": {
+    "en": "GST: {f}\nTotal with GST: ={c1}*(1+{rate}%)\nAmount was GST-inclusive, take GST out: ={c1}/(1+{rate}%)\nCGST and SGST are half each: ={c1}*{rate}%/2",
+    "hinglish": "GST: {f}\nGST ke saath total: ={c1}*(1+{rate}%)\nAmount mein GST shamil hai, GST hatao: ={c1}/(1+{rate}%)\nCGST aur SGST aadha-aadha: ={c1}*{rate}%/2",
+    "hindi": "जीएसटी: {f}\nजीएसटी सहित कुल: ={c1}*(1+{rate}%)\nराशि में जीएसटी शामिल है, जीएसटी हटाएँ: ={c1}/(1+{rate}%)\nCGST और SGST आधा-आधा: ={c1}*{rate}%/2"
+   },
+   "mistake": {
+    "en": "Taking {rate}% off a GST-inclusive price is wrong; divide by (1+{rate}%) as above.",
+    "hinglish": "GST wali price se seedha {rate}% ghatana galat hai; upar jaise (1+{rate}%) se divide karo.",
+    "hindi": "जीएसटी सहित कीमत से सीधे {rate}% घटाना गलत है; ऊपर जैसे (1+{rate}%) से भाग दें।"
+   },
+   "example": {
+    "cells": {
+     "B2": 1000
+    },
+    "at": "C2",
+    "formula": "=B2*(1+18%)",
+    "expect": 1180
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://cbic-gst.gov.in/gst-goods-services-rates.html",
+   "keys": [
+    "\\bgst\\b|जीएसटी"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=B2*(1+18%)",
+    "result": "1180",
+    "ok": true
+   }
+  },
+  {
+   "id": "round_numbers",
+   "kind": "formula",
+   "title": {
+    "en": "Round a number",
+    "hi": "Number ko round karna"
+   },
+   "cues": [
+    "\\b(round|roundup|rounddown|decimal|nearest|गोल|दशमलव)"
+   ],
+   "slots": "cells",
+   "fill": {
+    "c1": "A2"
+   },
+   "formula": "=ROUND({c1},2)",
+   "alt": "=ROUNDUP({c1},0)",
+   "phrasings": {
+    "en": [
+     "round to 2 decimals excel",
+     "round up formula",
+     "round to nearest 10",
+     "round off to nearest whole number",
+     "remove decimals by rounding"
+    ],
+    "hinglish": [
+     "2 decimal tak round kaise kare",
+     "decimal hatana hai round karke"
+    ],
+    "hindi": [
+     "दो दशमलव तक गोल कैसे करें",
+     "पूरी संख्या में गोल करें"
+    ]
+   },
+   "test": {
+    "en": [
+     "round amount to nearest rupee"
+    ],
+    "hinglish": [
+     "number ko upar round karna hai"
+    ],
+    "hindi": [
+     "संख्या को गोल करना"
+    ]
+   },
+   "answer": {
+    "en": "2 decimals: {f}\nAlways up to a whole number: {alt}\nNearest 10: =ROUND({c1},-1)\nDown: =ROUNDDOWN({c1},0)",
+    "hinglish": "2 decimal: {f}\nHamesha upar poora number: {alt}\nNearest 10: =ROUND({c1},-1)\nNeeche: =ROUNDDOWN({c1},0)",
+    "hindi": "2 दशमलव: {f}\nहमेशा ऊपर पूरी संख्या: {alt}\nनज़दीकी 10: =ROUND({c1},-1)\nनीचे: =ROUNDDOWN({c1},0)"
+   },
+   "mistake": {
+    "en": "The format button only hides decimals; totals still use the full number. ROUND changes the value itself.",
+    "hinglish": "Format button sirf decimal chhupata hai; total poore number se banta hai. ROUND value hi badal deta hai.",
+    "hindi": "फॉर्मेट बटन सिर्फ दशमलव छिपाता है; कुल पूरी संख्या से बनता है। ROUND मान ही बदल देता है।"
+   },
+   "example": {
+    "cells": {
+     "A2": 12.3456
+    },
+    "at": "B2",
+    "formula": "=ROUND(A2,2)",
+    "expect": 12.35
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/round-function-c018c5d8-40fb-4053-90b1-b3e7f61a213c",
+   "keys": [],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=ROUND(A2,2)",
+    "result": "12.35",
+    "ok": true
+   }
+  },
+  {
+   "id": "running_total",
+   "kind": "formula",
+   "title": {
+    "en": "Running total",
+    "hi": "Chalta hua total"
+   },
+   "cues": [
+    "running total|cumulative|cumulative sum|chalta total|chalta hua total|progressive total|संचयी|running sum"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "B"
+   },
+   "formula": "=SUM(${c1}$2:{c1}2)",
+   "phrasings": {
+    "en": [
+     "running total in column C",
+     "cumulative sum excel",
+     "running balance formula",
+     "cumulative total down a column",
+     "running balance in a ledger",
+     "add each row to the previous total"
+    ],
+    "hinglish": [
+     "running total kaise banaye",
+     "har row ka total jodte jao",
+     "running balance"
+    ],
+    "hindi": [
+     "रनिंग टोटल कैसे बनाएँ",
+     "संचयी कुल",
+     "चलता हुआ कुल",
+     "रनिंग बैलेंस"
+    ]
+   },
+   "test": {
+    "en": [
+     "cumulative amount down the column"
+    ],
+    "hinglish": [
+     "chalta hua total chahiye"
+    ],
+    "hindi": [
+     "संचयी योग"
+    ]
+   },
+   "answer": {
+    "en": "In row 2 type {f} and copy it down. The $ keeps the start fixed while the end moves with each row.",
+    "hinglish": "Row 2 mein {f} likho aur neeche copy karo. $ shuru ko fix rakhta hai, end har row ke saath badhta hai.",
+    "hindi": "पंक्ति 2 में {f} लिखें और नीचे कॉपी करें। $ शुरुआत को स्थिर रखता है, अंत हर पंक्ति के साथ बढ़ता है।"
+   },
+   "mistake": {
+    "en": "Without the $ both ends move and each row just repeats its own value.",
+    "hinglish": "$ na ho to dono end chalte hain aur har row bas apni value dikhati hai.",
+    "hindi": "$ न हो तो दोनों छोर चलते हैं और हर पंक्ति बस अपना मान दिखाती है।"
+   },
+   "example": {
+    "cells": {
+     "B2": 10,
+     "B3": 20,
+     "B4": 5,
+     "C2": "=SUM($B$2:B2)",
+     "C3": "=SUM($B$2:B3)"
+    },
+    "at": "C4",
+    "formula": "=SUM($B$2:B4)",
+    "expect": 35
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/calculate-a-running-total-in-excel-0ac4a7a6-4cd4-4b3c-b5b2-a5bd8b4b9a1c",
+   "keys": [
+    "running (total|balance|sum)|cumulative|संचयी|रनिंग"
+   ],
+   "need": [
+    "running (total|balance|sum)|cumulative|chalta|jodte jao|previous total|संचयी|रनिंग|चलता"
+   ],
+   "not_cues": [
+    "\\b(where|if|whose|jahan|wale|wali)\\b|जहाँ|वाले|वाली"
+   ],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUM($B$2:B4)",
+    "result": "35",
+    "ok": true
+   }
+  },
+  {
+   "id": "rank_values",
+   "kind": "formula",
+   "title": {
+    "en": "Rank by value",
+    "hi": "Value ke hisaab se rank"
+   },
+   "cues": [
+    "\\b(rank|ranking|position|1st 2nd|सबसे ऊपर|स्थान|रैंक)\\b"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "B"
+   },
+   "formula": "=RANK.EQ({c1}2,${c1}$2:${c1}$100,0)",
+   "phrasings": {
+    "en": [
+     "rank students by marks in excel",
+     "rank formula",
+     "position of each salesperson",
+     "rank from highest to lowest",
+     "give position 1 2 3 by score"
+    ],
+    "hinglish": [
+     "marks ke hisaab se rank kaise de",
+     "rank do marks ke hisaab se",
+     "position nikalo"
+    ],
+    "hindi": [
+     "अंकों के हिसाब से रैंक कैसे दें",
+     "सबसे ज़्यादा को रैंक 1",
+     "स्थान निकालें"
+    ]
+   },
+   "test": {
+    "en": [
+     "rank sales highest first"
+    ],
+    "hinglish": [
+     "rank nikalna hai excel mein"
+    ],
+    "hindi": [
+     "रैंक का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nCopy it down. 0 ranks the highest as 1; use 1 for the lowest as 1. Ties share a rank.",
+    "hinglish": "{f}\n\nNeeche copy karo. 0 se sabse zyada ko 1; 1 se sabse kam ko 1. Barabar walon ko same rank.",
+    "hindi": "{f}\n\nनीचे कॉपी करें। 0 से सबसे ज़्यादा को 1; 1 से सबसे कम को 1। बराबर वालों को एक ही रैंक।"
+   },
+   "mistake": {
+    "en": "Without $ on the range it shifts as you copy and the ranks go wrong.",
+    "hinglish": "Range pe $ na ho to copy karte waqt khisak jaati hai aur rank galat.",
+    "hindi": "रेंज पर $ न हो तो कॉपी करते समय खिसक जाती है और रैंक गलत।"
+   },
+   "example": {
+    "cells": {
+     "B2": 70,
+     "B3": 90,
+     "B4": 80
+    },
+    "at": "C2",
+    "formula": "=RANK.EQ(B2,$B$2:$B$100,0)",
+    "expect": 3
+   },
+   "versions": "Excel 2010 and later (RANK in older), Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/rank-eq-function-284858ce-8ef6-450e-b662-26245be04a40",
+   "keys": [
+    "\\brank(ing|\\.eq)?\\b|रैंक"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=RANK.EQ(B2,$B$2:$B$100,0)",
+    "result": "3",
+    "ok": true
+   }
+  },
+  {
+   "id": "emi",
+   "kind": "formula",
+   "title": {
+    "en": "Loan EMI",
+    "hi": "Loan ki EMI"
+   },
+   "cues": [
+    "\\bemi\\b|loan.{0,20}(installment|instalment|payment|kist)|monthly (installment|payment)|\\bpmt\\b|किस्त|ईएमआई"
+   ],
+   "slots": "loan",
+   "fill": {
+    "principal": "500000",
+    "rate": "9",
+    "years": "5"
+   },
+   "formula": "=PMT({rate}%/12,{years}*12,-{principal})",
+   "phrasings": {
+    "en": [
+     "EMI formula in excel for loan 500000 at 9% for 5 years",
+     "pmt formula",
+     "monthly loan payment excel",
+     "monthly installment for a car loan",
+     "calculate emi for home loan"
+    ],
+    "hinglish": [
+     "loan ki emi kaise nikale excel mein",
+     "loan ki kist kitni hogi",
+     "car loan emi"
+    ],
+    "hindi": [
+     "लोन की ईएमआई कैसे निकालें",
+     "कार लोन की किस्त",
+     "मासिक किस्त का फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "home loan 30 lakh 8.5% 20 years emi"
+    ],
+    "hinglish": [
+     "emi ka formula batao"
+    ],
+    "hindi": [
+     "किस्त का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "{f}\n\nYearly rate ÷ 12, years × 12 months, and the loan amount with a minus so the EMI shows positive. Total paid: =EMI cell*{years}*12.",
+    "hinglish": "{f}\n\nSaalana rate ÷ 12, saal × 12 mahine, aur loan amount minus ke saath taaki EMI plus dikhe. Kul bhugtaan: =EMI cell*{years}*12.",
+    "hindi": "{f}\n\nवार्षिक दर ÷ 12, वर्ष × 12 महीने, और ऋण राशि ऋण चिह्न के साथ ताकि ईएमआई धनात्मक दिखे। कुल भुगतान: =EMI सेल*{years}*12।"
+   },
+   "mistake": {
+    "en": "Using the yearly rate without ÷12 gives an EMI about 12 times too high.",
+    "hinglish": "Saalana rate bina ÷12 ke use kiya to EMI lagbhag 12 guna aati hai.",
+    "hindi": "वार्षिक दर बिना ÷12 के ली तो ईएमआई लगभग 12 गुना आती है।"
+   },
+   "example": {
+    "cells": {},
+    "at": "A1",
+    "formula": "=ROUND(PMT(9%/12,5*12,-500000),2)",
+    "expect": 10379.18
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/pmt-function-0214da64-9a63-4996-bc20-214433fa6441",
+   "keys": [
+    "\\bemi\\b|\\bpmt\\b|ईएमआई|किस्त"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=ROUND(PMT(9%/12,5*12,-500000),2)",
+    "result": "10379.18",
+    "ok": true
+   }
+  },
+  {
+   "id": "compound_interest",
+   "kind": "formula",
+   "title": {
+    "en": "Compound interest and future value",
+    "hi": "Chakravriddhi byaj aur future value"
+   },
+   "cues": [
+    "compound interest|future value|\\bfv\\b|maturity (amount|value)|fd maturity|sip|chakravriddhi|चक्रवृद्धि"
+   ],
+   "slots": "loan",
+   "fill": {
+    "principal": "100000",
+    "rate": "7",
+    "years": "5"
+   },
+   "formula": "=FV({rate}%,{years},0,-{principal})",
+   "alt": "=FV({rate}%/4,{years}*4,0,-{principal})",
+   "phrasings": {
+    "en": [
+     "compound interest formula excel",
+     "fd maturity amount",
+     "future value formula",
+     "fd maturity value formula",
+     "investment value after years with interest",
+     "sip future value"
+    ],
+    "hinglish": [
+     "compound interest kaise nikale",
+     "fd kitna banega",
+     "sip ka future value"
+    ],
+    "hindi": [
+     "चक्रवृद्धि ब्याज कैसे निकालें",
+     "एफडी की परिपक्वता राशि",
+     "निवेश का भविष्य मूल्य"
+    ]
+   },
+   "test": {
+    "en": [
+     "monthly sip 5000 at 12% for 10 years value"
+    ],
+    "hinglish": [
+     "fd ka maturity amount"
+    ],
+    "hindi": [
+     "भविष्य मूल्य का फॉर्मूला"
+    ]
+   },
+   "answer": {
+    "en": "Yearly compounding: {f}\nQuarterly (like most bank FDs): {alt}\nMonthly SIP of 5000: =FV({rate}%/12,{years}*12,-5000)",
+    "hinglish": "Saalana: {f}\nTimahi (zyada tar bank FD): {alt}\nHar mahine 5000 SIP: =FV({rate}%/12,{years}*12,-5000)",
+    "hindi": "वार्षिक: {f}\nतिमाही (ज़्यादातर बैंक एफडी): {alt}\nहर महीने 5000 एसआईपी: =FV({rate}%/12,{years}*12,-5000)"
+   },
+   "mistake": {
+    "en": "Rate and periods must match: monthly rate with months, yearly with years.",
+    "hinglish": "Rate aur periods match hone chahiye: mahine ka rate mahino ke saath.",
+    "hindi": "दर और अवधि मेल खाएँ: मासिक दर महीनों के साथ, वार्षिक दर वर्षों के साथ।"
+   },
+   "example": {
+    "cells": {},
+    "at": "A1",
+    "formula": "=ROUND(FV(7%,5,0,-100000),2)",
+    "expect": 140255.17
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/fv-function-2eef9f44-a084-4c61-bdd8-4fe4bb1b71b3",
+   "keys": [
+    "compound|\\bfv\\b|future value|maturity|\\bsip\\b|चक्रवृद्धि|भविष्य मूल्य"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=ROUND(FV(7%,5,0,-100000),2)",
+    "result": "140255.17",
+    "ok": true
+   }
+  },
+  {
+   "id": "weighted_average",
+   "kind": "formula",
+   "title": {
+    "en": "Weighted average",
+    "hi": "Weighted average"
+   },
+   "cues": [
+    "weighted average|weighted mean|sumproduct|भारित औसत"
+   ],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUMPRODUCT(B2:B100,C2:C100)/SUM(C2:C100)",
+   "phrasings": {
+    "en": [
+     "weighted average excel",
+     "sumproduct formula",
+     "average price weighted by quantity",
+     "weighted average price by quantity",
+     "average with weights"
+    ],
+    "hinglish": [
+     "weighted average kaise nikale",
+     "quantity ke hisaab se average rate"
+    ],
+    "hindi": [
+     "भारित औसत कैसे निकालें",
+     "मात्रा के हिसाब से औसत",
+     "भारित औसत का फॉर्मूला"
+    ]
+   },
+   "test": {
+    "en": [
+     "average rate weighted by qty"
+    ],
+    "hinglish": [
+     "sumproduct ka use"
+    ],
+    "hindi": [
+     "वेटेड एवरेज"
+    ]
+   },
+   "answer": {
+    "en": "Values in B, weights in C:\n\n{f}",
+    "hinglish": "Values B mein, weights C mein:\n\n{f}",
+    "hindi": "मान B में, भार C में:\n\n{f}"
+   },
+   "mistake": {
+    "en": "AVERAGE(B2:B100) treats every row the same; it isn't weighted.",
+    "hinglish": "AVERAGE(B2:B100) har row ko barabar maanta hai; weighted nahi.",
+    "hindi": "AVERAGE(B2:B100) हर पंक्ति को बराबर मानता है; भारित नहीं।"
+   },
+   "example": {
+    "cells": {
+     "B2": 100,
+     "C2": 1,
+     "B3": 200,
+     "C3": 3
+    },
+    "at": "D1",
+    "formula": "=SUMPRODUCT(B2:B100,C2:C100)/SUM(C2:C100)",
+    "expect": 175
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/sumproduct-function-16753e75-9f68-4874-94ac-4d2145a2fd2e",
+   "keys": [
+    "weight(ed)?|sumproduct|भारित|वेटेड"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMPRODUCT(B2:B100,C2:C100)/SUM(C2:C100)",
+    "result": "175",
+    "ok": true
+   }
+  },
+  {
+   "id": "highlight_duplicates",
+   "kind": "formula",
+   "title": {
+    "en": "Highlight duplicate values",
+    "hi": "Duplicate values highlight karna"
+   },
+   "cues": [
+    "duplicate|repeat|double entry|dohrav|दोहराव|डुप्लीकेट",
+    "highlight|colou?r|mark|find|show|dikhao|dhoondh|rang|चिह्नित|रंग|दिखा"
+   ],
+   "not_cues": [
+    "remove|delete|hata|हटा"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "A"
+   },
+   "formula": "=COUNTIF(${c1}$2:${c1}$100,{c1}2)>1",
+   "phrasings": {
+    "en": [
+     "highlight duplicate values in excel",
+     "find duplicates in a column",
+     "mark repeated entries",
+     "color repeated values",
+     "mark duplicate entries in red",
+     "show me the duplicate rows"
+    ],
+    "hinglish": [
+     "duplicate entries ko color kaise kare",
+     "duplicate ko highlight karo",
+     "repeat entries dikhao"
+    ],
+    "hindi": [
+     "डुप्लीकेट मान कैसे हाइलाइट करें",
+     "डुप्लीकेट रंग से दिखाएँ",
+     "दोहराए नाम दिखाएँ"
+    ]
+   },
+   "test": {
+    "en": [
+     "show which invoice numbers repeat"
+    ],
+    "hinglish": [
+     "repeat wale naam dhoondhne hain"
+    ],
+    "hindi": [
+     "दोहराए गए मान दिखाएँ"
+    ]
+   },
+   "answer": {
+    "en": "Quickest: select the column, Home > Conditional Formatting > Highlight Cells Rules > Duplicate Values.\nAs a formula rule (or in a helper column): {f}",
+    "hinglish": "Sabse jaldi: column select karo, Home > Conditional Formatting > Highlight Cells Rules > Duplicate Values.\nFormula rule (ya helper column) mein: {f}",
+    "hindi": "सबसे जल्दी: कॉलम चुनें, Home > Conditional Formatting > Highlight Cells Rules > Duplicate Values।\nफॉर्मूला नियम (या सहायक कॉलम) में: {f}"
+   },
+   "mistake": {
+    "en": "\"Ravi\" and \"Ravi \" look the same but aren't duplicates to Excel; TRIM first.",
+    "hinglish": "\"Ravi\" aur \"Ravi \" ek jaise dikhte hain par Excel ke liye duplicate nahi; pehle TRIM.",
+    "hindi": "\"Ravi\" और \"Ravi \" एक जैसे दिखते हैं पर Excel के लिए डुप्लीकेट नहीं; पहले TRIM।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Ravi",
+     "A3": "Amit",
+     "A4": "Ravi"
+    },
+    "at": "B2",
+    "formula": "=COUNTIF($A$2:$A$100,A2)>1",
+    "expect": true
+   },
+   "versions": "All Excel versions and Google Sheets",
+   "source": "https://support.microsoft.com/en-us/office/find-and-remove-duplicates-00e35bea-b46a-4d5d-b28e-66a552dc138d",
+   "keys": [
+    "highlight|हाइलाइट"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=COUNTIF($A$2:$A$100,A2)>1",
+    "result": "TRUE",
+    "ok": true
+   }
+  },
+  {
+   "id": "remove_duplicates",
+   "kind": "formula",
+   "title": {
+    "en": "Remove duplicates",
+    "hi": "Duplicate hatana"
+   },
+   "cues": [
+    "duplicate|repeat|double|डुप्लीकेट|दोहराव",
+    "remove|delete|hata|hataye|nikalo|clean|हटा|unique list"
+   ],
+   "slots": "cols",
+   "fill": {
+    "c1": "A"
+   },
+   "formula": "=UNIQUE({c1}2:{c1}100)",
+   "phrasings": {
+    "en": [
+     "remove duplicates in excel",
+     "delete duplicate rows",
+     "unique list from a column",
+     "delete repeated rows",
+     "remove duplicate entries and keep one",
+     "get rid of duplicates"
+    ],
+    "hinglish": [
+     "excel mein duplicate kaise hataye",
+     "repeat rows hatao",
+     "duplicate delete karo ek rakh ke"
+    ],
+    "hindi": [
+     "एक्सेल में डुप्लीकेट कैसे हटाएँ",
+     "दोहराव वाली पंक्तियाँ मिटाएँ",
+     "डुप्लीकेट मिटाएँ"
+    ]
+   },
+   "test": {
+    "en": [
+     "keep only one copy of each row"
+    ],
+    "hinglish": [
+     "duplicate rows delete karni hain"
+    ],
+    "hindi": [
+     "दोहराई पंक्तियाँ हटाएँ"
+    ]
+   },
+   "answer": {
+    "en": "Select the data, Data > Remove Duplicates, tick the columns that decide a duplicate, OK. Keep a copy first; it deletes rows.\nTo keep the original and get a clean list (Excel 365): {f}\nOr drop the file here and I'll remove them and give you a copy.",
+    "hinglish": "Data select karo, Data > Remove Duplicates, jo columns duplicate tay karte hain unhe tick karo, OK. Pehle copy rakh lo; ye rows delete karta hai.\nOriginal rakh ke saaf list (Excel 365): {f}\nYa file yahan daalo, main hata ke copy de dunga.",
+    "hindi": "डेटा चुनें, Data > Remove Duplicates, जो कॉलम डुप्लीकेट तय करते हैं उन्हें टिक करें, OK। पहले कॉपी रखें; यह पंक्तियाँ हटाता है।\nमूल रखकर साफ़ सूची (Excel 365): {f}\nया फ़ाइल यहाँ डालें, मैं हटाकर कॉपी दे दूँगा।"
+   },
+   "mistake": {
+    "en": "Ticking only one column deletes rows that differ in other columns.",
+    "hinglish": "Sirf ek column tick kiya to doosre columns mein alag rows bhi delete ho jaati hain.",
+    "hindi": "सिर्फ एक कॉलम टिक किया तो दूसरे कॉलम में अलग पंक्तियाँ भी हट जाती हैं।"
+   },
+   "example": {
+    "cells": {
+     "A2": "Ravi",
+     "A3": "Amit",
+     "A4": "Ravi"
+    },
+    "at": "B1",
+    "formula": "=SUMPRODUCT((A2:A100<>\"\")/COUNTIF(A2:A100,A2:A100&\"\"))",
+    "expect": 2
+   },
+   "lab_note": "UNIQUE isn't in LibreOffice 24.2; the lab counts the distinct values the clean list would hold.",
+   "versions": "Remove Duplicates: Excel 2007+; UNIQUE: Excel 365 and 2021",
+   "source": "https://support.microsoft.com/en-us/office/find-and-remove-duplicates-00e35bea-b46a-4d5d-b28e-66a552dc138d",
+   "keys": [
+    "remove duplicates|(delete|remove|hata\\w*|हटा\\w*).{0,25}(duplicate|repeat|डुप्लीकेट|दोहरा)|(duplicate|डुप्लीकेट|दोहरा\\w*).{0,25}(delete|remove|hata|हटा)",
+    "remove duplicates|keep (only )?one|one copy|(delete|remove|hata\\w*|हटा\\w*|मिटा\\w*).{0,25}(duplicate|repeat|डुप्लीकेट|दोहरा)|(duplicate|डुप्लीकेट|दोहरा\\w*).{0,25}(delete|remove|hata|हटा|मिटा)"
+   ],
+   "need": [],
+   "not_cues": [],
+   "beats": [
+    "highlight_duplicates",
+    "count_unique"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMPRODUCT((A2:A100<>\"\")/COUNTIF(A2:A100,A2:A100&\"\"))",
+    "result": "2",
+    "ok": true,
+    "note": "UNIQUE isn't in LibreOffice 24.2; the lab counts the distinct values the clean list would hold."
+   }
+  },
+  {
+   "id": "err_value",
+   "kind": "error",
+   "title": {
+    "en": "#VALUE! error",
+    "hi": "#VALUE! error"
+   },
+   "cues": [
+    "#value|value!|value error"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUM(A2:A10)",
+   "phrasings": {
+    "en": [
+     "getting #VALUE! error when adding cells",
+     "#value error in excel",
+     "why does my formula show #VALUE!",
+     "#VALUE error when using a formula",
+     "value error in excel formula"
+    ],
+    "hinglish": [
+     "plus karne pe #VALUE aa raha hai",
+     "#VALUE error aa raha hai"
+    ],
+    "hindi": [
+     "#VALUE! त्रुटि क्यों आती है",
+     "#VALUE! एरर आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "#VALUE! when subtracting dates"
+    ],
+    "hinglish": [
+     "value error aa raha formula mein"
+    ],
+    "hindi": [
+     "फॉर्मूला में #VALUE! आ रहा है"
+    ]
+   },
+   "answer": {
+    "en": "#VALUE! means maths was done on text: a number or date saved as text, or a space in an \"empty\" cell.\nFix: =A2+A3 fails on text, but {f} skips text. Or convert: select the cells, Data > Text to Columns > Finish.",
+    "hinglish": "#VALUE! matlab text pe hisaab hua: text wala number ya date, ya \"khali\" cell mein space.\nFix: =A2+A3 text pe fail hota hai, par {f} text chhod deta hai. Ya badlo: cells select karo, Data > Text to Columns > Finish.",
+    "hindi": "#VALUE! यानी टेक्स्ट पर गणना हुई: टेक्स्ट वाली संख्या या तारीख, या \"खाली\" सेल में स्पेस।\nठीक करें: =A2+A3 टेक्स्ट पर विफल होता है, पर {f} टेक्स्ट छोड़ देता है। या बदलें: सेल चुनें, Data > Text to Columns > Finish।"
+   },
+   "mistake": {
+    "en": "A cell that looks empty may hold a space; press Delete on it.",
+    "hinglish": "Khali dikhne wale cell mein space ho sakta hai; us pe Delete dabao.",
+    "hindi": "खाली दिखने वाले सेल में स्पेस हो सकता है; उस पर Delete दबाएँ।"
+   },
+   "example": {
+    "cells": {
+     "A2": 10,
+     "A3": " ",
+     "A4": 5
+    },
+    "at": "B1",
+    "formula": "=SUM(A2:A10)",
+    "expect": 15
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-value-error-15e1b616-fbf2-4147-9c0b-0a11a20e409e",
+   "keys": [
+    "#value|\\bvalue!|\\bvalue error\\b"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUM(A2:A10)",
+    "result": "15",
+    "ok": true
+   }
+  },
+  {
+   "id": "err_div0",
+   "kind": "error",
+   "title": {
+    "en": "#DIV/0! error",
+    "hi": "#DIV/0! error"
+   },
+   "cues": [
+    "#div|div/0|divide by zero|division by zero"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=IF(B2=0,\"\",A2/B2)",
+   "phrasings": {
+    "en": [
+     "#DIV/0! error in excel",
+     "why #div/0",
+     "divide by zero error excel",
+     "div by zero error"
+    ],
+    "hinglish": [
+     "div 0 error kyon aata hai",
+     "#DIV/0 error aa raha hai"
+    ],
+    "hindi": [
+     "#DIV/0! त्रुटि",
+     "#DIV/0! एरर",
+     "शून्य से भाग देने की त्रुटि"
+    ]
+   },
+   "test": {
+    "en": [
+     "percentage shows #DIV/0!"
+    ],
+    "hinglish": [
+     "#div/0 aa raha average mein"
+    ],
+    "hindi": [
+     "शून्य से भाग की त्रुटि"
+    ]
+   },
+   "answer": {
+    "en": "#DIV/0! means the formula divides by 0 or an empty cell.\nShow a blank instead: {f}\nOr =IFERROR(A2/B2,0).",
+    "hinglish": "#DIV/0! matlab 0 ya khali cell se divide hua.\nKhali dikhao: {f}\nYa =IFERROR(A2/B2,0).",
+    "hindi": "#DIV/0! यानी 0 या खाली सेल से भाग हुआ।\nखाली दिखाएँ: {f}\nया =IFERROR(A2/B2,0)।"
+   },
+   "mistake": {
+    "en": "AVERAGEIF with no matching rows also gives #DIV/0!.",
+    "hinglish": "AVERAGEIF mein koi row match na ho to bhi #DIV/0!.",
+    "hindi": "AVERAGEIF में कोई पंक्ति मेल न खाए तो भी #DIV/0!।"
+   },
+   "example": {
+    "cells": {
+     "A2": 10,
+     "B2": 0
+    },
+    "at": "C2",
+    "formula": "=IF(B2=0,\"\",A2/B2)",
+    "expect": ""
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-div-0-error-3a6a1e8a-be10-4d9c-9b13-7e6b5bd61f3b",
+   "keys": [
+    "#div|div/?0|divide by (zero|0)|शून्य से भाग"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=IF(B2=0,\"\",A2/B2)",
+    "result": "",
+    "ok": true
+   }
+  },
+  {
+   "id": "err_na",
+   "kind": "error",
+   "title": {
+    "en": "#N/A in a lookup",
+    "hi": "Lookup mein #N/A"
+   },
+   "cues": [
+    "#n/a|\\bn/a\\b|#na\\b"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=VLOOKUP(TRIM(A2),Sheet2!A:B,2,FALSE)",
+   "phrasings": {
+    "en": [
+     "my vlookup shows #N/A",
+     "#N/A error excel",
+     "why vlookup not working",
+     "vlookup returns N/A",
+     "lookup not finding the value"
+    ],
+    "hinglish": [
+     "vlookup mein #N/A aa raha hai",
+     "N/A aa raha hai vlookup mein"
+    ],
+    "hindi": [
+     "VLOOKUP में #N/A आ रहा है",
+     "लुकअप में N/A आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "xlookup returns #N/A for some codes"
+    ],
+    "hinglish": [
+     "lookup N/A de raha hai"
+    ],
+    "hindi": [
+     "लुकअप #N/A दे रहा है"
+    ]
+   },
+   "answer": {
+    "en": "#N/A means the value wasn't found. Usual causes: an extra space, a number saved as text on one side, or the value really isn't in the list.\nFor spaces: {f}\nFor number vs text: use A2*1 (or A2&\"\") as the lookup value so both sides match.\nDrop the file and I'll find which rows don't match.",
+    "hinglish": "#N/A matlab value mili nahi. Aam wajah: extra space, ek taraf text wala number, ya value list mein hai hi nahi.\nSpace ke liye: {f}\nNumber vs text: lookup value A2*1 (ya A2&\"\") karo taaki dono match ho.\nFile daalo, main bata dunga kaunsi rows match nahi ho rahi.",
+    "hindi": "#N/A यानी मान नहीं मिला। आम कारण: अतिरिक्त स्पेस, एक तरफ टेक्स्ट वाली संख्या, या मान सूची में है ही नहीं।\nस्पेस के लिए: {f}\nसंख्या बनाम टेक्स्ट: लुकअप मान A2*1 (या A2&\"\") करें ताकि दोनों मेल खाएँ।\nफ़ाइल डालें, मैं बता दूँगा कौन सी पंक्तियाँ मेल नहीं खा रहीं।"
+   },
+   "mistake": {
+    "en": "Hiding it with IFERROR before finding the cause hides real missing items too.",
+    "hinglish": "Wajah jaane bina IFERROR se chhupaya to asli missing items bhi chhup jaate hain.",
+    "hindi": "कारण जाने बिना IFERROR से छिपाया तो असली गायब आइटम भी छिप जाते हैं।"
+   },
+   "example": {
+    "cells": {
+     "A2": "P2 ",
+     "Sheet2!A2": "P1",
+     "Sheet2!B2": 10,
+     "Sheet2!A3": "P2",
+     "Sheet2!B3": 25
+    },
+    "at": "B2",
+    "formula": "=VLOOKUP(TRIM(A2),Sheet2!A:B,2,FALSE)",
+    "expect": 25
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-n-a-error-in-the-vlookup-function-e037d763-1ef1-4a4d-a7b5-d5ef7deb2ef5",
+   "keys": [
+    "#n/?a\\b|\\bn/a\\b"
+   ],
+   "need": [],
+   "beats": [
+    "vlookup",
+    "index_match",
+    "xlookup"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=VLOOKUP(TRIM(A2),Sheet2!A:B,2,FALSE)",
+    "result": "25",
+    "ok": true
+   }
+  },
+  {
+   "id": "err_ref",
+   "kind": "error",
+   "title": {
+    "en": "#REF! error",
+    "hi": "#REF! error"
+   },
+   "cues": [
+    "#ref|ref!|ref error"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUM(B2:B10)",
+   "phrasings": {
+    "en": [
+     "#REF! error excel",
+     "formula shows #ref after deleting column",
+     "#REF error after deleting rows"
+    ],
+    "hinglish": [
+     "column delete karne ke baad #REF aa gaya",
+     "#REF error aa raha hai"
+    ],
+    "hindi": [
+     "#REF! त्रुटि क्यों",
+     "#REF! एरर आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "why #REF! in my total"
+    ],
+    "hinglish": [
+     "ref error kaise theek kare"
+    ],
+    "hindi": [
+     "#REF! कैसे ठीक करें"
+    ]
+   },
+   "answer": {
+    "en": "#REF! means the formula points at cells that were deleted. Press Ctrl+Z if you just deleted them; otherwise retype the reference, like {f}.\nIn VLOOKUP it also appears when the column number is bigger than the range.",
+    "hinglish": "#REF! matlab formula delete ho chuke cells ko dekh raha hai. Abhi delete kiya to Ctrl+Z; warna reference dobara likho, jaise {f}.\nVLOOKUP mein column number range se bada ho tab bhi aata hai.",
+    "hindi": "#REF! यानी फॉर्मूला हटाए जा चुके सेल को देख रहा है। अभी हटाया हो तो Ctrl+Z; वरना संदर्भ फिर से लिखें, जैसे {f}।\nVLOOKUP में कॉलम संख्या रेंज से बड़ी हो तब भी आता है।"
+   },
+   "mistake": {
+    "en": "Ranges like B2:B10 survive deleting a row inside them; separate references like B2+B3+B4 don't.",
+    "hinglish": "B2:B10 jaisi range andar ki row delete hone pe bhi chalti hai; B2+B3+B4 nahi.",
+    "hindi": "B2:B10 जैसी रेंज अंदर की पंक्ति हटने पर भी चलती है; B2+B3+B4 नहीं।"
+   },
+   "example": {
+    "cells": {
+     "B2": 1,
+     "B3": 2
+    },
+    "at": "C1",
+    "formula": "=SUM(B2:B10)",
+    "expect": 3
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-ref-error-822c8e46-e610-4d02-bf4e-8c5d4d1b3b61",
+   "keys": [
+    "#ref|\\bref!|\\bref error\\b"
+   ],
+   "need": [],
+   "beats": [
+    "vlookup"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUM(B2:B10)",
+    "result": "3",
+    "ok": true
+   }
+  },
+  {
+   "id": "err_name",
+   "kind": "error",
+   "title": {
+    "en": "#NAME? error",
+    "hi": "#NAME? error"
+   },
+   "cues": [
+    "#name|name\\?|name error"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=IF(B2>=40,\"Pass\",\"Fail\")",
+   "phrasings": {
+    "en": [
+     "#NAME? error excel",
+     "why formula shows #name",
+     "#NAME error in formula"
+    ],
+    "hinglish": [
+     "#NAME aa raha hai formula mein",
+     "#NAME error kaise theek kare"
+    ],
+    "hindi": [
+     "#NAME? त्रुटि",
+     "#NAME? एरर आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "xlookup gives #NAME?"
+    ],
+    "hinglish": [
+     "name error kyun"
+    ],
+    "hindi": [
+     "#NAME? कैसे ठीक करें"
+    ]
+   },
+   "answer": {
+    "en": "#NAME? means Excel doesn't recognise a word in the formula: a misspelt function, text without quotes, or a function your Excel version doesn't have (XLOOKUP, UNIQUE, TEXTSPLIT in Excel 2016/2019).\nText needs quotes: {f}",
+    "hinglish": "#NAME? matlab Excel formula ka koi shabd nahi pehchanta: galat spelling, bina quotes text, ya function jo aapke Excel version mein nahi (Excel 2016/2019 mein XLOOKUP, UNIQUE, TEXTSPLIT).\nText quotes mein: {f}",
+    "hindi": "#NAME? यानी Excel फॉर्मूले का कोई शब्द नहीं पहचानता: गलत वर्तनी, बिना कोट्स टेक्स्ट, या ऐसा फ़ंक्शन जो आपके Excel संस्करण में नहीं (Excel 2016/2019 में XLOOKUP, UNIQUE, TEXTSPLIT)।\nटेक्स्ट कोट्स में: {f}"
+   },
+   "mistake": {
+    "en": "Curly quotes copied from Word or WhatsApp also cause it; retype the quotes in Excel.",
+    "hinglish": "Word ya WhatsApp se copy hue tedhe quotes se bhi aata hai; quotes Excel mein dobara likho.",
+    "hindi": "Word या WhatsApp से कॉपी हुए टेढ़े कोट्स से भी आता है; कोट्स Excel में फिर से लिखें।"
+   },
+   "example": {
+    "cells": {
+     "B2": 35
+    },
+    "at": "C2",
+    "formula": "=IF(B2>=40,\"Pass\",\"Fail\")",
+    "expect": "Fail"
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-name-error-b6d54e31-a743-4d7d-9b61-40002a7b4286",
+   "keys": [
+    "#name|\\bname\\?|\\bname error\\b"
+   ],
+   "need": [],
+   "beats": [
+    "if_basic",
+    "xlookup"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=IF(B2>=40,\"Pass\",\"Fail\")",
+    "result": "Fail",
+    "ok": true
+   }
+  },
+  {
+   "id": "err_spill",
+   "kind": "error",
+   "title": {
+    "en": "#SPILL! error",
+    "hi": "#SPILL! error"
+   },
+   "cues": [
+    "#spill|spill!|spill error"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=UNIQUE(A2:A100)",
+   "phrasings": {
+    "en": [
+     "#SPILL! error in excel",
+     "spill error unique formula",
+     "#SPILL error how to fix"
+    ],
+    "hinglish": [
+     "spill error aa raha hai",
+     "spill error kya hai"
+    ],
+    "hindi": [
+     "#SPILL! त्रुटि",
+     "स्पिल त्रुटि कैसे ठीक करें",
+     "#SPILL! एरर आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "filter formula shows #SPILL!"
+    ],
+    "hinglish": [
+     "#spill kaise hataye"
+    ],
+    "hindi": [
+     "स्पिल एरर क्या है"
+    ]
+   },
+   "answer": {
+    "en": "#SPILL! means a formula that returns many cells (like {f}) has no room: something is typed in the cells below or beside it, or it's inside a table. Clear those cells or move the formula; click the error to see the blocked area.",
+    "hinglish": "#SPILL! matlab jo formula kai cells deta hai (jaise {f}) usko jagah nahi mili: neeche ya bagal ke cells mein kuch likha hai, ya wo table ke andar hai. Wo cells khali karo ya formula hatao; error pe click karke rukawat dikhegi.",
+    "hindi": "#SPILL! यानी जो फॉर्मूला कई सेल देता है (जैसे {f}) उसे जगह नहीं मिली: नीचे या बगल के सेल में कुछ लिखा है, या वह टेबल के अंदर है। वे सेल खाली करें या फॉर्मूला हटाएँ; त्रुटि पर क्लिक करने से रुकावट दिखेगी।"
+   },
+   "mistake": {
+    "en": "A whole-column reference like A:A in a spilling formula can be too big; use A2:A100.",
+    "hinglish": "Spill wale formula mein A:A jaisa poora column bahut bada ho sakta hai; A2:A100 lo.",
+    "hindi": "स्पिल वाले फॉर्मूले में A:A जैसा पूरा कॉलम बहुत बड़ा हो सकता है; A2:A100 लें।"
+   },
+   "example": {
+    "skip": "#SPILL! is how Excel 365 reports a blocked spilling formula; LibreOffice 24.2 doesn't spill, so this one is checked against Microsoft's page, not run."
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/how-to-correct-a-spill-error-ffe0f555-b479-4a17-a6e2-ef9cc9ad4023",
+   "keys": [
+    "#?spill|स्पिल"
+   ],
+   "need": [],
+   "beats": [
+    "remove_duplicates"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "ok": null,
+    "note": "#SPILL! is how Excel 365 reports a blocked spilling formula; LibreOffice 24.2 doesn't spill, so this one is checked against Microsoft's page, not run."
+   }
+  },
+  {
+   "id": "err_circular",
+   "kind": "error",
+   "title": {
+    "en": "Circular reference warning",
+    "hi": "Circular reference warning"
+   },
+   "cues": [
+    "circular"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUM(B2:B10)",
+   "phrasings": {
+    "en": [
+     "circular reference warning excel",
+     "how to find circular reference",
+     "circular reference error",
+     "remove circular reference"
+    ],
+    "hinglish": [
+     "circular reference ka error aa raha hai",
+     "circular reference kya hai"
+    ],
+    "hindi": [
+     "सर्कुलर रेफरेंस चेतावनी",
+     "सर्कुलर रेफरेंस क्या है",
+     "सर्कुलर रेफरेंस त्रुटि"
+    ]
+   },
+   "test": {
+    "en": [
+     "excel says there are circular references"
+    ],
+    "hinglish": [
+     "circular reference kaise dhoondhe"
+    ],
+    "hindi": [
+     "सर्कुलर रेफरेंस कैसे ठीक करें"
+    ]
+   },
+   "answer": {
+    "en": "A circular reference is a formula that includes its own cell, like =SUM(B2:B11) typed in B11. Find it: Formulas > Error Checking > Circular References shows the cell. Fix the range so it stops above the formula: {f} in B11.",
+    "hinglish": "Circular reference matlab formula apne hi cell ko shamil karta hai, jaise B11 mein =SUM(B2:B11). Dhoondho: Formulas > Error Checking > Circular References cell dikhata hai. Range formula se upar tak rakho: B11 mein {f}.",
+    "hindi": "सर्कुलर रेफरेंस यानी फॉर्मूला अपने ही सेल को शामिल करता है, जैसे B11 में =SUM(B2:B11)। ढूँढें: Formulas > Error Checking > Circular References सेल दिखाता है। रेंज फॉर्मूले से ऊपर तक रखें: B11 में {f}।"
+   },
+   "mistake": {
+    "en": "Turning on iterative calculation hides the warning but the total can still be wrong.",
+    "hinglish": "Iterative calculation on karne se warning chhup jaati hai par total galat reh sakta hai.",
+    "hindi": "Iterative calculation चालू करने से चेतावनी छिप जाती है पर कुल गलत रह सकता है।"
+   },
+   "example": {
+    "cells": {
+     "B2": 4,
+     "B3": 6
+    },
+    "at": "B11",
+    "formula": "=SUM(B2:B10)",
+    "expect": 10
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/remove-or-allow-a-circular-reference-8540bd0f-6e97-4483-bcf7-1b49cd50d123",
+   "keys": [
+    "circular|सर्कुलर"
+   ],
+   "need": [],
+   "beats": [],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUM(B2:B10)",
+    "result": "10",
+    "ok": true
+   }
+  },
+  {
+   "id": "sum_shows_zero",
+   "kind": "error",
+   "title": {
+    "en": "SUM shows 0 or a total that's too low",
+    "hi": "SUM 0 ya kam dikhata hai"
+   },
+   "cues": [
+    "(sum|total|jod|टोटल|योग).{0,30}(\\b0\\b|zero|wrong|galat|kam|not working|nahi aa|शून्य|गलत)|numbers? (stored|saved) as text|green triangle|text (wale )?number"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUMPRODUCT(--TRIM(A2:A10))",
+   "phrasings": {
+    "en": [
+     "sum is showing 0 but cells have numbers",
+     "total is wrong in excel",
+     "numbers stored as text",
+     "total showing zero",
+     "sum not adding numbers",
+     "numbers saved as text not adding"
+    ],
+    "hinglish": [
+     "sum 0 aa raha hai jabki number hain",
+     "total 0 dikha raha hai",
+     "sum kaam nahi kar raha"
+    ],
+    "hindi": [
+     "जोड़ 0 क्यों आ रहा है",
+     "टोटल 0 दिखा रहा है",
+     "जोड़ काम नहीं कर रहा",
+     "योग शून्य आ रहा है"
+    ]
+   },
+   "test": {
+    "en": [
+     "autosum gives zero"
+    ],
+    "hinglish": [
+     "total galat aa raha hai excel mein"
+    ],
+    "hindi": [
+     "टोटल गलत आ रहा है"
+    ]
+   },
+   "answer": {
+    "en": "The numbers are saved as text (often with a green triangle, or left-aligned). SUM skips text.\nFix: select the cells, click the yellow ! > Convert to Number, or Data > Text to Columns > Finish.\nA formula that adds them anyway: {f}\nOr drop the file and I'll convert them and give you a copy.",
+    "hinglish": "Number text ke roop mein save hain (aksar hara triangle, ya left aligned). SUM text chhod deta hai.\nFix: cells select karo, peela ! > Convert to Number, ya Data > Text to Columns > Finish.\nFormula jo phir bhi jode: {f}\nYa file daalo, main badal ke copy de dunga.",
+    "hindi": "संख्याएँ टेक्स्ट के रूप में सेव हैं (अक्सर हरा त्रिकोण, या बाईं ओर)। SUM टेक्स्ट छोड़ देता है।\nठीक करें: सेल चुनें, पीला ! > Convert to Number, या Data > Text to Columns > Finish।\nफॉर्मूला जो फिर भी जोड़े: {f}\nया फ़ाइल डालें, मैं बदलकर कॉपी दे दूँगा।"
+   },
+   "mistake": {
+    "en": "Changing the cell format to Number alone doesn't convert text already typed; it needs re-entry or Text to Columns.",
+    "hinglish": "Sirf format Number karne se pehle se likha text number nahi banta; dobara entry ya Text to Columns chahiye.",
+    "hindi": "सिर्फ फॉर्मेट Number करने से पहले से लिखा टेक्स्ट संख्या नहीं बनता; फिर से लिखना या Text to Columns चाहिए।"
+   },
+   "example": {
+    "cells": {
+     "A2": "'10",
+     "A3": "'20",
+     "A4": "'5"
+    },
+    "at": "B1",
+    "formula": "=SUMPRODUCT(--TRIM(A2:A4))",
+    "expect": 35
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/convert-numbers-stored-as-text-to-numbers-40105f2a-fc71-4e4c-8a6f-5a6d3e3e1c3c",
+   "keys": [
+    "(sum|total|autosum|jod|टोटल|जोड़|योग)\\w*.{0,25}(\\b0\\b|zero|शून्य)|stored as text|green triangle"
+   ],
+   "need": [],
+   "beats": [
+    "sumif",
+    "sumifs",
+    "err_value"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUMPRODUCT(--TRIM(A2:A4))",
+    "result": "35",
+    "ok": true
+   }
+  },
+  {
+   "id": "dates_as_numbers",
+   "kind": "error",
+   "title": {
+    "en": "Dates show as numbers like 45231",
+    "hi": "Date 45231 jaise number dikhti hai"
+   },
+   "cues": [
+    "(date|tarikh|तारीख).{0,30}(number|numbers|4\\d{4}|serial|संख्या)|4\\d{4}.{0,20}(date|tarikh)"
+   ],
+   "not_cues": [
+    "e\\+\\d|scientific|aadhaa?r|आधार|mobile|phone|account number|card number|leading zero"
+   ],
+   "slots": "none",
+   "fill": {},
+   "formula": "=TEXT(A2,\"dd-mm-yyyy\")",
+   "phrasings": {
+    "en": [
+     "dates are showing as numbers like 45231",
+     "date shows as number excel",
+     "date became a number",
+     "date showing 5 digit number"
+    ],
+    "hinglish": [
+     "date ki jagah number aa raha hai",
+     "date number mein badal gayi"
+    ],
+    "hindi": [
+     "तारीख की जगह संख्या आ रही है",
+     "तारीख संख्या बन गई"
+    ]
+   },
+   "test": {
+    "en": [
+     "my date column turned into 46000 style numbers"
+    ],
+    "hinglish": [
+     "date number ban gayi"
+    ],
+    "hindi": [
+     "तारीख संख्या में बदल गई"
+    ]
+   },
+   "answer": {
+    "en": "That number is the date; Excel stores dates as day counts. Select the cells, Ctrl+1 > Date (or Custom dd-mm-yyyy). Joined into text it needs {f}.",
+    "hinglish": "Wo number hi date hai; Excel dates ko din ki ginti mein rakhta hai. Cells select karo, Ctrl+1 > Date (ya Custom dd-mm-yyyy). Text mein jodna ho to {f}.",
+    "hindi": "वह संख्या ही तारीख है; Excel तारीखों को दिनों की गिनती में रखता है। सेल चुनें, Ctrl+1 > Date (या Custom dd-mm-yyyy)। टेक्स्ट में जोड़ना हो तो {f}।"
+   },
+   "mistake": {
+    "en": "Numbers from a CSV export may be text, not dates; those need Data > Text to Columns > Date: DMY.",
+    "hinglish": "CSV export ke number text ho sakte hain, date nahi; unke liye Data > Text to Columns > Date: DMY.",
+    "hindi": "CSV निर्यात की संख्याएँ टेक्स्ट हो सकती हैं, तारीख नहीं; उनके लिए Data > Text to Columns > Date: DMY।"
+   },
+   "example": {
+    "cells": {
+     "A2": 46374
+    },
+    "at": "B2",
+    "formula": "=TEXT(A2,\"dd-mm-yyyy\")",
+    "expect": "18-12-2026"
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/format-a-date-the-way-you-want-8e10019e-d5d8-47a1-ba95-db95123d273e",
+   "keys": [
+    "4\\d{4}"
+   ],
+   "need": [],
+   "beats": [
+    "days_between",
+    "date_parts"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=TEXT(A2,\"dd-mm-yyyy\")",
+    "result": "18-12-2026",
+    "ok": true
+   }
+  },
+  {
+   "id": "formula_shows_text",
+   "kind": "error",
+   "title": {
+    "en": "Formula shows as text, not a result",
+    "hi": "Formula text dikhata hai, result nahi"
+   },
+   "cues": [
+    "formula.{0,30}(showing|shows|show|dikh|visible|as text|not calculat|not updating|nahi chal|update nahi)|show formulas|calculation (mode|manual)|f9"
+   ],
+   "not_cues": [],
+   "slots": "none",
+   "fill": {},
+   "formula": "=SUM(A2:A10)",
+   "phrasings": {
+    "en": [
+     "formula is showing as text instead of result",
+     "formulas not calculating excel",
+     "formula not updating automatically",
+     "formula not calculating",
+     "excel not updating formulas",
+     "formula displayed instead of answer"
+    ],
+    "hinglish": [
+     "formula likha dikh raha hai result nahi",
+     "formula ka result nahi aa raha",
+     "formula update nahi hota"
+    ],
+    "hindi": [
+     "फॉर्मूला परिणाम की जगह टेक्स्ट दिखता है",
+     "फॉर्मूला काम नहीं कर रहा",
+     "फॉर्मूला का परिणाम नहीं आ रहा"
+    ]
+   },
+   "test": {
+    "en": [
+     "excel formulas not auto updating"
+    ],
+    "hinglish": [
+     "formula calculate nahi ho raha"
+    ],
+    "hindi": [
+     "फॉर्मूला अपडेट नहीं हो रहा"
+    ]
+   },
+   "answer": {
+    "en": "Three usual causes:\n1. The cell is formatted as Text: set it to General, then click in the cell and press Enter.\n2. Show Formulas is on: press Ctrl+` (or Formulas > Show Formulas).\n3. Calculation is Manual: Formulas > Calculation Options > Automatic.",
+    "hinglish": "Teen aam wajah:\n1. Cell Text format mein hai: General karo, phir cell mein click karke Enter.\n2. Show Formulas on hai: Ctrl+` dabao (ya Formulas > Show Formulas).\n3. Calculation Manual hai: Formulas > Calculation Options > Automatic.",
+    "hindi": "तीन आम कारण:\n1. सेल Text फॉर्मेट में है: General करें, फिर सेल में क्लिक करके Enter।\n2. Show Formulas चालू है: Ctrl+` दबाएँ (या Formulas > Show Formulas)।\n3. Calculation Manual है: Formulas > Calculation Options > Automatic।"
+   },
+   "mistake": {
+    "en": "A space before the = also makes it plain text.",
+    "hinglish": "= se pehle space ho to bhi plain text ban jaata hai.",
+    "hindi": "= से पहले स्पेस हो तो भी सादा टेक्स्ट बन जाता है।"
+   },
+   "example": {
+    "cells": {
+     "A2": 3,
+     "A3": 4
+    },
+    "at": "B1",
+    "formula": "=SUM(A2:A10)",
+    "expect": 7
+   },
+   "versions": "All Excel versions",
+   "source": "https://support.microsoft.com/en-us/office/formulas-not-calculating-8a7fc2ad-5f97-4c9a-ab0b-1f5f5e1e2b0a",
+   "keys": [
+    "calculation options|show formulas|not (auto )?(updating|calculating)|calculate nahi|update nahi|अपडेट नहीं",
+    "(shows?|showing|dikh\\w*|दिख\\w*)\\s+(the\\s+)?(formula|=\\w*)|instead of (the )?(result|answer|value)|result ki jagah"
+   ],
+   "need": [],
+   "beats": [
+    "iferror"
+   ],
+   "lab": {
+    "engine": "LibreOffice 24.2",
+    "formula": "=SUM(A2:A10)",
+    "result": "7",
+    "ok": true
+   }
+  }
+ ]
+}

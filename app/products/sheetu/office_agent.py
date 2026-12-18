@@ -175,6 +175,8 @@ def wants_office(goal: Goal | None, text: str, db: Session | None = None) -> boo
 
     if DB_TO_SHEET.search(text or "") and bridge.call("dbaba.concept_match", text):
         return False                                  # "how do I get a query's result into Excel": a database lesson (S3)
+    if formula_lesson(text, in_office=db is not None and goal_agent(db, goal) is not None) is not None:
+        return True                                   # "sum column B where column A is Delhi": an Excel formula lesson
     if not_yet(text):
         return True                                   # PowerPoint, macros, charts...: this agent answers honestly that it can't yet
     rec = brain.recognize(text)
@@ -185,6 +187,32 @@ def wants_office(goal: Goal | None, text: str, db: Session | None = None) -> boo
     if FILE_WORDS.search(text or "") and PROBLEM_WORDS.search(text or ""):
         return True                                   # "meri sheet kharab hai"
     return bool(FILE_WORDS.search(text or "")) and rec["confidence"] >= 0.2
+
+
+LONG_ID = re.compile(r"\d\s*e\+\s*\d|scientific notation|\baadhaa?r\b|आधार", re.I)
+
+
+def formula_lesson(text: str, in_office: bool = False) -> dict | None:
+    """The Excel formula or error lesson this message asks for, if it is a spreadsheet question and one fits.
+    Inside a conversation that is already about Excel, 'now count them by city' needs no sheet word of its own."""
+    from app.products.sheetu.officeknow import xconcepts
+
+    if not text or len(text) > 400 or LONG_ID.search(text):
+        return None                                   # '1.23E+11': long ID numbers shown in E notation, no formula lesson fits
+    if not xconcepts.is_sheet_question(text) and (not in_office or xconcepts.DB_HARD.search(text)):
+        return None
+    if not xconcepts.XL_STRONG.search(text) and not xconcepts.CELL_RE.search(text) and not xconcepts._cols(text):
+        from app.products.shared import bridge
+
+        if bridge.call("dbaba.sql_request", text, default=False):
+            return None                               # 'employees ko salary ke hisaab se rank karo': a query to write
+    if not xconcepts.XL_STRONG.search(text):
+        from app.products.shared import bridge
+
+        db_concept = bridge.call("dbaba.concept_match", text)
+        if db_concept and db_concept.get("concept"):
+            return None                               # 'how to check if a column is unique', no Excel named: DBaba's lesson
+    return xconcepts.match(text)
 
 
 def goal_agent(db: Session, goal: Goal) -> Agent | None:
@@ -1249,7 +1277,9 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     from app.products.sheetu.officeknow import brain as officebrain
 
     rec = officebrain.recognize(text)
-    agent = goal_agent(db, goal) or create_agent(db, goal)
+    agent = goal_agent(db, goal)
+    follow_up = agent is not None                             # an Excel chat already: 'now by city' needs no sheet word
+    agent = agent or create_agent(db, goal)
     if GSHEET_RE.search(text or ""):
         goal.title = goal.title or ("Google Sheet ka kaam" if turn.hi else "Google Sheet work")
         goal.missing_info, goal.pending = "[]", None
@@ -1266,6 +1296,24 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
         return ("Google Sheet mil gayi. Padh raha hoon; card pe dikhega, phir kuch bhi poocho." if turn.hi else
                 "Got your Google Sheet. Reading it now; it shows on the card, then ask me anything about it."), [], "agent_plan"
     task_reply = chat_task(db, agent, text, turn.hi)
+    lesson = formula_lesson(text, in_office=follow_up) if not task_reply else None
+    fix_tip = ""
+    from app.products.sheetu.officeknow import diagnose
+
+    sure_issue = rec.get("kind") == "issue" and rec["confidence"] >= SURE and bool(PROBLEM_WORDS.search(text or "") or SYMPTOM_WORDS.search(text or ""))
+    if lesson is not None and open_file(db, agent) is None and (sure_issue or diagnose.describes_problem(text)):
+        from app.products.sheetu.officeknow import xconcepts
+
+        fix_tip, lesson = xconcepts.answer(text, turn.hi, lesson)[0], None   # '#REF! after deleting a row': offer the fix, then teach
+    if lesson is not None:                                    # how to write the formula, fitted to the cells named
+        from app.products.sheetu.officeknow import xconcepts
+
+        reply, c = xconcepts.answer(text, turn.hi, lesson)
+        lang = xconcepts.lang_of(text, turn.hi)
+        goal.title = ((c["title"].get("hi") if lang != "en" else None) or c["title"]["en"])[:200]
+        goal.missing_info, goal.pending = "[]", None
+        db.commit()
+        return reply, [], "concept"
     soon = not_yet(text) if not task_reply else None          # the file tools come first: only what they can't do is "not yet"
     if soon and not ops_in(text):
         name = soon.get("hi" if turn.hi else "en") or soon["en"]
@@ -1301,4 +1349,7 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     options = []
     if isinstance(task_reply, tuple):
         task_reply, options = task_reply
-    return (task_reply or likely or plan_reply(rec, turn.hi)), options, "agent_plan"
+    reply = task_reply or likely or plan_reply(rec, turn.hi)
+    if fix_tip and not task_reply:
+        reply = f"{reply}\n\n{fix_tip}"
+    return reply, options, "agent_plan"

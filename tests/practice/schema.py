@@ -6,7 +6,7 @@ Built as TEMPORARY tables on each connection, so it never touches the test datab
 a permanent one of the same name for that connection only), on MariaDB/MySQL and PostgreSQL alike.
 """
 
-from tests.fuzz.db import MYSQL, PG, Engine
+from tests.fuzz.db import MSSQL, MYSQL, PG, Engine
 
 TABLES = {
     "departments": (["id INT", "name VARCHAR(40)", "location VARCHAR(40)"], [
@@ -61,6 +61,17 @@ def build(eng) -> None:
     """(Re)create the practice tables as temporary tables on this connection. MySQL itself (not MariaDB) can't open one
     temporary table twice in a query (a self-join, a subquery on the same table: error 1137), so there they are real tables
     in a database of their own, practice_lab, which this connection switches to: the test database's tables stay untouched."""
+    if eng.kind == "sqlserver":                        # SQL Server: real tables in practice_lab (a #temp table is per scope)
+        eng.run("IF DB_ID('practice_lab') IS NULL CREATE DATABASE practice_lab")
+        eng.run("USE practice_lab")
+        for name in reversed(ORDER):
+            eng.run(f"DROP TABLE IF EXISTS {name}")
+        for name in ORDER:
+            cols, rows = TABLES[name]
+            eng.run(f"CREATE TABLE {name} ({', '.join(cols)}, PRIMARY KEY (id))")
+            ph = ", ".join(["%s"] * len(cols))
+            eng.run(f"INSERT INTO {name} VALUES ({ph})", many=rows)
+        return
     temp = "TEMPORARY " if not real_mysql(eng) else ""
     if eng.kind == "mysql" and not temp:
         eng.run("CREATE DATABASE IF NOT EXISTS practice_lab")

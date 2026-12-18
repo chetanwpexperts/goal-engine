@@ -76,7 +76,7 @@ def test_other_wordings_reach_the_concept(client, ml_mode, text, cid):
 def test_the_named_database_gets_its_own_note(client, ml_mode):
     fresh(client)
     r = say(client, "how to add days to a date in sql server")
-    assert r["relation"] == "concept" and "SQL Server" in r["reply"] and "DATEADD" in r["reply"] and "not lab-tested" in r["reply"], r["reply"][-400:]
+    assert r["relation"] == "concept" and "SQL Server" in r["reply"] and "DATEADD" in r["reply"] and "not lab-tested" not in r["reply"], r["reply"][-400:]   # lab-proven since S1
     fresh(client)
     r = say(client, "how to add days to a date in postgresql")
     assert "INTERVAL" in r["reply"] and "DATE_ADD(order_date" not in r["reply"], r["reply"]

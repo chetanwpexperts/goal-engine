@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 CORE = HERE / "core"
 DIALECTS = HERE / "dialects"
 LEXICON = str(CORE / "lexicon.json")
-ENGINE_NAMES = {"mysql": "MySQL", "mariadb": "MariaDB", "postgresql": "PostgreSQL", "sqlite": "SQLite"}
+ENGINE_NAMES = {"mysql": "MySQL", "mariadb": "MariaDB", "postgresql": "PostgreSQL", "sqlite": "SQLite", "sqlserver": "SQL Server"}
 
 
 # ------------------------------------------------------------------ knowledge

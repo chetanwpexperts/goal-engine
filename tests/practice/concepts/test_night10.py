@@ -119,8 +119,11 @@ def test_hinglish_and_hindi_requests(client, ml_mode):
 
 def test_convert_to_a_notes_only_database(client, ml_mode):
     fresh(client)
-    r = say(client, "convert this to sql server: SELECT id, IFNULL(discount, 0) FROM orders ORDER BY id LIMIT 5")
-    assert r["relation"] == "translate" and "won't rewrite it blind" in r["reply"] and "TOP" in r["reply"], r["reply"]
+    r = say(client, "convert this to oracle: SELECT id, IFNULL(discount, 0) FROM orders ORDER BY id LIMIT 5")
+    assert r["relation"] == "translate" and "won't rewrite it blind" in r["reply"] and "FETCH FIRST" in r["reply"], r["reply"]
+    fresh(client)
+    r = say(client, "convert this to sql server: SELECT id, IFNULL(discount, 0) FROM orders ORDER BY id LIMIT 5")   # E2 night 2
+    assert r["relation"] == "translate" and "SELECT TOP (5) id, COALESCE(discount, 0) FROM orders ORDER BY id" in r["reply"], r["reply"]
 
 
 def test_convert_the_checked_query_as_a_follow_up(client, ml_mode):

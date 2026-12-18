@@ -364,7 +364,7 @@ def _total_in_where(q: str, findings: list) -> str:
     out, last = [], 0
     for m in ms:
         inner = w[m.start():m.end()]
-        out.append(w[last:m.start()] + f"(SELECT {inner} FROM {table})")
+        out.append(w[last:m.start()] + f"(SELECT {inner} FROM {table})")  # nosec B608 - the corrected query shown to the person; never run
         last = m.end()
     nw = "".join(out) + w[last:]
     findings.append(_f("error", "where", "A total (AVG, SUM…) can't be used inside WHERE",

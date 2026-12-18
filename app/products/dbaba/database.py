@@ -706,6 +706,31 @@ def _concept_turn(db: Session, goal: Goal, text: str, hi: bool, m: dict):
     return reply, taps, "concept"
 
 
+def _expert_turn(db: Session, goal: Goal, text: str, m: dict):
+    from app.products.dbaba import sqlexpert
+    from app.products.dbaba.dbknow import engines as E
+
+    if not m.get("engine"):
+        rec = E.remembered(goal)
+        if rec and rec.get("id") in sqlexpert.LABEL:
+            m = {**m, "engine": rec["id"]}
+    elif m["engine"] in sqlexpert.LABEL:
+        E.remember(goal, m["engine"], "named")
+    reply, title = sqlexpert.reply(m, text)
+    if m.get("topic") is None:            # an advanced topic not taught yet: said honestly, and kept to learn
+        try:
+            from app.products.shared import learn as learning
+
+            learning.ask_to_learn(db, "database", text, guess="expert")
+        except Exception:  # noqa: BLE001 - learning is an extra
+            db.rollback()
+    goal.title = title[:200]
+    goal.intent = goal.intent or "db_concept"
+    goal.missing_info, goal.pending = "[]", None
+    db.commit()
+    return reply, [], "concept"
+
+
 def design_wanted(goal: Goal, text: str) -> bool:
     """'design a database for my tiffin idea', its follow-ups ('Same design for PostgreSQL', 'Add expenses and profit') and
     the answer to 'what does the business do?'."""
@@ -781,6 +806,10 @@ def wants_turn(db: Session, goal: Goal, text: str, relation: str, held: bool) ->
 
     if relation != "safety" and design_wanted(goal, text):
         return True                       # 'design a database for my tiffin idea': tables, rules and reports from the idea
+    from app.products.dbaba import sqlexpert
+
+    if relation != "safety" and sqlexpert.match(text) is not None:
+        return True                       # a senior-DBA question (sessions from gaps, SKIP LOCKED, deadlocks ...)
     if relation != "safety" and (sqlpuzzle.is_puzzle(text) or sqlwrite.is_request(text)):
         return True                       # 'write a query to list ...': written from the words (night S1)
     if relation != "safety" and concept_question(text) is not None:
@@ -927,6 +956,11 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
 
     if design_wanted(goal, text):         # a database designed from a business idea, before any connect or check step
         return _design_turn(db, goal, text, turn.hi)
+    from app.products.dbaba import sqlexpert
+
+    xm = sqlexpert.match(text)
+    if xm is not None:                    # a senior-DBA question: its taught topic for their tables, or an honest 'not yet'
+        return _expert_turn(db, goal, text, xm)
     if sqlpuzzle.is_puzzle(text):         # 'a column holds (1, NULL, 3): what does AVG give?': worked out by running it
         out = sqlpuzzle.reply(text, turn.hi)
         res = sqlpuzzle.solve(text) if out else None

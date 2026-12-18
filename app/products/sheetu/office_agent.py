@@ -171,6 +171,9 @@ def wants_office(goal: Goal | None, text: str, db: Session | None = None) -> boo
     if any(packs.mentions(name, text) for name, p in packs.all_packs().items() if "office" in p.get("outranks", [])):
         return False                                  # "database se excel chahiye": that agent's words win (its pack says so)
     from app.products.shared import bridge
+
+    if bridge.call("dbaba.expert_question", text, default=False):
+        return False                                  # a senior-DBA question ('... circular reference' in a recursive CTE)
     from app.products.shared.bridge import DB_TO_SHEET
 
     if DB_TO_SHEET.search(text or "") and bridge.call("dbaba.concept_match", text):
@@ -199,6 +202,10 @@ def formula_lesson(text: str, in_office: bool = False) -> dict | None:
 
     if not text or len(text) > 400 or LONG_ID.search(text):
         return None                                   # '1.23E+11': long ID numbers shown in E notation, no formula lesson fits
+    from app.products.shared import bridge as _bridge
+
+    if _bridge.call("dbaba.expert_question", text, default=False):
+        return None                                   # a recursive CTE's 'circular reference' is not Excel's
     if not xconcepts.is_sheet_question(text) and (not in_office or xconcepts.DB_HARD.search(text)):
         return None
     if not xconcepts.xl_signal(text) and not xconcepts.CELL_RE.search(text) and not xconcepts._cols(text):

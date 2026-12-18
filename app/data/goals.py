@@ -66,7 +66,8 @@ def messages(db: Session, visitor: str, goal_id: int | None = None, limit: int =
     if since:
         query = query.where(Message.id > since)
     rows = list(db.scalars(query.order_by(Message.id.desc()).limit(limit)))
-    return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id}
+    return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id,
+             "at": m.created_at.isoformat() if m.created_at else None}
             for m in reversed(rows)]
 
 

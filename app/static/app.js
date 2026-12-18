@@ -1978,6 +1978,16 @@
       else hideConcept();
     }
   }
+  // an earlier answer of a chat opened again: the agents as they stood when that answer was given (the ones made later
+  // left out, each one's runs up to that moment), so scrolling back shows that answer's check, not the newest one
+  function agentsAsOf(agents, at) {
+    if (!at || !agents) return null;
+    const t = Date.parse(`${at}Z`);
+    if (Number.isNaN(t)) return null;
+    const when = (x) => Date.parse(`${x}Z`);
+    return agents.filter((a) => !a.born || when(a.born) <= t)
+      .map((a) => (Array.isArray(a.runs) ? { ...a, runs: a.runs.filter((r) => !r.started_at || when(r.started_at) <= t) } : a));
+  }
   function hideConcept() {
     for (const old of $("#agents").querySelectorAll(".concept-card")) old.remove();
     for (const a of thread.querySelectorAll(".concept-answer.showing")) a.classList.remove("showing");
@@ -2814,7 +2824,7 @@
     let last = null;
     for (const m of data.messages) {
       if (m.role === "user") thread.append(el("p", "turn-user", m.text));
-      else { const b = addConceptAnswer(m.text); last = b; }
+      else { const b = addConceptAnswer(m.text); b._agents = agentsAsOf(data.agents, m.at); last = b; }
     }
     renderUnderstood(data.goal);
     renderAgents(data.agents || []);
@@ -2886,9 +2896,14 @@
         rememberCards({ cards: state.cards || [] });   // earlier topics' examples first, the current topic's win
         rememberCards(state.current);
         let last = null;
+        const goalNow = state.current && state.current.id;
         for (const m of state.messages) {
           if (m.role === "user") thread.append(el("p", "turn-user", m.text));
-          else { const b = addConceptAnswer(m.text); last = b; }
+          else {
+            const b = addConceptAnswer(m.text);
+            if (goalNow && m.goal_id === goalNow) b._agents = agentsAsOf(state.agents, m.at);
+            last = b;
+          }
         }
         if (state.current) {
           currentGoalId = state.current.id;

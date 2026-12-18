@@ -36,7 +36,11 @@ def _excel_lesson(text: str) -> bool:
     """'EMI formula in excel for a monthly installment' asks for a formula, not a monthly reminder agent."""
     from app.products.sheetu.office_agent import formula_lesson
 
-    return formula_lesson(text) is not None
+    if formula_lesson(text) is not None:
+        return True
+    from app.products.shared import bridge             # 'computes ... for every employee' in a recursive CTE question: a
+                                                       # database question, not a report agent
+    return bool(bridge.call("dbaba.expert_question", text, default=False))
 
 def own_goal(db: Session, goal_id: int, visitor: str) -> Goal:
     goal = storage.get_goal(db, goal_id)

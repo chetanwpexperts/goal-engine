@@ -1260,6 +1260,17 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
         tok = _ALTS.set(True)
         try:
             out = check(sql, _again, intent, engine)
+            try:                                      # every safe fix, written out in one query (app/products/dbaba/sqlwhole.py)
+                from app.products.dbaba import sqlwhole
+
+                etok0 = CHOSEN.set(engine) if engine is not None else None
+                try:
+                    out = sqlwhole.repair(sql, out, CHOSEN.get())
+                finally:
+                    if etok0 is not None:
+                        CHOSEN.reset(etok0)
+            except Exception:  # noqa: BLE001 - the checker's own answer stands
+                pass
             etok = CHOSEN.set(engine) if engine is not None else None
             try:
                 from app.products.dbaba import sqlalts

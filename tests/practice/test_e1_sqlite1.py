@@ -460,7 +460,8 @@ def test_the_notes_line_says_what_is_lab_tested():
     """Nights 1-3 said which parts were lab-tested; from night 4 SQLite is lab-proven as a whole and has no notes line."""
     assert E.notes_line("sqlite", "en", "SELECT 1") == "" and not E.notes_only("sqlite")
     assert "its error messages" in E.notes_line("sqlserver", "en", "SELECT 1")    # E2 night 1: its error messages
-    assert "rewrites run on SQL Server" in E.notes_line("sqlserver", "en", "SELECT 1")   # E2 night 2: the words it refuses
+    assert "refuses (with rewrites)" in E.notes_line("sqlserver", "en", "SELECT 1")   # E2 night 2: the words it refuses
+    assert "table designs" in E.notes_line("sqlserver", "en", "SELECT 1")               # E2 night 3
     assert E.syntax_family("sqlite") == "sqlite" and E.family("sqlite") is None
     assert E.syntax_family("sqlserver") == "sqlserver" and E.syntax_family("mariadb") == "mysql"   # SQL Server's own words since E2 night 2
     assert "sqlite" in R.engines() and "sqlserver" in R.engines()   # SQL Server's own messages since E2 night 1

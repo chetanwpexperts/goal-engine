@@ -2,7 +2,7 @@
   "name": "SQL Server",
   "notes_only": true,
   "family": "relational",
-  "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Table designs and transactions are still general SQL reasoning plus the notes below (from the official docs) until nights 3-4.",
+  "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Night 3 lab-tested its table designs ('schema_rules', tests/practice/test_e2_sqlserver3.py). Transactions are still general SQL reasoning plus the notes below until night 4.",
   "named": [
     "\\bsql\\s?server\\b",
     "\\bms\\s?sql\\b",
@@ -581,8 +581,8 @@
     ]
   },
   "proven_parts": {
-    "en": "its error messages (numbers, wording and fixes) and the MySQL/PostgreSQL words it refuses, with rewrites run on SQL Server 2022",
-    "hi": "iske error messages aur MySQL/PostgreSQL ke shabd jo ye nahi maanta, rewrites SQL Server 2022 pe chalaye"
+    "en": "its error messages (numbers, wording and fixes), the MySQL/PostgreSQL words it refuses (with rewrites) and its table designs (sizes, keys, reserved names, cascades, links, Unicode, dates), run on SQL Server 2022",
+    "hi": "iske error messages, MySQL/PostgreSQL ke shabd jo ye nahi maanta (rewrites ke saath) aur table designs, sab SQL Server 2022 pe chalaye"
   },
   "port": {
     "about": "What SQL Server refuses from other databases' SQL and how to say it in T-SQL; its DATEADD units and FORMAT codes. Every entry was run on SQL Server 2022 (Developer edition, lab: tests/practice/test_e2_sqlserver2.py).",
@@ -2523,5 +2523,629 @@
         "sqlserver"
       ]
     }
-  ]
+  ],
+  "schema_rules": {
+    "about": "How SQL Server 2022 takes a CREATE TABLE (E2 night 3). Each fact was made live in the lab (/home/claude/mssql/design_lab.py; tests/practice/test_e2_sqlserver3.py). The rules are in app/products/dbaba/sqlmssql.py.",
+    "limits": {
+      "nchar": 4000,
+      "char": 8000,
+      "row": 8060,
+      "clustered_key": 900,
+      "index_key": 1700,
+      "columns": 1024
+    },
+    "reserved": [
+      "add",
+      "all",
+      "alter",
+      "and",
+      "any",
+      "as",
+      "asc",
+      "authorization",
+      "backup",
+      "begin",
+      "between",
+      "browse",
+      "bulk",
+      "by",
+      "cascade",
+      "case",
+      "check",
+      "checkpoint",
+      "close",
+      "clustered",
+      "coalesce",
+      "collate",
+      "column",
+      "commit",
+      "compute",
+      "constraint",
+      "contains",
+      "containstable",
+      "continue",
+      "convert",
+      "create",
+      "cross",
+      "current",
+      "current_date",
+      "current_time",
+      "current_timestamp",
+      "current_user",
+      "cursor",
+      "database",
+      "dbcc",
+      "deallocate",
+      "declare",
+      "default",
+      "delete",
+      "deny",
+      "desc",
+      "distinct",
+      "distributed",
+      "double",
+      "drop",
+      "else",
+      "end",
+      "errlvl",
+      "escape",
+      "except",
+      "exec",
+      "execute",
+      "exists",
+      "exit",
+      "external",
+      "fetch",
+      "file",
+      "fillfactor",
+      "for",
+      "foreign",
+      "freetext",
+      "from",
+      "full",
+      "function",
+      "goto",
+      "grant",
+      "group",
+      "having",
+      "holdlock",
+      "identity",
+      "identity_insert",
+      "identitycol",
+      "if",
+      "in",
+      "index",
+      "inner",
+      "insert",
+      "intersect",
+      "into",
+      "is",
+      "join",
+      "key",
+      "kill",
+      "left",
+      "like",
+      "lineno",
+      "merge",
+      "national",
+      "nocheck",
+      "nonclustered",
+      "not",
+      "null",
+      "nullif",
+      "of",
+      "off",
+      "on",
+      "open",
+      "opendatasource",
+      "openquery",
+      "openrowset",
+      "openxml",
+      "option",
+      "or",
+      "order",
+      "outer",
+      "over",
+      "percent",
+      "pivot",
+      "plan",
+      "primary",
+      "print",
+      "proc",
+      "procedure",
+      "public",
+      "raiserror",
+      "read",
+      "readtext",
+      "reconfigure",
+      "references",
+      "replication",
+      "restore",
+      "return",
+      "revert",
+      "revoke",
+      "right",
+      "rollback",
+      "rowcount",
+      "rowguidcol",
+      "rule",
+      "save",
+      "schema",
+      "select",
+      "semantickeyphrasetable",
+      "session_user",
+      "set",
+      "setuser",
+      "shutdown",
+      "some",
+      "statistics",
+      "system_user",
+      "table",
+      "tablesample",
+      "textsize",
+      "to",
+      "top",
+      "tran",
+      "transaction",
+      "trigger",
+      "truncate",
+      "try_convert",
+      "union",
+      "unique",
+      "unpivot",
+      "update",
+      "updatetext",
+      "use",
+      "user",
+      "values",
+      "varying",
+      "view",
+      "waitfor",
+      "when",
+      "where",
+      "while",
+      "with",
+      "writetext"
+    ],
+    "reserved_note": "Lab (2022): these were refused as a bare table or column name (Msg 156 / 102); date, name, status, type, value, level, text, time, year, month, row, rows, offset, range and window were accepted.",
+    "lab": {
+      "nvarchar_5000": [
+        [
+          "err",
+          2717,
+          "The size (5000) given to the parameter 'note' exceeds the maximum allowed (4000)."
+        ]
+      ],
+      "nvarchar_4000": [
+        [
+          "ok",
+          null
+        ]
+      ],
+      "varchar_9000": [
+        [
+          "err",
+          131,
+          "The size (9000) given to the column 'note' exceeds the maximum allowed for any data type (8000)."
+        ]
+      ],
+      "char_9000": [
+        [
+          "err",
+          131,
+          "The size (9000) given to the column 'code' exceeds the maximum allowed for any data type (8000)."
+        ]
+      ],
+      "row_8060": [
+        [
+          "err",
+          1975,
+          "Index 'PK__t__3213E83FF2AC50F9' row length exceeds the maximum permissible length of '8060' bytes."
+        ]
+      ],
+      "row_var_warn": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              1
+            ]
+          ]
+        ]
+      ],
+      "multi_cascade": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1785,
+          "Introducing FOREIGN KEY constraint 'FK__c__q_id__06CD04F7' on table 'c' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints."
+        ]
+      ],
+      "self_cascade": [
+        [
+          "err",
+          1785,
+          "Introducing FOREIGN KEY constraint 'FK__e__boss__09A971A2' on table 'e' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints."
+        ]
+      ],
+      "diamond_cascade": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1785,
+          "Introducing FOREIGN KEY constraint 'FK__d__c_id__151B244E' on table 'd' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints."
+        ]
+      ],
+      "unique_two_nulls": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          2627,
+          "Violation of UNIQUE KEY constraint 'UQ__t__AB6E616430E8CF73'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (<NULL>)."
+        ]
+      ],
+      "filtered_unique": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              2
+            ]
+          ]
+        ]
+      ],
+      "index_key_wide": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1946,
+          "Operation failed. The index entry of length 2000 bytes for the index 'ix_t' exceeds the maximum length of 1700 bytes for nonclustered indexes."
+        ]
+      ],
+      "pk_wide": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1946,
+          "Operation failed. The index entry of length 1000 bytes for the index 'PK__t__357D4CF84BBFF7B8' exceeds the maximum length of 900 bytes for clustered indexes."
+        ]
+      ],
+      "index_max": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1919,
+          "Column 'body' in table 't' is of a type that is invalid for use as a key column in an index."
+        ]
+      ],
+      "pk_max": [
+        [
+          "err",
+          1919,
+          "Column 'code' in table 't' is of a type that is invalid for use as a key column in an index."
+        ]
+      ],
+      "varchar_hindi": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "??????"
+            ]
+          ]
+        ]
+      ],
+      "nvarchar_hindi": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "नमस्ते"
+            ]
+          ]
+        ]
+      ],
+      "hindi_no_n": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "??????"
+            ]
+          ]
+        ]
+      ],
+      "datetime_round": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "2024-01-01 10:00:01.000"
+            ]
+          ]
+        ]
+      ],
+      "datetime2": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "2024-01-01 10:00:00.9990000"
+            ]
+          ]
+        ]
+      ],
+      "fk_not_indexed": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              1
+            ]
+          ]
+        ]
+      ],
+      "fk_order": [
+        [
+          "err",
+          1767,
+          "Foreign key 'FK__c__p_id__30C33EC3' references invalid table 'p'."
+        ]
+      ],
+      "fk_not_key": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1776,
+          "There are no primary or candidate keys in the referenced table 'p' that match the referencing column list in the foreign key 'FK__c__p_code__3587F3E0'."
+        ]
+      ],
+      "fk_type": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1778,
+          "Column 'p.id' is not the same data type as referencing column 'c.p_id' in foreign key 'FK__c__p_id__3A4CA8FD'."
+        ]
+      ],
+      "fk_type_str": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          1753,
+          "Column 'p.code' is not the same length or scale as referencing column 'c.p_code' in foreign key 'FK__c__p_code__3F115E1A'. Columns participating in a foreign key relationship must be defined with the same length and scale."
+        ]
+      ],
+      "two_pk": [
+        [
+          "err",
+          8110,
+          "Cannot add multiple PRIMARY KEY constraints to table 't'."
+        ]
+      ],
+      "pk_nullable_col": [
+        [
+          "err",
+          8111,
+          "Cannot define PRIMARY KEY constraint on nullable column in table 't'."
+        ]
+      ],
+      "identity_bigint": [
+        [
+          "ok",
+          null
+        ]
+      ],
+      "identity_decimal": [
+        [
+          "err",
+          2749,
+          "Identity column 'id' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable."
+        ]
+      ],
+      "two_identity": [
+        [
+          "err",
+          2744,
+          "Multiple identity columns specified for table 't'. Only one identity column per table is allowed."
+        ]
+      ],
+      "default_fn": [
+        [
+          "ok",
+          null
+        ]
+      ],
+      "money_type": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "10.1235"
+            ]
+          ]
+        ]
+      ],
+      "bit_bool": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              true
+            ]
+          ]
+        ]
+      ],
+      "timestamp_type": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          null
+        ],
+        [
+          "ok",
+          [
+            [
+              "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x07\\xd3'"
+            ]
+          ]
+        ]
+      ],
+      "check_works": [
+        [
+          "ok",
+          null
+        ],
+        [
+          "err",
+          547,
+          "The INSERT statement conflicted with the CHECK constraint \"CK__t__qty__4D5F7D71\". The conflict occurred in database \"design_lab\", table \"dbo.t\", column 'qty'."
+        ]
+      ],
+      "cols_1024": [
+        [
+          "err",
+          1702,
+          "CREATE TABLE failed because column 'c1024' in table 't' exceeds the maximum of 1024 columns."
+        ]
+      ]
+    },
+    "proven": [
+      "sqlserver"
+    ]
+  }
 }

@@ -349,6 +349,13 @@ def _chosen():
     return CHOSEN.get()
 
 
+def _own_words() -> bool:
+    """The chosen database is one whose table words are in its dialect file's 'refuses' (SQL Server)."""
+    from app.products.dbaba.dbknow import engines as E
+
+    return E.syntax_family(_chosen()) == "sqlserver"
+
+
 def _db(fam):
     from app.products.dbaba.sqlbasics import CHOSEN
 
@@ -370,6 +377,13 @@ def _schema(sql: str, intent: str, F) -> list:
 
     def add(kind, topic, ten, thi, ev, fen, fhi, edits=()):
         out.append((F(kind, topic, ten, thi, _short(ev), fen, fhi), list(edits)))
+
+    # ---- the chosen database has its own words (SQL Server: IDENTITY, BIT, NVARCHAR(MAX)): its dialect file's 'refuses'
+    if _own_words():
+        from app.products.dbaba.sqlbasics import _foreign_syntax
+
+        for f, e in _foreign_syntax(sql, d["mask"], F):
+            out.append((f, [e] if e else []))
 
     # ---- written for the other database (rule A): the named database refuses this syntax
     conv = None

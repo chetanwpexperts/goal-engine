@@ -351,13 +351,12 @@ def test_translate_names_the_meaning_it_cant_remove():
 
 
 def test_translate_to_a_notes_only_database_says_so():
-    t = sqlport.translate("SELECT id, IFNULL(discount, 0) FROM orders ORDER BY id LIMIT 5", "sqlserver", "mysql")
+    t = sqlport.translate("SELECT id FROM orders ORDER BY id LIMIT 5", "oracle", "mysql")
     assert t["notes_only"] and t["sql"] is None
     text = sqlport.translation_text("", t, "en")
-    assert "no lab-tested SQL Server rules" in text.replace("don't have lab-tested", "no lab-tested") and "TOP" in text and "ISNULL" in text
-    assert "FULL OUTER JOIN" not in text                       # only the notes that speak to this query
-    t = sqlport.translate("SELECT id FROM orders ORDER BY id LIMIT 5", "oracle", "mysql")
-    assert "FETCH FIRST" in sqlport.translation_text("", t, "en")
+    assert "FETCH FIRST" in text and "FULL OUTER JOIN" not in text     # only the notes that speak to this query
+    t = sqlport.translate("SELECT id, IFNULL(discount, 0) FROM orders ORDER BY id LIMIT 5", "sqlserver", "mysql")
+    assert t["sql"] == "SELECT TOP (5) id, COALESCE(discount, 0) FROM orders ORDER BY id"   # E2 night 2: rewritten, run on SQL Server
 
 
 def test_request_and_target_are_read_from_the_words():

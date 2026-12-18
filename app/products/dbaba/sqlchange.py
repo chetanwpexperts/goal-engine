@@ -60,6 +60,13 @@ def _engine(sql: str):
     return sqlbasics.engine_seen(sql)
 
 
+def _chosen():
+    """The database the person named or chose (rule A), not the one the query's words look like."""
+    from app.products.dbaba.sqlbasics import CHOSEN
+
+    return CHOSEN.get()
+
+
 def _said(key: str, fam: str) -> str:
     from app.products.dbaba import sqlbasics
 
@@ -877,6 +884,8 @@ def _insert(sql: str, s: str, intent: str, F) -> list:
                                   f"mana karta hai (42702). Batao kaunsa: {tname}.{bare[0]} purani value, EXCLUDED.{bare[0]} nayi."), edits))
 
     # ---- I7. INSERT IGNORE / REPLACE INTO: MySQL-only, and each hides more than it seems
+    if _chosen() == "sqlserver":
+        return out                                         # refused there; its dialect file says so, with MERGE as its way
     if ins["ignore"]:
         kind, says = _verdict("insert_ignore", eng, "mysql")
         kind = kind or "check"

@@ -79,6 +79,15 @@ def _int(text: str) -> int | None:
     return int(t) if re.fullmatch(r"-?\d+", t) else None
 
 
+def negate(amount: str) -> str:
+    """-amount: -7 for 7, 7 for -7, -(n + 1) for an expression."""
+    n = _int(amount)
+    if n is not None:
+        return str(-n)
+    a = amount.strip()
+    return f"-{a}" if re.fullmatch(r"[A-Za-z_@][\w.$]*", a) else f"-({a})"
+
+
 def interval(fam: str, amount: str, unit: str) -> str:
     """An interval of `amount` (a number or an expression) `unit`s in this database's own words. PostgreSQL's
     INTERVAL '2' WEEK is 2 SECONDS (lab): its qualifier knows no WEEK or QUARTER, so they are written in days / months."""
@@ -195,14 +204,21 @@ def _render(tpl: str, args: list[str], fam: str, rule: dict) -> str | None:
         if not u:
             return None
         out = out.replace(m.group(0), interval(fam, args[int(m.group(1))], u))
-    for m in list(re.finditer(r"\{IVARG(\d+)\}", out)):
-        im = re.fullmatch(r"\s*interval\s+(.+?)\s+" + UNIT_WORD + r"\s*", args[int(m.group(1))], re.I | re.S)
+    for m in list(re.finditer(r"\{IV(ARG|NEG)(\d+)\}", out)):
+        im = re.fullmatch(r"\s*interval\s+(.+?)\s+" + UNIT_WORD + r"\s*", args[int(m.group(2))], re.I | re.S)
         if not im:
             return None
         amount = im.group(1).strip()
         if amount.startswith("'") and amount.endswith("'"):
             amount = amount[1:-1]
+        if m.group(1) == "NEG":                            # DATE_SUB(d, INTERVAL 7 DAY): the amount goes back
+            amount = negate(amount)
         out = out.replace(m.group(0), interval(fam, amount, UNITS[im.group(2).lower()]))
+    for m in list(re.finditer(r"\{NEG(\d+)\}", out)):
+        k = int(m.group(1))
+        if k >= len(args):
+            return None
+        out = out.replace(m.group(0), negate(args[k]))
     for m in list(re.finditer(r"\{U(\d+)\}", out)):
         u = unit_of(int(m.group(1)))
         if not u:
@@ -221,6 +237,8 @@ def _render(tpl: str, args: list[str], fam: str, rule: dict) -> str | None:
 
 def _pick(rule: dict, args: list[str]) -> str | None:
     """The template for these arguments: 'by' picks one by an argument's value (a unit, a literal), '*' for the rest."""
+    if str(len(args)) in rule.get("by_args", {}):
+        return rule["by_args"][str(len(args))]
     if "by" in rule:
         k = rule.get("by_arg", 0)
         key = args[k].strip().lower() if k < len(args) else ""
@@ -236,6 +254,8 @@ def _special(fn: str, args: list[str], fam: str, inner: str) -> tuple[bool, str 
         done, new = _special_sqlite(fn, args, inner)
         if done:
             return done, new
+    if fam == "sqlserver":
+        return _special_sqlserver(fn, args, inner)
     if fn == "group_concat" and fam == "postgresql":
         m = re.fullmatch(r"\s*(distinct\s+)?([\s\S]+?)(?:\s+order\s+by\s+([\s\S]+?))?(?:\s+separator\s+('(?:[^'\\]|\\.|'')*'))?\s*", inner, re.I)
         if not m or len(_args(m.group(2))) != 1:
@@ -309,6 +329,66 @@ def _special_sqlite(fn: str, args: list[str], inner: str) -> tuple[bool, str | N
     return False, None
 
 
+TSQL_PART = {"YEAR": "YEAR", "QUARTER": "QUARTER", "MONTH": "MONTH", "WEEK": "WEEK", "DAY": "DAY", "HOUR": "HOUR", "MINUTE": "MINUTE",
+             "SECOND": "SECOND", "DOY": "DAYOFYEAR", "DOW": "WEEKDAY", "EPOCH": None}
+SECONDS_IN = {"SECOND": 1, "MINUTE": 60, "HOUR": 3600, "DAY": 86400, "WEEK": 604800}
+
+
+def _special_sqlserver(fn: str, args: list[str], inner: str) -> tuple[bool, str | None]:
+    """SQL Server's own words for calls whose rewrite isn't a plain template (each run on SQL Server 2022, E2 night 2)."""
+    if fn == "position":                                   # POSITION('@' IN email) -> CHARINDEX('@', email)
+        m = re.fullmatch(r"\s*([\s\S]+?)\s+in\s+([\s\S]+?)\s*", inner, re.I)
+        return True, (f"CHARINDEX({m.group(1).strip()}, {m.group(2).strip()})" if m else None)
+    if fn == "extract":                                    # EXTRACT(YEAR FROM d) -> DATEPART(YEAR, d)
+        m = re.fullmatch(r"\s*(\w+)\s+from\s+([\s\S]+?)\s*", inner, re.I)
+        part = (TSQL_PART.get(UNITS.get(m.group(1).lower(), m.group(1).upper())) if m else None)
+        return True, (f"DATEPART({part}, {m.group(2).strip()})" if part else None)
+    if fn in ("group_concat", "string_agg"):               # -> STRING_AGG(CAST(x AS NVARCHAR(MAX)), ',') WITHIN GROUP (ORDER BY y)
+        if fn == "group_concat":
+            m = re.fullmatch(r"\s*(distinct\s+)?([\s\S]+?)(?:\s+order\s+by\s+([\s\S]+?))?(?:\s+separator\s+('(?:[^'\\]|\\.|'')*'))?\s*", inner, re.I)
+            if not m or len(_args(m.group(2))) != 1:
+                return True, None                          # several columns joined: written by hand
+            dist, val, order, sep = m.group(1), m.group(2).strip(), m.group(3), m.group(4) or "','"
+        else:
+            m = re.fullmatch(r"\s*(distinct\s+)?([\s\S]+?)\s*,\s*('(?:[^'\\]|\\.|'')*')(?:\s+order\s+by\s+([\s\S]+?))?\s*", inner, re.I)
+            if not m:
+                return True, None
+            if not m.group(1) and not m.group(4):
+                return False, None                         # STRING_AGG(x, ',') is SQL Server's own
+            dist, val, order, sep = m.group(1), m.group(2).strip(), m.group(4), m.group(3)
+        if dist:
+            return True, None                              # STRING_AGG has no DISTINCT: a subquery first, by hand
+        val = re.sub(r"^\s*cast\s*\(\s*([\s\S]+?)\s+as\s+(?:text|varchar|nvarchar)(?:\s*\([^()]*\))?\s*\)\s*$", r"\1", val, flags=re.I)
+        val = re.sub(r"\s*::\s*(?:text|varchar)\s*$", "", val, flags=re.I)
+        within = f" WITHIN GROUP (ORDER BY {order.strip()})" if order else ""
+        return True, f"STRING_AGG(CAST({val} AS NVARCHAR(MAX)), {sep}){within}"
+    if fn == "convert" and len(args) in (2, 3):
+        casts = spec("sqlserver").get("cast_types", {})
+        t0, t1 = args[0].strip(), args[1].strip()
+        if re.fullmatch(r"(n?varchar|n?char|int|integer|bigint|smallint|tinyint|bit|decimal|numeric|money|date|datetime|datetime2|"
+                        r"datetimeoffset|smalldatetime|time|float|real|uniqueidentifier|varbinary|binary)(\s*\(\s*(?:\d+|max)(?:\s*,\s*\d+)?\s*\))?", t0, re.I):
+            return False, None                             # CONVERT(type, value [, style]) is SQL Server's own
+        ty = re.fullmatch(r"(char|signed|unsigned|decimal|date|datetime|time|binary|double|float|integer|int)(\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?(\s+integer)?",
+                          t1, re.I)
+        if ty and len(args) == 2:                          # MySQL: CONVERT(value, type)
+            return True, _cast(t0, ty.group(0), "sqlserver", casts)
+        return False, None
+    if fn == "timestampdiff" and len(args) == 3:
+        unit = _unit(args[0])
+        a, b = args[1].strip(), args[2].strip()
+        if unit == "DAY" and _is_date(_mask(a), a) == "date" and _is_date(_mask(b), b) == "date":
+            return True, f"DATEDIFF(DAY, {a}, {b})"        # two plain dates: the boundaries crossed are the whole days
+        if unit in SECONDS_IN:                             # whole units, cut toward zero as MySQL does
+            k = SECONDS_IN[unit]
+            return True, f"DATEDIFF_BIG(SECOND, {a}, {b})" + (f" / {k}" if k != 1 else "")
+        return True, None                                  # whole months / years: by hand (DATEDIFF counts boundaries)
+    if fn in ("str_to_date", "to_date") and len(args) == 2:
+        fmt = args[1].strip()
+        style = spec("sqlserver").get("date_styles", {}).get(fmt[1:-1]) if fmt.startswith("'") else None
+        return True, (f"CONVERT(DATE, {args[0].strip()}, {style})" if style else None)
+    return False, None
+
+
 def _cast(value: str, typ: str, fam: str, casts: dict) -> str | None:
     base = re.sub(r"\s+", " ", typ.strip().lower())
     name = re.sub(r"\s*\(.*$", "", base)
@@ -349,6 +429,8 @@ def rewrite_calls(sql: str, fam: str) -> tuple[str, list[dict]]:
                 continue                                    # this database has it with this many arguments
             tpl = _pick(rule, args)
             new = _render(tpl, args, fam, rule) if tpl else None
+            if new is None and rule.get("else"):
+                new = _render(rule["else"], args, fam, rule)
         else:
             rule = spec(fam).get("special", {}).get(fn)
             if rule is None:
@@ -416,10 +498,17 @@ def port(sql: str, s: str, intent: str, F, is_select: bool) -> list:
         iv = _sqlite_intervals(sql, s, E.label(chosen), F)
         out += iv
         skip = [(e[0], e[1]) for _f, edits in iv for e in edits]
+    if fam == "sqlserver":                                # d - INTERVAL 7 DAY is one DATEADD, said once
+        iv = _dateadd_intervals(sql, s, E.label(chosen), F)
+        out += iv
+        skip = [(e[0], e[1]) for _f, edits in iv for e in edits]
     if fam:
         out += _foreign_calls(sql, fam, E.label(chosen), F, skip)
-        out += _top_rows(sql, s, fam, E.label(chosen), F)
-        if fam != "sqlite":
+        if fam == "sqlserver":
+            out += _limit_rows(sql, s, E.label(chosen), F)
+        else:
+            out += _top_rows(sql, s, fam, E.label(chosen), F)
+        if fam not in ("sqlite", "sqlserver"):
             out += _intervals(sql, s, fam, E.label(chosen), F)
         out += _casts(sql, s, fam, E.label(chosen), F)
         out += _engine_syntax(sql, s, chosen, E.label(chosen), F)
@@ -637,6 +726,119 @@ def _top_rows(sql: str, s: str, fam: str, name: str, F) -> list:
     return out
 
 
+CLOCK_TSQL = {"now": "GETDATE()", "sysdate": "GETDATE()", "current_timestamp": "GETDATE()", "localtimestamp": "GETDATE()",
+              "getdate": "GETDATE()", "curdate": "CAST(GETDATE() AS DATE)", "current_date": "CAST(GETDATE() AS DATE)"}
+
+
+def _tsql_base(raw: str) -> str:
+    """The date being moved, in SQL Server's words: NOW() -> GETDATE(), DATE '2024-01-05' -> CAST('2024-01-05' AS DATE)."""
+    w = re.fullmatch(r"(\w+)\s*(?:\(\s*\))?", raw.strip())
+    if w and w.group(1).lower() in CLOCK_TSQL:
+        return CLOCK_TSQL[w.group(1).lower()]
+    lit = re.fullmatch(r"(date|timestamp)\s*('[^']*')", raw.strip(), re.I)
+    if lit:
+        return f"CAST({lit.group(2)} AS {'DATE' if lit.group(1).lower() == 'date' else 'DATETIME2'})"
+    return rewrite_calls(raw.strip(), "sqlserver")[0]
+
+
+def _dateadd_intervals(sql: str, s: str, name: str, F) -> list:
+    """d + INTERVAL 7 DAY (MySQL) / d - INTERVAL '7 days' (PostgreSQL): SQL Server has no INTERVAL (lab: Msg 102 near '7' /
+    Msg 207 Invalid column name 'INTERVAL'); it moves a date with DATEADD(unit, amount, date)."""
+    out = []
+    calls = [(c.start(), _close(s, c.end() - 1)) for c in re.finditer(r"\b(?:date_add|date_sub|adddate|subdate)\s*\(", s, re.I)]
+    covered = []
+    pat = (rf"({OPER})\s*([-+])\s*interval\s+(?:(\d+|\([^()]*\)|'\s*\d+\s*')\s+{UNIT_WORD}\b|'\s*(\d+)\s*{UNIT_WORD}\s*')")
+    t = s
+    for q in re.finditer(r"\binterval\s+'[^']*'", sql, re.I):
+        if s[q.start()] == sql[q.start()]:
+            t = t[:q.start()] + sql[q.start():q.end()] + t[q.end():]
+    for m in re.finditer(pat, t, re.I):
+        if any(a < m.start() < b for a, b in calls):
+            continue
+        a_raw, sign = sql[m.start(1):m.end(1)].strip(), m.group(2)
+        if m.group(3) is not None:
+            amount, unit = sql[m.start(3):m.end(3)].strip().strip("'").strip(), UNITS[m.group(4).lower()]
+        else:
+            amount, unit = m.group(5), UNITS[m.group(6).lower()]
+        n = negate(amount) if sign == "-" else amount.strip()
+        new = f"DATEADD({unit}, {n}, {_tsql_base(a_raw)})"
+        ev = re.sub(r"\s+", " ", sql[m.start():m.end()]).strip()
+        covered.append((m.start(), m.end()))
+        out.append((F("error", "dialect", f"{name} has no INTERVAL", f"{name} mein INTERVAL nahi hota", ev,
+                      f"{name} refuses it ({spec('sqlserver').get('interval', {}).get('error', 'a syntax error')}). It moves a date with "
+                      f"DATEADD(unit, amount, date): {ev} -> {new}."
+                      + (" A month past the 31st lands on the month's last day, as on MySQL (lab: DATEADD(MONTH, 1, '2024-01-31') = "
+                         "2024-02-29)." if unit in ("MONTH", "QUARTER", "YEAR") else ""),
+                      f"{name} ise mana karta hai. DATEADD(unit, amount, date) likho: {ev} -> {new}."),
+                    [(m.start(), m.end(), new)]))
+    for m in re.finditer(r"\binterval\b", s, re.I):
+        if any(a <= m.start() < b for a, b in covered + calls):
+            continue
+        out.append((F("error", "dialect", f"{name} has no INTERVAL", f"{name} mein INTERVAL nahi hota", sql[m.start():m.start() + 30].strip(),
+                      f"{name} refuses it. Move a date with DATEADD(DAY, 7, d) / DATEADD(MONTH, -1, d) instead.",
+                      f"{name} ise mana karta hai. DATEADD(DAY, 7, d) jaisa likho."), []))
+        break
+    return out
+
+
+def _owner_select(s: str, at: int) -> re.Match | None:
+    """The SELECT at the same depth that the clause at `at` belongs to."""
+    d = C_depth(s, at)
+    best = None
+    for m in re.finditer(r"\bselect\b", s[:at], re.I):
+        if C_depth(s, m.start()) == d:
+            best = m
+    return best
+
+
+def _limit_rows(sql: str, s: str, name: str, F) -> list:
+    """LIMIT n (MySQL/PostgreSQL/SQLite) on SQL Server: refused (Msg 102 near 'LIMIT'). LIMIT n -> TOP (n) after SELECT;
+    LIMIT n OFFSET m / LIMIT m, n -> OFFSET m ROWS FETCH NEXT n ROWS ONLY, which needs an ORDER BY (lab: Msg 102 without it)."""
+    out = []
+    err = spec("sqlserver").get("rows", {}).get("limit_error", "a syntax error")
+    for m in re.finditer(r"\blimit\s+(\d+|@\w+)(?:\s*,\s*(\d+|@\w+)|\s+offset\s+(\d+|@\w+))?", s, re.I):
+        sel = _owner_select(s, m.start())
+        stmt_start = s.rfind(";", 0, m.start()) + 1
+        lead = re.match(r"\s*(\w+)", s[stmt_start:])
+        if lead and lead.group(1).lower() in ("update", "delete"):
+            continue                                       # UPDATE/DELETE ... LIMIT: its own entry (limit_change)
+        ev = re.sub(r"\s+", " ", sql[m.start():m.end()]).strip()
+        if m.group(2):
+            off, n = m.group(1), m.group(2)
+        else:
+            n, off = m.group(1), m.group(3)
+        d = C_depth(s, m.start())
+        body = s[sel.end():m.start()] if sel else ""
+        flat = re.sub(r"\([^()]*\)", "", body)
+        while re.search(r"\([^()]*\)", flat):
+            flat = re.sub(r"\([^()]*\)", "", flat)
+        edits, how = [], ""
+        if sel and not re.search(r"\b(union|intersect|except)\b", flat, re.I) and C_depth(s, sel.start()) == d:
+            cut = m.start()
+            while cut > 0 and sql[cut - 1] in " \t\n":
+                cut -= 1
+            if off is None:
+                dist = re.match(r"\s+distinct\b", s[sel.end():], re.I)
+                at = sel.end() + (dist.end() if dist else 0)
+                top = n if n.startswith("@") else n
+                edits = [(at, at, f" TOP ({top})"), (cut, m.end(), "")]
+                how = f"TOP ({n}) right after SELECT takes the same rows"
+            else:
+                ordered = bool(re.search(r"\border\s+by\b", flat, re.I))
+                fetch = ("" if ordered else " ORDER BY (SELECT NULL)") + f" OFFSET {off} ROWS FETCH NEXT {n} ROWS ONLY"
+                edits = [(cut, m.end(), fetch)]
+                how = (f"OFFSET {off} ROWS FETCH NEXT {n} ROWS ONLY after the ORDER BY skips {off} rows and takes {n}"
+                       + ("" if ordered else "; it needs an ORDER BY, so ORDER BY (SELECT NULL) keeps no order: sort by a column "
+                                             "if the page must be the same each time"))
+        out.append((F("error", "dialect", f"{name} has no LIMIT", f"{name} mein LIMIT nahi hota", ev,
+                      f"{name} refuses it ({err}). " + (f"{how}." if how else
+                                                        "Take a page with TOP (n) after SELECT, or ORDER BY ... OFFSET m ROWS FETCH NEXT n ROWS ONLY."),
+                      f"{name} ise mana karta hai. " + (f"SELECT TOP ({n}) likho." if off is None else
+                                                        f"ORDER BY ... OFFSET {off} ROWS FETCH NEXT {n} ROWS ONLY likho.")),
+                    edits))
+    return out
+
+
 def _intervals(sql: str, s: str, fam: str, name: str, F) -> list:
     """An interval in the other engine's words: MySQL's INTERVAL 7 DAY on PostgreSQL (refused), PostgreSQL's INTERVAL '7 days'
     on MySQL/MariaDB (refused), and PostgreSQL's INTERVAL '2' WEEK / QUARTER, which it reads as 2 SECONDS (silently)."""
@@ -723,6 +925,15 @@ def _casts(sql: str, s: str, fam: str, name: str, F) -> list:
                           f"{name} pe bina length ka CHAR, CHAR(1) hai: lab mein '2' aaya. Poori value ke liye VARCHAR likho."),
                         [(t0, b, "VARCHAR")]))
             continue
+        silent = spec(fam).get("cast_silent", {})
+        if typ in silent and "(" not in typ:
+            to = silent[typ]["to"]
+            out.append((F("wrong", "cast_size", f"CAST(... AS {typ.upper()}) is not what it looks like on {name}",
+                          f"{name} pe CAST(... AS {typ.upper()}) alag kaam karta hai", re.sub(r"\s+", " ", sql[m.start():b + 1])[:90],
+                          f"On {name} it runs with no error but {silent[typ]['lab']}. Write CAST(... AS {to}).",
+                          f"{name} pe ye bina error chalta hai par value badal jaati hai. CAST(... AS {to}) likho."),
+                        [(t0, b, to)]))
+            continue
         if base in refused or typ in refused:
             to = casts.get(typ, casts.get(base))
             new = (to.replace("{size}", re.search(r"\(.*\)", typ).group(0) if "(" in typ else "") if to else None)
@@ -761,6 +972,8 @@ def _date_math(sql: str, s: str, fam: str | None, name: str, F) -> list:
         return []
     if fam == "sqlite":
         return _sqlite_date_math(sql, s, name, F)
+    if fam == "sqlserver":
+        return _tsql_date_math(sql, s, name, F)
     out = []
     for m in re.finditer(rf"({OPER})\s*([-+])\s*({OPER})", s, re.I):
         before = s[:m.start()].rstrip()
@@ -803,6 +1016,43 @@ def _date_math(sql: str, s: str, fam: str | None, name: str, F) -> list:
                       f"{name} pe dates number ban jaati hain aur galat number aata hai, bina error. "
                       + (f"Sahi: {new}." if new else "TIMESTAMPDIFF(MINUTE, start, end) likho.")),
                     [(m.start(), m.end(), new)] if new else []))
+    return out
+
+
+def _tsql_date_math(sql: str, s: str, name: str, F) -> list:
+    """date - date and date +/- n on SQL Server: on DATE values refused (lab: Msg 8117 / Msg 206); on DATETIME, n is days and
+    datetime - datetime gives a 1900 date, silently."""
+    out = []
+    for m in re.finditer(rf"({OPER})\s*([-+])\s*({OPER})", s, re.I):
+        before = s[:m.start()].rstrip()
+        after = s[m.end():].lstrip()
+        if before.endswith(("*", "/", "%", "-", "+", "^")) or after.startswith(("*", "/", "(")) or \
+                re.search(r"\binterval\s*$", before, re.I) or re.match(r"interval\b", after, re.I):
+            continue
+        a_raw, op, b_raw = sql[m.start(1):m.end(1)].strip(), m.group(2), sql[m.start(3):m.end(3)].strip()
+        if re.match(r"interval\b", b_raw, re.I) or re.fullmatch(r"(?:date|interval)", a_raw, re.I):
+            continue
+        ka, kb = _is_date(m.group(1), a_raw), _is_date(m.group(3), b_raw)
+        num = re.fullmatch(r"\d+", b_raw)
+        if ka and kb and op == "-":
+            unit = "DAY" if ka == kb == "date" else "MINUTE"
+            new = f"DATEDIFF({unit}, {_tsql_base(b_raw)}, {_tsql_base(a_raw)})"
+            title = f"date - date is not a number of days on {name}"
+            why = ("on DATE columns it is refused (Msg 8117: Operand data type date is invalid for subtract operator); on DATETIME it "
+                   "runs and gives a date in 1900 (lab: 9 days came out as 1900-01-10), with no error")
+            tip = "" if unit == "DAY" else " (MINUTE here: change the unit to the one you need; DATEDIFF counts the boundaries crossed)"
+        elif ka == "date" and num:
+            new = f"DATEADD(DAY, {b_raw if op == '+' else '-' + b_raw}, {_tsql_base(a_raw)})"
+            title = f"date {op} {b_raw} doesn't work on DATE values on {name}"
+            why = "on DATE columns it is refused (Msg 206: Operand type clash: date is incompatible with int)"
+            tip = ""
+        else:
+            continue
+        ev = re.sub(r"\s+", " ", sql[m.start():m.end()]).strip()
+        out.append((F("error", "date_math", title, f"{name} pe date ka hisaab DATEADD / DATEDIFF se hota hai", ev,
+                      f"On {name} {why}. Write {new}{tip}.",
+                      f"{name} pe date mein seedha jodna/ghatana nahi chalta. {new} likho."),
+                    [(m.start(), m.end(), new)]))
     return out
 
 
@@ -1086,6 +1336,16 @@ def _power(sql: str, s: str, fam: str | None, F) -> list:
                           f"SQLite ise mana karta hai. Power ke liye power({a}, {b}), XOR ke liye (({a}) | ({b})) - (({a}) & ({b})) likho."), []))
         return out
     out = []
+    if fam == "sqlserver":
+        for m in re.finditer(rf"({OPER})\s*\^\s*({OPER})", s, re.I):
+            a, b = sql[m.start(1):m.end(1)].strip(), sql[m.start(2):m.end(2)].strip()
+            ev = sql[m.start():m.end()]
+            out.append((F("check", "power_xor", f"{ev} is a bitwise XOR on SQL Server, not a power",
+                          f"SQL Server pe {ev} XOR hai, power nahi", ev,
+                          f"On SQL Server ^ compares the bits (2 ^ 3 = 1 in the lab), with no error. If you meant the power, write "
+                          f"POWER({a}, {b}) (POWER(2, 3) = 8).",
+                          f"SQL Server pe ^ bits ka XOR hai (2 ^ 3 = 1). Power chahiye to POWER({a}, {b}) likho."), []))
+        return out
     for m in re.finditer(rf"({OPER})\s*\^\s*({OPER})", s, re.I):
         a, b = sql[m.start(1):m.end(1)].strip(), sql[m.start(2):m.end(2)].strip()
         ev = sql[m.start():m.end()]
@@ -1099,7 +1359,7 @@ def _power(sql: str, s: str, fam: str | None, F) -> list:
 
 
 # ---------------------------------------------------------------- translation
-PORT_TOPICS = {"dialect", "date_math", "cast_date", "type_compare", "date_shape", "interval_unit", "cast_char", "power_xor", "update_join_syntax", "delete_join_syntax",
+PORT_TOPICS = {"dialect", "date_math", "cast_size", "cast_date", "type_compare", "date_shape", "interval_unit", "cast_char", "power_xor", "update_join_syntax", "delete_join_syntax",
                "set_qualified", "upsert_syntax", "change_limit", "ddl_dialect", "limit_in_subquery", "in_limit", "derived_alias",
                "null_fn", "concat", "quotes", "having_alias", "sum_bool", "count_multi"}
 
@@ -1214,6 +1474,32 @@ MEANING = [   # (id, pattern on the masked query, source family, target family, 
      "GROUP_CONCAT stops at group_concat_max_len (1024 bytes by default on MySQL/MariaDB), with only a warning; raise it "
      "(SET SESSION group_concat_max_len = 100000) for long lists.",
      "GROUP_CONCAT 1024 bytes pe kat jaata hai (sirf warning); lambi list ke liye group_concat_max_len badhao."),
+    ("case", r"(?:=|<>|!=|\blike|\bin\s*\()\s*'[^']*[A-Za-z]", "postgresql", "sqlserver",
+     "Text comparisons: PostgreSQL matched case exactly; SQL Server's usual collation ignores case ('a' = 'A' was true in the lab) "
+     "and spaces at the end ('ab' = 'ab  ' was true). For an exact match add COLLATE Latin1_General_CS_AS to the comparison.",
+     "Text compare: PostgreSQL case dekhta tha, SQL Server case aur aakhir ke spaces ignore karta hai. Exact ke liye COLLATE Latin1_General_CS_AS."),
+    ("division", r"(?<![\w.])[A-Za-z_][\w.]*\s*/\s*[A-Za-z_][\w.]*(?![\w.(])", "mysql", "sqlserver",
+     "Division: on SQL Server an integer / an integer drops the fraction (7 / 2 = 3 in the lab; MySQL/MariaDB gave 3.5). If both "
+     "columns are integers, write col * 1.0 / other to keep it.",
+     "Bhaag: SQL Server pe integer / integer fraction hata deta hai (7/2 = 3). col * 1.0 / other likho."),
+    ("concat_null", r"\bconcat\s*\(", "mysql", "sqlserver",
+     "CONCAT with a NULL part: MySQL/MariaDB returned NULL, SQL Server skips the NULL part (CONCAT('a', NULL, 'b') = 'ab' in the lab). "
+     "Text joined with + gives NULL if any part is NULL.",
+     "CONCAT mein NULL: MySQL/MariaDB NULL dete the, SQL Server NULL wala hissa chhod deta hai ('ab'). + se jodne pe NULL aata hai."),
+    ("plus_null", r"\|\|", "postgresql", "sqlserver",
+     "Text joined with + is NULL when any part is NULL (as || was on PostgreSQL). CONCAT(a, ' ', b) skips NULL parts instead.",
+     "+ se joda text kisi bhi NULL hisse pe NULL ho jaata hai. NULL chhodna ho to CONCAT likho."),
+    ("greatest", r"\b(greatest|least)\s*\(", "mysql", "sqlserver",
+     "GREATEST / LEAST with a NULL argument: MySQL/MariaDB returned NULL, SQL Server 2022 ignores the NULL (GREATEST(1, NULL, 3) = 3 "
+     "in the lab).",
+     "GREATEST/LEAST mein NULL: MySQL/MariaDB NULL dete the, SQL Server NULL chhod deta hai."),
+    ("length", r"\b(?:length|char_length|character_length)\s*\(", "*", "sqlserver",
+     "LEN counts characters and leaves out spaces at the end (LEN('ab  ') = 2 in the lab); DATALENGTH counts bytes with them.",
+     "LEN aakhir ke spaces nahi ginta (LEN('ab  ') = 2); bytes ke liye DATALENGTH."),
+    ("nulls_order", r"\border\s+by\b", "postgresql", "sqlserver",
+     "Sorting: NULLs come first in ascending order on SQL Server and came last on PostgreSQL. If the column can be NULL, say where "
+     "they go (ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col puts them last).",
+     "Sort: SQL Server pe NULL pehle (ASC), PostgreSQL pe aakhir mein the. CASE WHEN col IS NULL THEN 1 ELSE 0 END, col likho."),
     ("nulls_order", r"\border\s+by\b", "*", "*",
      "Sorting: NULLs come first in ascending order on MySQL/MariaDB and last on PostgreSQL. If the column can be NULL, say where "
      "they go (ORDER BY col IS NULL, col works on both).",
@@ -1258,6 +1544,8 @@ def translate(sql: str, target: str, source: str | None = None) -> dict:
     s = _mask(cur)
     s0 = _mask(sql)
     for _id, pat, frm, to, en, hi in MEANING:
+        if fam == "sqlserver" and to == "*":
+            continue                                      # the MySQL-vs-PostgreSQL wording; SQL Server has its own lines
         if (frm in ("*", src_fam) and to in ("*", fam) and src_fam != fam and src_fam is not None
                 and (re.search(pat, s0, re.I) or re.search(pat, s, re.I))):
             if (en, hi) not in notes:
@@ -1334,5 +1622,8 @@ def translation_text(sql: str, t: dict, lang: str) -> str:
     if t.get("target") == "sqlite":                       # its rewrites were run on SQLite, not on the two servers
         lab = {"en": "Rewrites checked on SQLite 3.53.", "hinglish": "Badlaav SQLite 3.53 pe jaanche gaye.",
                "hindi": "बदलाव SQLite 3.53 पर जाँचे गए।"}.get(lang, "Rewrites checked on SQLite 3.53.")
+    if t.get("target") == "sqlserver":                    # E2 night 2: each rewrite run on SQL Server 2022
+        lab = {"en": "Rewrites checked on SQL Server 2022.", "hinglish": "Badlaav SQL Server 2022 pe jaanche gaye.",
+               "hindi": "बदलाव SQL Server 2022 पर जाँचे गए।"}.get(lang, "Rewrites checked on SQL Server 2022.")
     lines += ["", lab]
     return "\n".join(lines).strip()

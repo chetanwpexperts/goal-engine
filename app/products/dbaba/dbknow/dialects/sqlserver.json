@@ -2,7 +2,7 @@
   "name": "SQL Server",
   "notes_only": true,
   "family": "relational",
-  "about": "E2 (SQL Server), night 1: its error messages are lab-tested on SQL Server 2022 (Developer edition, a test copy): every message in 'messages' was made by a real statement there (tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Query rules, table designs and transactions are still general SQL reasoning plus the notes below (from the official docs) until nights 2-4.",
+  "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Table designs and transactions are still general SQL reasoning plus the notes below (from the official docs) until nights 3-4.",
   "named": [
     "\\bsql\\s?server\\b",
     "\\bms\\s?sql\\b",
@@ -50,7 +50,9 @@
     "dual": "No DUAL: SELECT 1 needs no FROM."
   },
   "source": "https://learn.microsoft.com/en-us/sql/t-sql/language-reference",
-  "proven": [],
+  "proven": [
+    "sqlserver"
+  ],
   "note_marks": {
     "limit": "\\blimit\\b",
     "null_fn": "\\b(ifnull|nvl|isnull|coalesce)\\s*\\(",
@@ -579,7 +581,1947 @@
     ]
   },
   "proven_parts": {
-    "en": "its error messages (numbers, wording and fixes, run on SQL Server 2022)",
-    "hi": "iske error messages (numbers, wording aur fixes, SQL Server 2022 pe chalaye)"
-  }
+    "en": "its error messages (numbers, wording and fixes) and the MySQL/PostgreSQL words it refuses, with rewrites run on SQL Server 2022",
+    "hi": "iske error messages aur MySQL/PostgreSQL ke shabd jo ye nahi maanta, rewrites SQL Server 2022 pe chalaye"
+  },
+  "port": {
+    "about": "What SQL Server refuses from other databases' SQL and how to say it in T-SQL; its DATEADD units and FORMAT codes. Every entry was run on SQL Server 2022 (Developer edition, lab: tests/practice/test_e2_sqlserver2.py).",
+    "interval": {
+      "error": "Msg 102: Incorrect syntax near '<n>' (INTERVAL n DAY) / Msg 207: Invalid column name 'INTERVAL' (INTERVAL '7 days')",
+      "units": {
+        "YEAR": [
+          "YEAR",
+          1
+        ],
+        "QUARTER": [
+          "QUARTER",
+          1
+        ],
+        "MONTH": [
+          "MONTH",
+          1
+        ],
+        "WEEK": [
+          "WEEK",
+          1
+        ],
+        "DAY": [
+          "DAY",
+          1
+        ],
+        "HOUR": [
+          "HOUR",
+          1
+        ],
+        "MINUTE": [
+          "MINUTE",
+          1
+        ],
+        "SECOND": [
+          "SECOND",
+          1
+        ]
+      },
+      "literal": "{UNIT}, {n}",
+      "expr": "{UNIT}, {n}",
+      "shift": "DATEADD({UNIT}, {n}, {base})"
+    },
+    "rows": {
+      "top_error": "",
+      "rownum_error": "Msg 207: Invalid column name 'ROWNUM'.",
+      "limit_error": "Msg 102: Incorrect syntax near 'LIMIT'.",
+      "fetch_first_error": "Msg 153: Invalid usage of the option FIRST in the FETCH statement."
+    },
+    "date_codes": {
+      "yyyy": "year4",
+      "yy": "year2",
+      "MM": "month2",
+      "M": "month",
+      "dd": "day2",
+      "d": "day",
+      "HH": "hour24",
+      "hh": "hour12",
+      "mm": "minute",
+      "ss": "second",
+      "MMMM": "monthname",
+      "MMM": "monthabbr",
+      "dddd": "dayname",
+      "ddd": "dayabbr",
+      "tt": "ampm",
+      "HH:mm:ss": "time24"
+    },
+    "cast_types": {
+      "signed": "BIGINT",
+      "signed integer": "BIGINT",
+      "unsigned": "BIGINT",
+      "unsigned integer": "BIGINT",
+      "boolean": "BIT",
+      "bool": "BIT",
+      "double": "FLOAT",
+      "float8": "FLOAT",
+      "float4": "REAL",
+      "text": "NVARCHAR(MAX)",
+      "timestamp": "DATETIME2",
+      "timestamptz": "DATETIMEOFFSET",
+      "json": "NVARCHAR(MAX)",
+      "int4": "INT",
+      "int8": "BIGINT",
+      "int2": "SMALLINT",
+      "char": "NCHAR{size}",
+      "varchar": "NVARCHAR{size}"
+    },
+    "cast_refused": [
+      "signed",
+      "signed integer",
+      "unsigned",
+      "unsigned integer",
+      "boolean",
+      "bool",
+      "double",
+      "float8",
+      "float4",
+      "text",
+      "json",
+      "int4",
+      "int8",
+      "int2",
+      "timestamptz"
+    ],
+    "cast_error": "Msg 243: Type <name> is not a defined system type (TEXT: Msg 529, the conversion is not allowed; DOUBLE: Msg 102)",
+    "cast_manual_en": "Use one of SQL Server's types: INT / BIGINT, DECIMAL(p, s), FLOAT, NVARCHAR(n), DATE, DATETIME2, BIT.",
+    "cast_silent": {
+      "timestamp": {
+        "to": "DATETIME2",
+        "lab": "CAST('2024-01-01' AS TIMESTAMP) gave the bytes 0x323032342D30312D (TIMESTAMP is ROWVERSION, a row counter, in SQL Server)"
+      },
+      "varchar": {
+        "to": "NVARCHAR(4000)",
+        "lab": "CAST of a 36-character text AS VARCHAR gave its first 30 characters"
+      },
+      "nvarchar": {
+        "to": "NVARCHAR(4000)",
+        "lab": "with no length NVARCHAR is NVARCHAR(30): a longer text is cut"
+      },
+      "char": {
+        "to": "NVARCHAR(4000)",
+        "lab": "CAST(12345 AS CHAR) gave '12345' and 25 spaces (CHAR(30)); a longer text is cut at 30"
+      },
+      "decimal": {
+        "to": "DECIMAL(38, 10)",
+        "lab": "CAST('5.555' AS DECIMAL) gave 6: with no size DECIMAL is DECIMAL(18, 0), no digits after the point"
+      },
+      "numeric": {
+        "to": "DECIMAL(38, 10)",
+        "lab": "with no size NUMERIC is NUMERIC(18, 0): the fraction is rounded away"
+      }
+    },
+    "special": {
+      "position": {
+        "from": "MySQL / PostgreSQL",
+        "error": "Msg 102: Incorrect syntax near '<text>'.",
+        "title_en": "{db} has no POSITION(part IN text)",
+        "title_hi": "{db} mein POSITION(part IN text) nahi hota",
+        "fix_en": "CHARINDEX(part, text) gives where the part starts (0 when it isn't there).",
+        "fix_hi": "CHARINDEX(part, text) likho.",
+        "manual_en": "Write CHARINDEX(part, text).",
+        "manual_hi": "CHARINDEX(part, text) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "extract": {
+        "from": "MySQL / PostgreSQL",
+        "error": "Msg 195: 'EXTRACT' is not a recognized built-in function name.",
+        "title_en": "{db} has no EXTRACT(part FROM date)",
+        "title_hi": "{db} mein EXTRACT nahi hota",
+        "fix_en": "DATEPART(part, date) gives a part of a date as a number (YEAR(d), MONTH(d), DAY(d) for the common three).",
+        "fix_hi": "DATEPART(part, date) likho.",
+        "manual_en": "Write DATEPART(part, date).",
+        "manual_hi": "DATEPART(part, date) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "group_concat": {
+        "from": "MySQL/MariaDB/SQLite",
+        "error": "Msg 195: 'GROUP_CONCAT' is not a recognized built-in function name (with SEPARATOR: Msg 102).",
+        "title_en": "{db} has no GROUP_CONCAT (that's MySQL)",
+        "title_hi": "{db} mein GROUP_CONCAT nahi hota",
+        "fix_en": "SQL Server joins a group's text with STRING_AGG(text, ','), its order in WITHIN GROUP (ORDER BY ...) after it. STRING_AGG has no DISTINCT: take the distinct values in a subquery first.",
+        "fix_hi": "STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...) likho.",
+        "manual_en": "Write STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...); for DISTINCT, group the distinct values in a subquery first.",
+        "manual_hi": "STRING_AGG(text, ',') likho; DISTINCT ke liye pehle subquery mein distinct values lo.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "string_agg": {
+        "from": "PostgreSQL",
+        "error": "Msg 156: Incorrect syntax near the keyword 'ORDER'.",
+        "title_en": "{db} takes STRING_AGG's order outside the brackets",
+        "title_hi": "{db} mein STRING_AGG ka ORDER BY bahar aata hai",
+        "fix_en": "SQL Server writes the order after the call: STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...). It has no DISTINCT inside.",
+        "fix_hi": "STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...) likho.",
+        "manual_en": "Write STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...); for DISTINCT, take the distinct values in a subquery first.",
+        "manual_hi": "STRING_AGG(text, ',') WITHIN GROUP (ORDER BY ...) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "convert": {
+        "from": "MySQL/MariaDB",
+        "error": "Msg 102: Incorrect syntax near '<value>'.",
+        "title_en": "{db}'s CONVERT takes the type first",
+        "title_hi": "{db} mein CONVERT mein type pehle aata hai",
+        "fix_en": "CONVERT(value, type) is MySQL's order; CAST(value AS type) works on every database.",
+        "fix_hi": "CAST(value AS type) likho.",
+        "manual_en": "Write CAST(value AS type).",
+        "manual_hi": "CAST(value AS type) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "timestampdiff": {
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'TIMESTAMPDIFF' is not a recognized built-in function name.",
+        "title_en": "{db} has no TIMESTAMPDIFF (that's MySQL)",
+        "title_hi": "{db} mein TIMESTAMPDIFF nahi hota",
+        "fix_en": "SQL Server's DATEDIFF(unit, start, end) counts the unit's boundaries crossed, not whole units (lab: DATEDIFF(MONTH, '2024-01-31', '2024-02-01') = 1, TIMESTAMPDIFF gives 0). Whole hours / minutes / days are DATEDIFF_BIG(SECOND, start, end) / 3600 (/ 60, / 86400); days between two plain dates are DATEDIFF(DAY, start, end).",
+        "fix_hi": "DATEDIFF boundaries ginta hai, poore units nahi. Poore ghante: DATEDIFF_BIG(SECOND, start, end) / 3600.",
+        "manual_en": "For whole months or years SQL Server has no one word: DATEDIFF(MONTH, a, b) counts month boundaries (31 Jan to 1 Feb is 1); subtract 1 when DATEADD(MONTH, DATEDIFF(MONTH, a, b), a) > b.",
+        "manual_hi": "Poore mahine: DATEDIFF(MONTH, a, b), aur 1 ghatao jab DATEADD(MONTH, DATEDIFF(MONTH, a, b), a) > b.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "str_to_date": {
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'STR_TO_DATE' is not a recognized built-in function name.",
+        "title_en": "{db} has no STR_TO_DATE (that's MySQL)",
+        "title_hi": "{db} mein STR_TO_DATE nahi hota",
+        "fix_en": "SQL Server reads a date from text with CONVERT(DATE, text, style): 103 is dd/mm/yyyy, 101 mm/dd/yyyy, 104 dd.mm.yyyy, 105 dd-mm-yyyy, 23 yyyy-mm-dd. TRY_CONVERT gives NULL instead of an error for a bad date.",
+        "fix_hi": "CONVERT(DATE, text, 103) likho (103 = dd/mm/yyyy).",
+        "manual_en": "Write CONVERT(DATE, text, style) with the style of your text (103 dd/mm/yyyy, 101 mm/dd/yyyy, 23 yyyy-mm-dd).",
+        "manual_hi": "CONVERT(DATE, text, style) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      },
+      "to_date": {
+        "from": "PostgreSQL/Oracle",
+        "error": "Msg 195: 'TO_DATE' is not a recognized built-in function name.",
+        "title_en": "{db} has no TO_DATE (that's PostgreSQL / Oracle)",
+        "title_hi": "{db} mein TO_DATE nahi hota",
+        "fix_en": "SQL Server reads a date from text with CONVERT(DATE, text, style): 103 is dd/mm/yyyy, 101 mm/dd/yyyy, 23 yyyy-mm-dd.",
+        "fix_hi": "CONVERT(DATE, text, 103) likho.",
+        "manual_en": "Write CONVERT(DATE, text, style) with the style of your text.",
+        "manual_hi": "CONVERT(DATE, text, style) likho.",
+        "proven": [
+          "sqlserver"
+        ]
+      }
+    },
+    "date_styles": {
+      "%d/%m/%Y": 103,
+      "%m/%d/%Y": 101,
+      "%d.%m.%Y": 104,
+      "%d-%m-%Y": 105,
+      "%Y-%m-%d": 23,
+      "DD/MM/YYYY": 103,
+      "MM/DD/YYYY": 101,
+      "DD.MM.YYYY": 104,
+      "DD-MM-YYYY": 105,
+      "YYYY-MM-DD": 23
+    },
+    "calls": [
+      {
+        "fn": "now",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB/PostgreSQL",
+        "error": "Msg 195: 'NOW' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's clock is GETDATE() (date and time, DATETIME); CAST(GETDATE() AS DATE) is today's date.",
+        "fix_hi": "SQL Server mein GETDATE() likho; sirf aaj ki date ke liye CAST(GETDATE() AS DATE).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "GETDATE()"
+      },
+      {
+        "fn": "curdate",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'CURDATE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's clock is GETDATE() (date and time, DATETIME); CAST(GETDATE() AS DATE) is today's date.",
+        "fix_hi": "SQL Server mein GETDATE() likho; sirf aaj ki date ke liye CAST(GETDATE() AS DATE).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CAST(GETDATE() AS DATE)"
+      },
+      {
+        "fn": "current_date",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 156: Incorrect syntax near the keyword 'CURRENT_DATE'.",
+        "fix_en": "SQL Server's clock is GETDATE() (date and time, DATETIME); CAST(GETDATE() AS DATE) is today's date.",
+        "fix_hi": "SQL Server mein GETDATE() likho; sirf aaj ki date ke liye CAST(GETDATE() AS DATE).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CAST(GETDATE() AS DATE)"
+      },
+      {
+        "fn": "curtime",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'CURTIME' is not a recognized built-in function name.",
+        "fix_en": "The time of day is CAST(GETDATE() AS TIME).",
+        "fix_hi": "CAST(GETDATE() AS TIME) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CAST(GETDATE() AS TIME)"
+      },
+      {
+        "fn": "sysdate",
+        "args": [
+          0
+        ],
+        "from": "MySQL/Oracle",
+        "error": "Msg 195: 'SYSDATE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's clock is GETDATE() (date and time, DATETIME); CAST(GETDATE() AS DATE) is today's date.",
+        "fix_hi": "SQL Server mein GETDATE() likho; sirf aaj ki date ke liye CAST(GETDATE() AS DATE).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "GETDATE()"
+      },
+      {
+        "fn": "unix_timestamp",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'UNIX_TIMESTAMP' is not a recognized built-in function name.",
+        "fix_en": "Seconds since 1970 are DATEDIFF_BIG(SECOND, '1970-01-01', SYSUTCDATETIME()).",
+        "fix_hi": "DATEDIFF_BIG(SECOND, '1970-01-01', SYSUTCDATETIME()) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEDIFF_BIG(SECOND, '1970-01-01', SYSUTCDATETIME())"
+      },
+      {
+        "fn": "date_add",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 102: Incorrect syntax near '<n>'.",
+        "fix_en": "SQL Server moves a date with DATEADD(unit, amount, date); the unit comes first and the amount is a plain number.",
+        "fix_hi": "SQL Server mein DATEADD(unit, amount, date) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEADD({IVARG1}, {0})",
+        "else": "DATEADD(DAY, {1}, {0})"
+      },
+      {
+        "fn": "adddate",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 102: Incorrect syntax near '<n>'.",
+        "fix_en": "SQL Server moves a date with DATEADD(unit, amount, date).",
+        "fix_hi": "SQL Server mein DATEADD(unit, amount, date) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEADD({IVARG1}, {0})",
+        "else": "DATEADD(DAY, {1}, {0})"
+      },
+      {
+        "fn": "date_sub",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 102: Incorrect syntax near '<n>'.",
+        "fix_en": "SQL Server goes back with DATEADD(unit, -amount, date).",
+        "fix_hi": "SQL Server mein DATEADD(unit, -amount, date) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEADD({IVNEG1}, {0})",
+        "else": "DATEADD(DAY, {NEG1}, {0})"
+      },
+      {
+        "fn": "subdate",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'SUBDATE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server goes back with DATEADD(unit, -amount, date).",
+        "fix_hi": "SQL Server mein DATEADD(unit, -amount, date) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEADD({IVNEG1}, {0})",
+        "else": "DATEADD(DAY, {NEG1}, {0})"
+      },
+      {
+        "fn": "datediff",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 174: The datediff function requires 3 argument(s).",
+        "fix_en": "SQL Server's DATEDIFF names the unit first and takes the earlier date first: DATEDIFF(DAY, start, end) (MySQL's DATEDIFF(end, start)).",
+        "fix_hi": "SQL Server mein DATEDIFF(DAY, start, end) likho: unit pehle, purani date pehle.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEDIFF(DAY, {1}, {0})"
+      },
+      {
+        "fn": "date",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'DATE' is not a recognized built-in function name.",
+        "fix_en": "The date part of a value is CAST(x AS DATE).",
+        "fix_hi": "CAST(x AS DATE) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CAST({0} AS DATE)"
+      },
+      {
+        "fn": "hour",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'HOUR' is not a recognized built-in function name.",
+        "fix_en": "SQL Server reads a part of a date with DATEPART(part, date).",
+        "fix_hi": "DATEPART(HOUR, x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEPART(HOUR, {0})"
+      },
+      {
+        "fn": "minute",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'MINUTE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server reads a part of a date with DATEPART(part, date).",
+        "fix_hi": "DATEPART(MINUTE, x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEPART(MINUTE, {0})"
+      },
+      {
+        "fn": "second",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'SECOND' is not a recognized built-in function name.",
+        "fix_en": "SQL Server reads a part of a date with DATEPART(part, date).",
+        "fix_hi": "DATEPART(SECOND, x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEPART(SECOND, {0})"
+      },
+      {
+        "fn": "dayofmonth",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'DAYOFMONTH' is not a recognized built-in function name.",
+        "fix_en": "The day of the month is DAY(x).",
+        "fix_hi": "DAY(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DAY({0})"
+      },
+      {
+        "fn": "dayofyear",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'DAYOFYEAR' is not a recognized built-in function name.",
+        "fix_en": "SQL Server reads a part of a date with DATEPART(part, date).",
+        "fix_hi": "DATEPART(DAYOFYEAR, x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATEPART(DAYOFYEAR, {0})"
+      },
+      {
+        "fn": "date_format",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'DATE_FORMAT' is not a recognized built-in function name.",
+        "fix_en": "SQL Server writes a date as text with FORMAT(date, 'pattern'), in .NET codes: yyyy year, MM month, dd day, HH hour, mm minute, ss second. FORMAT is slow on many rows; CONVERT(VARCHAR(10), d, 23) gives YYYY-MM-DD fast.",
+        "fix_hi": "SQL Server mein FORMAT(date, 'yyyy-MM-dd') jaisa likho (yyyy saal, MM mahina, dd din, HH ghanta, mm minute).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "FORMAT({0}, {F1})",
+        "fmt_from": "mysql"
+      },
+      {
+        "fn": "to_char",
+        "args": [
+          2
+        ],
+        "from": "PostgreSQL/Oracle",
+        "error": "Msg 195: 'TO_CHAR' is not a recognized built-in function name.",
+        "fix_en": "SQL Server writes a date as text with FORMAT(date, 'pattern'), in .NET codes: yyyy year, MM month, dd day, HH hour, mm minute, ss second.",
+        "fix_hi": "SQL Server mein FORMAT(date, 'yyyy-MM-dd') jaisa likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "FORMAT({0}, {F1})",
+        "fmt_from": "postgresql"
+      },
+      {
+        "fn": "date_trunc",
+        "args": [
+          2
+        ],
+        "from": "PostgreSQL",
+        "error": "Msg 195: 'DATE_TRUNC' is not a recognized built-in function name.",
+        "fix_en": "SQL Server 2022 has DATETRUNC(unit, date): the unit is a bare word, not text. On a DATE it gives a DATE (PostgreSQL gives a timestamp).",
+        "fix_hi": "SQL Server 2022 mein DATETRUNC(MONTH, d) likho (unit bina quotes).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "DATETRUNC({U0}, {1})"
+      },
+      {
+        "fn": "ifnull",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB/SQLite",
+        "error": "Msg 195: 'IFNULL' is not a recognized built-in function name.",
+        "fix_en": "Use COALESCE(a, b). SQL Server's own ISNULL(a, b) cuts b to a's type (lab: ISNULL(a VARCHAR(2), 'abcdef') gave 'ab'); COALESCE keeps it whole.",
+        "fix_hi": "COALESCE(a, b) likho; ISNULL b ko a ke type mein kaat deta hai (lab: 'abcdef' -> 'ab').",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "COALESCE({0}, {1})"
+      },
+      {
+        "fn": "nvl",
+        "args": [
+          2
+        ],
+        "from": "Oracle",
+        "error": "Msg 195: 'NVL' is not a recognized built-in function name.",
+        "fix_en": "Use COALESCE(a, b). SQL Server's own ISNULL(a, b) cuts b to a's type (lab: 'abcdef' became 'ab'); COALESCE keeps it whole.",
+        "fix_hi": "COALESCE(a, b) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "COALESCE({0}, {1})"
+      },
+      {
+        "fn": "length",
+        "args": [
+          1
+        ],
+        "from": "MySQL/PostgreSQL/SQLite",
+        "error": "Msg 195: 'LENGTH' is not a recognized built-in function name.",
+        "fix_en": "SQL Server counts characters with LEN(x). LEN leaves out spaces at the end (lab: LEN('ab  ') = 2); DATALENGTH(x) counts bytes.",
+        "fix_hi": "SQL Server mein LEN(x) likho (aakhir ke spaces nahi ginta).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LEN({0})"
+      },
+      {
+        "fn": "char_length",
+        "args": [
+          1
+        ],
+        "from": "MySQL/PostgreSQL",
+        "error": "Msg 195: 'CHAR_LENGTH' is not a recognized built-in function name.",
+        "fix_en": "SQL Server counts characters with LEN(x) (it leaves out spaces at the end).",
+        "fix_hi": "LEN(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LEN({0})"
+      },
+      {
+        "fn": "character_length",
+        "args": [
+          1
+        ],
+        "from": "MySQL/PostgreSQL",
+        "error": "Msg 195: 'CHARACTER_LENGTH' is not a recognized built-in function name.",
+        "fix_en": "SQL Server counts characters with LEN(x) (it leaves out spaces at the end).",
+        "fix_hi": "LEN(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LEN({0})"
+      },
+      {
+        "fn": "substr",
+        "args": [
+          2,
+          3
+        ],
+        "from": "MySQL/PostgreSQL/Oracle/SQLite",
+        "error": "Msg 195: 'SUBSTR' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's word is SUBSTRING(text, start, length); the length is required.",
+        "fix_hi": "SUBSTRING(text, start, length) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "SUBSTRING({0}, {1}, {2})",
+        "by_args": {
+          "2": "SUBSTRING({0}, {1}, LEN({0}))"
+        }
+      },
+      {
+        "fn": "locate",
+        "args": [
+          2,
+          3
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'LOCATE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server finds a text inside another with CHARINDEX(part, text); 0 when it isn't there.",
+        "fix_hi": "CHARINDEX(part, text) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CHARINDEX({0}, {1})",
+        "by_args": {
+          "3": "CHARINDEX({0}, {1}, {2})"
+        }
+      },
+      {
+        "fn": "instr",
+        "args": [
+          2
+        ],
+        "from": "MySQL/Oracle/SQLite",
+        "error": "Msg 195: 'INSTR' is not a recognized built-in function name.",
+        "fix_en": "SQL Server finds a text with CHARINDEX(part, text): the part comes first.",
+        "fix_hi": "CHARINDEX(part, text) likho: part pehle.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CHARINDEX({1}, {0})"
+      },
+      {
+        "fn": "strpos",
+        "args": [
+          2
+        ],
+        "from": "PostgreSQL",
+        "error": "Msg 195: 'STRPOS' is not a recognized built-in function name.",
+        "fix_en": "SQL Server finds a text with CHARINDEX(part, text): the part comes first.",
+        "fix_hi": "CHARINDEX(part, text) likho: part pehle.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CHARINDEX({1}, {0})"
+      },
+      {
+        "fn": "ucase",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'UCASE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's word is UPPER(x).",
+        "fix_hi": "UPPER(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "UPPER({0})"
+      },
+      {
+        "fn": "lcase",
+        "args": [
+          1
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'LCASE' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's word is LOWER(x).",
+        "fix_hi": "LOWER(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LOWER({0})"
+      },
+      {
+        "fn": "last_insert_id",
+        "args": [
+          0
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 195: 'LAST_INSERT_ID' is not a recognized built-in function name.",
+        "fix_en": "The id this statement's INSERT just made is SCOPE_IDENTITY() (an OUTPUT inserted.id clause gives it from the INSERT itself).",
+        "fix_hi": "SCOPE_IDENTITY() likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "SCOPE_IDENTITY()"
+      },
+      {
+        "fn": "lastval",
+        "args": [
+          0
+        ],
+        "from": "PostgreSQL",
+        "error": "Msg 195: 'LASTVAL' is not a recognized built-in function name.",
+        "fix_en": "The id the last INSERT made is SCOPE_IDENTITY().",
+        "fix_hi": "SCOPE_IDENTITY() likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "SCOPE_IDENTITY()"
+      },
+      {
+        "fn": "if",
+        "args": [
+          3
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 156: Incorrect syntax near the keyword 'IF'.",
+        "fix_en": "SQL Server's word is IIF(condition, then, else) (or CASE WHEN ... END).",
+        "fix_hi": "IIF(condition, then, else) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "IIF({0}, {1}, {2})"
+      },
+      {
+        "fn": "ceil",
+        "args": [
+          1
+        ],
+        "from": "MySQL/PostgreSQL/Oracle",
+        "error": "Msg 195: 'CEIL' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's word is CEILING(x).",
+        "fix_hi": "CEILING(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "CEILING({0})"
+      },
+      {
+        "fn": "truncate",
+        "args": [
+          2
+        ],
+        "from": "MySQL/MariaDB",
+        "error": "Msg 156: Incorrect syntax near the keyword 'TRUNCATE'.",
+        "fix_en": "SQL Server cuts digits with ROUND(x, n, 1): the third argument 1 cuts instead of rounding.",
+        "fix_hi": "ROUND(x, n, 1) likho (1 = kaato, round mat karo).",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "ROUND({0}, {1}, 1)"
+      },
+      {
+        "fn": "trunc",
+        "args": [
+          2
+        ],
+        "from": "PostgreSQL/Oracle",
+        "error": "Msg 195: 'TRUNC' is not a recognized built-in function name.",
+        "fix_en": "SQL Server cuts digits with ROUND(x, n, 1).",
+        "fix_hi": "ROUND(x, n, 1) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "ROUND({0}, {1}, 1)"
+      },
+      {
+        "fn": "ln",
+        "args": [
+          1
+        ],
+        "from": "MySQL/PostgreSQL/Oracle",
+        "error": "Msg 195: 'LN' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's natural log is LOG(x).",
+        "fix_hi": "LOG(x) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LOG({0})"
+      },
+      {
+        "fn": "mod",
+        "args": [
+          2
+        ],
+        "from": "MySQL/PostgreSQL/Oracle",
+        "error": "Msg 195: 'MOD' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's remainder is a % b.",
+        "fix_hi": "a % b likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "({0} % {1})"
+      },
+      {
+        "fn": "repeat",
+        "args": [
+          2
+        ],
+        "from": "MySQL/PostgreSQL",
+        "error": "Msg 195: 'REPEAT' is not a recognized built-in function name.",
+        "fix_en": "SQL Server's word is REPLICATE(text, n).",
+        "fix_hi": "REPLICATE(text, n) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "REPLICATE({0}, {1})"
+      },
+      {
+        "fn": "lpad",
+        "args": [
+          3
+        ],
+        "from": "MySQL/PostgreSQL/Oracle",
+        "error": "Msg 195: 'LPAD' is not a recognized built-in function name.",
+        "fix_en": "SQL Server has no LPAD: RIGHT(REPLICATE('0', n) + x, n) pads on the left; LPAD also cuts a longer text to n, which the IIF keeps.",
+        "fix_hi": "RIGHT(REPLICATE('0', n) + x, n) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "IIF(LEN({0}) >= {1}, LEFT({0}, {1}), RIGHT(REPLICATE({2}, {1}) + {0}, {1}))"
+      },
+      {
+        "fn": "rpad",
+        "args": [
+          3
+        ],
+        "from": "MySQL/PostgreSQL/Oracle",
+        "error": "Msg 195: 'RPAD' is not a recognized built-in function name.",
+        "fix_en": "SQL Server has no RPAD: LEFT(x + REPLICATE(' ', n), n).",
+        "fix_hi": "LEFT(x + REPLICATE(' ', n), n) likho.",
+        "proven": [
+          "sqlserver"
+        ],
+        "to": "LEFT({0} + REPLICATE({2}, {1}), {1})"
+      }
+    ]
+  },
+  "refuses": [
+    {
+      "id": "backticks",
+      "re": "`([^`]+)`",
+      "to": "[\\1]",
+      "error": "Msg 102: Incorrect syntax near '`'.",
+      "title_en": "{db} doesn't quote names with backticks (that's MySQL)",
+      "title_hi": "{db} backtick se naam quote nahi karta",
+      "fix_en": "{db} quotes a name with square brackets, [order], or double quotes; a plain name needs none.",
+      "fix_hi": "{db} mein [naam] likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_text",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*(?:text|varchar|character\\s+varying)\\b",
+      "to": "CAST(\\1 AS NVARCHAR(4000))",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database. NVARCHAR(4000) keeps any short text whole.",
+      "fix_hi": "CAST(x AS NVARCHAR(4000)) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_int",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*(?:int|integer|int4)\\b",
+      "to": "CAST(\\1 AS INT)",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database.",
+      "fix_hi": "CAST(x AS INT) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_bigint",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*(?:bigint|int8)\\b",
+      "to": "CAST(\\1 AS BIGINT)",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database.",
+      "fix_hi": "CAST(x AS BIGINT) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_num",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*(?:numeric|decimal)\\b(?!\\s*\\()",
+      "to": "CAST(\\1 AS DECIMAL(38, 10))",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database. Give DECIMAL a size: with none it is DECIMAL(18, 0) and rounds the fraction away (lab: CAST('5.555' AS DECIMAL) = 6).",
+      "fix_hi": "CAST(x AS DECIMAL(38, 10)) likho; bina size DECIMAL fraction hata deta hai.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_float",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*(?:float8?|double\\s+precision|real|float4)\\b",
+      "to": "CAST(\\1 AS FLOAT)",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database.",
+      "fix_hi": "CAST(x AS FLOAT) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_date",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*date\\b",
+      "to": "CAST(\\1 AS DATE)",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database.",
+      "fix_hi": "CAST(x AS DATE) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_ts",
+      "re": "(?<![\\w$.\\]])([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)\\s*::\\s*timestamp(?:tz)?\\b",
+      "to": "CAST(\\1 AS DATETIME2)",
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database. SQL Server's date-and-time type is DATETIME2 (its TIMESTAMP is a row counter, not a time).",
+      "fix_hi": "CAST(x AS DATETIME2) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "pg_cast_other",
+      "re": "(?<!:)::(?!\\s*(?:text|varchar|character\\s+varying|int|integer|int4|bigint|int8|numeric|decimal|float8?|double|real|float4|date|timestamp)\\b)\\s*[A-Za-z_]\\w*",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near ':'.",
+      "title_en": "{db} has no :: cast (that's PostgreSQL)",
+      "title_hi": "{db} mein :: cast nahi hota",
+      "fix_en": "Use CAST(x AS type), which works on every database.",
+      "fix_hi": "CAST(x AS type) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "ilike",
+      "re": "\\bilike\\b",
+      "to": "LIKE",
+      "error": "Msg 4145: An expression of non-boolean type specified in a context where a condition is expected, near 'ILIKE'.",
+      "title_en": "{db} has no ILIKE (that's PostgreSQL)",
+      "title_hi": "{db} mein ILIKE nahi hota",
+      "fix_en": "{db}'s LIKE already ignores case with its usual collation (lab: name LIKE 'a%' found 'Asha'); a case-sensitive collation would need LOWER(x) LIKE LOWER(pattern).",
+      "fix_hi": "LIKE likho; {db} ka LIKE aam taur pe case nahi dekhta.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "from_dual",
+      "re": "\\s+from\\s+dual\\b",
+      "to": "",
+      "error": "Msg 208: Invalid object name 'DUAL'.",
+      "title_en": "{db} has no DUAL table (that's Oracle/MySQL)",
+      "title_hi": "{db} mein DUAL table nahi",
+      "fix_en": "{db} runs a SELECT with no FROM: SELECT 1.",
+      "fix_hi": "FROM DUAL hata do.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "current_date_bare",
+      "re": "(?<![\\w.$])current_date\\b(?!\\s*\\()",
+      "to": "CAST(GETDATE() AS DATE)",
+      "error": "Msg 156: Incorrect syntax near the keyword 'CURRENT_DATE'.",
+      "title_en": "{db} has no CURRENT_DATE",
+      "title_hi": "{db} mein CURRENT_DATE nahi hota",
+      "fix_en": "Today's date is CAST(GETDATE() AS DATE).",
+      "fix_hi": "CAST(GETDATE() AS DATE) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "sysdate_bare",
+      "re": "(?<![\\w.$@])sysdate\\b(?!\\s*\\()",
+      "to": "GETDATE()",
+      "error": "Msg 207: Invalid column name 'SYSDATE'.",
+      "title_en": "{db} has no SYSDATE (that's Oracle)",
+      "title_hi": "{db} mein SYSDATE nahi hota",
+      "fix_en": "The clock is GETDATE().",
+      "fix_hi": "GETDATE() likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "date_literal",
+      "re": "(?<![\\w.$])date\\s+('[^']*')(?!\\s*[-+]\\s*interval\\b)",
+      "to": "CAST(\\1 AS DATE)",
+      "error": "Msg 102: Incorrect syntax near '<date>'.",
+      "title_en": "{db} has no DATE '...' literal",
+      "title_hi": "{db} mein DATE '...' nahi likhte",
+      "fix_en": "Write the date as text, CAST('2024-01-31' AS DATE) (a 'YYYY-MM-DD' text compared with a date column works too).",
+      "fix_hi": "CAST('2024-01-31' AS DATE) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "raw": true
+    },
+    {
+      "id": "timestamp_literal",
+      "re": "(?<![\\w.$])timestamp\\s+('[^']*')(?!\\s*[-+]\\s*interval\\b)",
+      "to": "CAST(\\1 AS DATETIME2)",
+      "error": "Msg 102: Incorrect syntax near '<time>'.",
+      "title_en": "{db} has no TIMESTAMP '...' literal",
+      "title_hi": "{db} mein TIMESTAMP '...' nahi likhte",
+      "fix_en": "Write it as CAST('2024-01-31 10:00:00' AS DATETIME2).",
+      "fix_hi": "CAST('...' AS DATETIME2) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "raw": true
+    },
+    {
+      "id": "fetch_first",
+      "re": "\\bfetch\\s+first\\b",
+      "to": "OFFSET 0 ROWS FETCH NEXT",
+      "error": "Msg 153: Invalid usage of the option FIRST in the FETCH statement.",
+      "title_en": "{db} needs OFFSET before FETCH",
+      "title_hi": "{db} mein FETCH se pehle OFFSET chahiye",
+      "fix_en": "{db} reads FETCH only after OFFSET (and both after ORDER BY): ORDER BY ... OFFSET 0 ROWS FETCH NEXT n ROWS ONLY, or SELECT TOP (n).",
+      "fix_hi": "ORDER BY ... OFFSET 0 ROWS FETCH NEXT n ROWS ONLY likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "unless": "\\boffset\\b"
+    },
+    {
+      "id": "concat_pipes",
+      "re": "\\s*\\|\\|\\s*",
+      "to": " + ",
+      "error": "Msg 102: Incorrect syntax near '|'.",
+      "title_en": "{db} joins text with +, not ||",
+      "title_hi": "{db} mein text + se judta hai, || se nahi",
+      "fix_en": "{db} joins text with + (NULL in it gives NULL, as with || on PostgreSQL) or CONCAT(a, b) (NULL counts as empty). A number in it must be CAST to text first, or + adds (lab: id + ' x' is error 245).",
+      "fix_hi": "{db} mein + ya CONCAT(a, b) likho; number ko pehle CAST karo.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "where_true",
+      "re": "\\b(where|and|or|on|having|when)\\s+true\\b",
+      "to": "\\1 1 = 1",
+      "error": "Msg 4145: An expression of non-boolean type specified in a context where a condition is expected, near 'TRUE'.",
+      "title_en": "{db} has no TRUE",
+      "title_hi": "{db} mein TRUE nahi hota",
+      "fix_en": "{db} has no true/false values: a condition is written as a comparison, 1 = 1; a yes/no column is BIT, 1 or 0.",
+      "fix_hi": "{db} mein 1 = 1 likho; yes/no column BIT (1/0) hota hai.",
+      "proven": [
+        "sqlserver"
+      ],
+      "unless": "\\bjoin\\s+lateral\\b"
+    },
+    {
+      "id": "where_false",
+      "re": "\\b(where|and|or|on|having|when)\\s+false\\b",
+      "to": "\\1 1 = 0",
+      "error": "Msg 4145: An expression of non-boolean type specified in a context where a condition is expected, near 'FALSE'.",
+      "title_en": "{db} has no FALSE",
+      "title_hi": "{db} mein FALSE nahi hota",
+      "fix_en": "Write a condition that is never true as 1 = 0.",
+      "fix_hi": "1 = 0 likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "true_value",
+      "re": "(?<![\\w.$'])(?<!where )(?<!and )(?<!or )(?<!on )(?<!having )(?<!when )true(?![\\w$(])",
+      "to": "1",
+      "error": "Msg 207: Invalid column name 'TRUE'.",
+      "title_en": "{db} has no TRUE",
+      "title_hi": "{db} mein TRUE nahi hota",
+      "fix_en": "A yes/no value is BIT on {db}: 1 for true.",
+      "fix_hi": "BIT mein 1 likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "false_value",
+      "re": "(?<![\\w.$'])(?<!where )(?<!and )(?<!or )(?<!on )(?<!having )(?<!when )false(?![\\w$(])",
+      "to": "0",
+      "error": "Msg 207: Invalid column name 'FALSE'.",
+      "title_en": "{db} has no FALSE",
+      "title_hi": "{db} mein FALSE nahi hota",
+      "fix_en": "A yes/no value is BIT on {db}: 0 for false.",
+      "fix_hi": "BIT mein 0 likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "order_by_random",
+      "re": "\\border\\s+by\\s+(?:random|rand)\\s*\\(\\s*\\)",
+      "to": "ORDER BY NEWID()",
+      "error": "Msg 195: 'RANDOM' is not a recognized built-in function name.",
+      "title_en": "{db} shuffles rows with NEWID(), not RAND()",
+      "title_hi": "{db} mein rows NEWID() se shuffle hoti hain",
+      "fix_en": "{db} works RAND() out once per query, so ORDER BY RAND() runs but never shuffles (lab: the same row came first every time). ORDER BY NEWID() gives each row its own random key.",
+      "fix_hi": "ORDER BY NEWID() likho; RAND() poori query mein ek hi baar banta hai.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "minus",
+      "re": "\\bminus(?=\\s+select\\b)",
+      "to": "EXCEPT",
+      "error": "none: SQL Server takes MINUS as the first SELECT's table alias and runs the second SELECT on its own",
+      "title_en": "{db} reads MINUS as a name: use EXCEPT",
+      "title_hi": "{db} MINUS ko naam samajhta hai: EXCEPT likho",
+      "fix_en": "On {db} 'FROM pc MINUS SELECT ...' runs with no error: MINUS becomes pc's alias and the second SELECT is a separate result (lab: all of pc's ids came back). The set difference is EXCEPT.",
+      "fix_hi": "{db} mein EXCEPT likho; MINUS chupchap alias ban jaata hai.",
+      "proven": [
+        "sqlserver"
+      ],
+      "kind": "wrong"
+    },
+    {
+      "id": "except_all",
+      "re": "\\b(except|intersect)\\s+all\\b",
+      "to": null,
+      "error": "Msg 324: The 'ALL' version of the EXCEPT operator is not supported.",
+      "title_en": "{db} has no EXCEPT ALL / INTERSECT ALL",
+      "title_hi": "{db} mein EXCEPT ALL nahi hota",
+      "fix_en": "{db} has only the distinct EXCEPT / INTERSECT. To keep duplicates, number the copies with ROW_NUMBER() OVER (PARTITION BY the columns) on both sides and compare those.",
+      "fix_hi": "Duplicates ke liye dono taraf ROW_NUMBER() se copies number karo.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "left_lateral",
+      "re": "\\bleft\\s+(?:outer\\s+)?join\\s+lateral\\b([\\s\\S]*?\\)\\s*(?:as\\s+)?[A-Za-z_]\\w*)\\s+on\\s+(?:true|1\\s*=\\s*1)\\b",
+      "to": "OUTER APPLY\\1",
+      "raw": true,
+      "error": "Msg 156: Incorrect syntax near the keyword 'SELECT'.",
+      "proven": [
+        "sqlserver"
+      ],
+      "title_en": "{db} has no LATERAL: use OUTER APPLY",
+      "title_hi": "{db} mein LATERAL nahi: OUTER APPLY likho",
+      "fix_en": "{db} writes a subquery that reads the row before it as OUTER APPLY (subquery) alias, with no ON: it keeps the rows with no match, as LEFT JOIN LATERAL ... ON true did.",
+      "fix_hi": "OUTER APPLY (subquery) alias likho, ON ke bina."
+    },
+    {
+      "id": "cross_lateral",
+      "re": "(?<!left )(?<!outer )\\b(?:inner\\s+)?join\\s+lateral\\b([\\s\\S]*?\\)\\s*(?:as\\s+)?[A-Za-z_]\\w*)\\s+on\\s+(?:true|1\\s*=\\s*1)\\b",
+      "to": "CROSS APPLY\\1",
+      "raw": true,
+      "error": "Msg 156: Incorrect syntax near the keyword 'SELECT'.",
+      "proven": [
+        "sqlserver"
+      ],
+      "title_en": "{db} has no LATERAL: use CROSS APPLY",
+      "title_hi": "{db} mein LATERAL nahi: CROSS APPLY likho",
+      "fix_en": "{db} writes a subquery that reads the row before it as CROSS APPLY (subquery) alias, with no ON.",
+      "fix_hi": "CROSS APPLY (subquery) alias likho, ON ke bina."
+    },
+    {
+      "id": "lateral_on",
+      "re": "(?<!cross )\\bjoin\\s+lateral\\b(?!(?:[\\s\\S]*?\\)\\s*(?:as\\s+)?[A-Za-z_]\\w*)\\s+on\\s+(?:true|1\\s*=\\s*1)\\b)",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'SELECT'.",
+      "proven": [
+        "sqlserver"
+      ],
+      "title_en": "{db} has no LATERAL",
+      "title_hi": "{db} mein LATERAL nahi",
+      "fix_en": "{db} writes a subquery that reads the row before it with CROSS APPLY (subquery) alias, or OUTER APPLY to keep rows with no match; it has no ON, so move the join condition into the subquery's WHERE.",
+      "fix_hi": "CROSS APPLY / OUTER APPLY likho; ON ki shart subquery ke WHERE mein le jao."
+    },
+    {
+      "id": "cross_lateral_word",
+      "re": "\\bcross\\s+join\\s+lateral\\b",
+      "to": "CROSS APPLY",
+      "error": "Msg 156: Incorrect syntax near the keyword 'SELECT'.",
+      "title_en": "{db} has no LATERAL: use CROSS APPLY",
+      "title_hi": "{db} mein LATERAL nahi: CROSS APPLY likho",
+      "fix_en": "{db} writes a subquery that reads the row before it as CROSS APPLY (subquery) alias.",
+      "fix_hi": "CROSS APPLY likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "distinct_on",
+      "re": "\\bselect\\s+distinct\\s+on\\s*\\(",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'ON'.",
+      "title_en": "{db} has no DISTINCT ON (that's PostgreSQL)",
+      "title_hi": "{db} mein DISTINCT ON nahi hota",
+      "fix_en": "{db} keeps one row per group with ROW_NUMBER() OVER (PARTITION BY the group ORDER BY your order) AS rn in a subquery, then WHERE rn = 1.",
+      "fix_hi": "ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...) se rn = 1 wali row lo.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "regexp",
+      "re": "\\b(?:not\\s+)?(?:regexp|rlike|~\\*?)(?=\\s*')|\\bregexp_like\\s*\\(",
+      "to": null,
+      "error": "Msg 4145: An expression of non-boolean type specified in a context where a condition is expected, near 'REGEXP'.",
+      "title_en": "{db} has no REGEXP",
+      "title_hi": "{db} mein REGEXP nahi hota",
+      "fix_en": "SQL Server 2022 has no regular expressions. LIKE covers starts with / ends with / contains ('a%', '%a', '%a%') and one character from a set ('[0-9]'); anything more needs a check outside the query.",
+      "fix_hi": "LIKE 'a%' / '[0-9]%' jaisa pattern likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "div_word",
+      "re": "(?<=\\s)div(?=\\s)",
+      "to": "/",
+      "error": "Msg 102: Incorrect syntax near '<n>'.",
+      "title_en": "{db} has no DIV (that's MySQL)",
+      "title_hi": "{db} mein DIV nahi hota",
+      "fix_en": "{db}'s / already drops the fraction when both sides are whole numbers (lab: 7 / 2 = 3); a decimal side keeps it (7 / 2.0 = 3.5).",
+      "fix_hi": "/ likho; do whole numbers ka / fraction hata deta hai.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "mod_word",
+      "re": "(?<=\\s)mod(?=\\s)",
+      "to": "%",
+      "error": "Msg 102: Incorrect syntax near '<n>'.",
+      "title_en": "{db} has no MOD operator (that's MySQL)",
+      "title_hi": "{db} mein MOD nahi hota",
+      "fix_en": "The remainder is a % b.",
+      "fix_hi": "a % b likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "nulls_last",
+      "re": "([A-Za-z_][\\w$.]*)(\\s+(?:asc|desc))?\\s+nulls\\s+last\\b",
+      "to": "CASE WHEN \\1 IS NULL THEN 1 ELSE 0 END, \\1\\2",
+      "error": "Msg 102: Incorrect syntax near 'NULLS'.",
+      "title_en": "{db} has no NULLS LAST",
+      "title_hi": "{db} mein NULLS LAST nahi hota",
+      "fix_en": "{db} puts NULLs first going up and last going down. Sort on a flag first: ORDER BY CASE WHEN x IS NULL THEN 1 ELSE 0 END, x.",
+      "fix_hi": "ORDER BY CASE WHEN x IS NULL THEN 1 ELSE 0 END, x likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "nulls_first",
+      "re": "([A-Za-z_][\\w$.]*)(\\s+(?:asc|desc))?\\s+nulls\\s+first\\b",
+      "to": "CASE WHEN \\1 IS NULL THEN 0 ELSE 1 END, \\1\\2",
+      "error": "Msg 102: Incorrect syntax near 'NULLS'.",
+      "title_en": "{db} has no NULLS FIRST",
+      "title_hi": "{db} mein NULLS FIRST nahi hota",
+      "fix_en": "Sort on a flag first: ORDER BY CASE WHEN x IS NULL THEN 0 ELSE 1 END, x.",
+      "fix_hi": "ORDER BY CASE WHEN x IS NULL THEN 0 ELSE 1 END, x likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "returning",
+      "re": "\\breturning\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near 'RETURNING'.",
+      "title_en": "{db} has no RETURNING: use OUTPUT",
+      "title_hi": "{db} mein RETURNING nahi: OUTPUT likho",
+      "fix_en": "{db} gives back the changed rows with OUTPUT inserted.col (deleted.col for the old value), written before VALUES / WHERE: INSERT INTO t (a) OUTPUT inserted.id VALUES (...).",
+      "fix_hi": "INSERT INTO t (a) OUTPUT inserted.id VALUES (...) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "insert_ignore",
+      "re": "\\binsert\\s+ignore\\s+into\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'INTO'.",
+      "title_en": "{db} has no INSERT IGNORE (that's MySQL)",
+      "title_hi": "{db} mein INSERT IGNORE nahi hota",
+      "fix_en": "Insert only the rows that aren't there: INSERT INTO t (id, name) SELECT 1, 'x' WHERE NOT EXISTS (SELECT 1 FROM t WHERE id = 1).",
+      "fix_hi": "INSERT ... SELECT ... WHERE NOT EXISTS (...) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "replace_into",
+      "re": "\\breplace\\s+into\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'INTO'.",
+      "title_en": "{db} has no REPLACE INTO (that's MySQL)",
+      "title_hi": "{db} mein REPLACE INTO nahi hota",
+      "fix_en": "Update the row if it is there, else insert it: UPDATE ... WHERE id = 1; IF @@ROWCOUNT = 0 INSERT ...; inside one transaction.",
+      "fix_hi": "UPDATE ...; IF @@ROWCOUNT = 0 INSERT ...; ek transaction mein likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "on_duplicate",
+      "re": "\\bon\\s+duplicate\\s+key\\s+update\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'ON'.",
+      "title_en": "{db} has no ON DUPLICATE KEY UPDATE (that's MySQL)",
+      "title_hi": "{db} mein ON DUPLICATE KEY UPDATE nahi hota",
+      "fix_en": "Update if the key is there, else insert: BEGIN TRANSACTION; UPDATE t WITH (UPDLOCK, SERIALIZABLE) SET ... WHERE id = 1; IF @@ROWCOUNT = 0 INSERT INTO t ...; COMMIT. (MERGE does it in one statement, with the same locking hint.)",
+      "fix_hi": "UPDATE ... WITH (UPDLOCK, SERIALIZABLE); IF @@ROWCOUNT = 0 INSERT ... likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "on_conflict",
+      "re": "\\bon\\s+conflict\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'ON'.",
+      "title_en": "{db} has no ON CONFLICT (that's PostgreSQL/SQLite)",
+      "title_hi": "{db} mein ON CONFLICT nahi hota",
+      "fix_en": "Do nothing if the key is there: INSERT ... SELECT ... WHERE NOT EXISTS (...). Update it instead: UPDATE ... WITH (UPDLOCK, SERIALIZABLE); IF @@ROWCOUNT = 0 INSERT ...",
+      "fix_hi": "INSERT ... WHERE NOT EXISTS ya UPDATE ...; IF @@ROWCOUNT = 0 INSERT ... likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "show_tables",
+      "re": "^\\s*show\\s+tables\\b",
+      "to": "SELECT name FROM sys.tables ORDER BY name",
+      "error": "Msg 2812: Could not find stored procedure 'SHOW'.",
+      "title_en": "{db} has no SHOW TABLES (that's MySQL)",
+      "title_hi": "{db} mein SHOW TABLES nahi hota",
+      "fix_en": "The tables are listed in sys.tables (or INFORMATION_SCHEMA.TABLES).",
+      "fix_hi": "SELECT name FROM sys.tables likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "describe",
+      "re": "^\\s*(?:describe|desc)\\s+([A-Za-z_][\\w$.]*)\\s*;?\\s*$",
+      "to": "EXEC sp_columns \\1",
+      "error": "Msg 2812: Could not find stored procedure 'DESCRIBE'.",
+      "title_en": "{db} has no DESCRIBE (that's MySQL)",
+      "title_hi": "{db} mein DESCRIBE nahi hota",
+      "fix_en": "A table's columns: EXEC sp_columns t (or EXEC sp_help t).",
+      "fix_hi": "EXEC sp_columns t likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "show_columns",
+      "re": "^\\s*show\\s+(?:full\\s+)?columns\\s+from\\s+([A-Za-z_][\\w$.]*)",
+      "to": "EXEC sp_columns \\1",
+      "error": "Msg 156: Incorrect syntax near the keyword 'FROM'.",
+      "title_en": "{db} has no SHOW COLUMNS (that's MySQL)",
+      "title_hi": "{db} mein SHOW COLUMNS nahi hota",
+      "fix_en": "A table's columns: EXEC sp_columns t.",
+      "fix_hi": "EXEC sp_columns t likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "start_transaction",
+      "re": "\\bstart\\s+transaction\\b",
+      "to": "BEGIN TRANSACTION",
+      "error": "Msg 156: Incorrect syntax near the keyword 'TRANSACTION'.",
+      "title_en": "{db} starts a transaction with BEGIN TRANSACTION",
+      "title_hi": "{db} mein BEGIN TRANSACTION likhte hain",
+      "fix_en": "{db}'s words are BEGIN TRANSACTION (BEGIN TRAN).",
+      "fix_hi": "BEGIN TRANSACTION likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "begin_alone",
+      "re": "\\bbegin(?:\\s+work)?(?=\\s*(?:;|$))",
+      "to": "BEGIN TRANSACTION",
+      "error": "Msg 102: Incorrect syntax near 'ROLLBACK' (BEGIN alone opens a block, not a transaction).",
+      "title_en": "{db}'s BEGIN alone is a block, not a transaction",
+      "title_hi": "{db} mein akela BEGIN transaction nahi",
+      "fix_en": "On {db} BEGIN starts a BEGIN ... END block; a transaction is BEGIN TRANSACTION.",
+      "fix_hi": "BEGIN TRANSACTION likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "autocommit_off",
+      "re": "\\bset\\s+autocommit\\s*=\\s*(?:0|off)\\b",
+      "to": "SET IMPLICIT_TRANSACTIONS ON",
+      "error": "Msg 102: Incorrect syntax near '='.",
+      "title_en": "{db} has no autocommit setting",
+      "title_hi": "{db} mein autocommit setting nahi",
+      "fix_en": "{db} commits each statement by itself; SET IMPLICIT_TRANSACTIONS ON makes it wait for COMMIT (or open BEGIN TRANSACTION yourself).",
+      "fix_hi": "SET IMPLICIT_TRANSACTIONS ON likho, ya BEGIN TRANSACTION.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "autocommit_on",
+      "re": "\\bset\\s+autocommit\\s*=\\s*(?:1|on)\\b",
+      "to": "SET IMPLICIT_TRANSACTIONS OFF",
+      "error": "Msg 102: Incorrect syntax near '='.",
+      "title_en": "{db} has no autocommit setting",
+      "title_hi": "{db} mein autocommit setting nahi",
+      "fix_en": "{db} commits each statement by itself unless IMPLICIT_TRANSACTIONS is ON.",
+      "fix_hi": "SET IMPLICIT_TRANSACTIONS OFF likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "lock_tables",
+      "re": "\\block\\s+tables?\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near '<table>'.",
+      "title_en": "{db} has no LOCK TABLES (that's MySQL)",
+      "title_hi": "{db} mein LOCK TABLES nahi hota",
+      "fix_en": "{db} locks inside a transaction with a table hint: BEGIN TRANSACTION; SELECT ... FROM t WITH (TABLOCKX, HOLDLOCK); ... COMMIT (the lock lasts to COMMIT).",
+      "fix_hi": "Transaction ke andar FROM t WITH (TABLOCKX, HOLDLOCK) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "unlock_tables",
+      "re": "\\bunlock\\s+tables\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near 'TABLES'.",
+      "title_en": "{db} has no UNLOCK TABLES",
+      "title_hi": "{db} mein UNLOCK TABLES nahi hota",
+      "fix_en": "Locks end with COMMIT or ROLLBACK.",
+      "fix_hi": "COMMIT ya ROLLBACK se lock khatam hote hain.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "for_update",
+      "re": "\\bfor\\s+(?:update|share|no\\s+key\\s+update)(?:\\s+of\\s+[\\w.,\\s]+?)?(?:\\s+(?:nowait|skip\\s+locked))?(?=\\s*(?:;|$|\\)))",
+      "to": null,
+      "error": "Msg 1003: Line 1: FOR UPDATE clause allowed only for DECLARE CURSOR.",
+      "title_en": "{db} has no SELECT ... FOR UPDATE",
+      "title_hi": "{db} mein FOR UPDATE nahi hota",
+      "fix_en": "{db} locks the rows it reads with a hint after the table name, inside a transaction: FROM t WITH (UPDLOCK, ROWLOCK) WHERE ... (add READPAST for SKIP LOCKED, NOWAIT for NOWAIT).",
+      "fix_hi": "Transaction ke andar FROM t WITH (UPDLOCK, ROWLOCK) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "savepoint",
+      "re": "(?<!to )(?<!release )\\bsavepoint\\s+(?=[A-Za-z_])",
+      "to": "SAVE TRANSACTION ",
+      "error": "Msg 102: Incorrect syntax near 'SAVEPOINT'.",
+      "title_en": "{db} says SAVE TRANSACTION, not SAVEPOINT",
+      "title_hi": "{db} mein SAVE TRANSACTION likhte hain",
+      "fix_en": "A savepoint is SAVE TRANSACTION name; going back to it is ROLLBACK TRANSACTION name.",
+      "fix_hi": "SAVE TRANSACTION name likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "rollback_to",
+      "re": "\\brollback\\s+(?:work\\s+)?to\\s+(?:savepoint\\s+)?(?=[A-Za-z_])",
+      "to": "ROLLBACK TRANSACTION ",
+      "error": "Msg 156: Incorrect syntax near the keyword 'TO'.",
+      "title_en": "{db} says ROLLBACK TRANSACTION name",
+      "title_hi": "{db} mein ROLLBACK TRANSACTION name likhte hain",
+      "fix_en": "Go back to a savepoint with ROLLBACK TRANSACTION name.",
+      "fix_hi": "ROLLBACK TRANSACTION name likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "release_savepoint",
+      "re": "\\brelease\\s+(?:savepoint\\s+)?[A-Za-z_]\\w*\\s*;?",
+      "to": "",
+      "error": "Msg 102: Incorrect syntax near 'RELEASE'.",
+      "title_en": "{db} has no RELEASE SAVEPOINT",
+      "title_hi": "{db} mein RELEASE SAVEPOINT nahi hota",
+      "fix_en": "{db} keeps a savepoint until COMMIT; there is nothing to release: leave the line out.",
+      "fix_hi": "Ye line hata do.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "set_session_iso",
+      "re": "\\bset\\s+(?:session\\s+|global\\s+)transaction\\s+isolation\\b",
+      "to": "SET TRANSACTION ISOLATION",
+      "error": "Msg 156: Incorrect syntax near the keyword 'TRANSACTION'.",
+      "title_en": "{db} says SET TRANSACTION ISOLATION LEVEL",
+      "title_hi": "{db} mein SET TRANSACTION ISOLATION LEVEL likhte hain",
+      "fix_en": "{db}'s setting is SET TRANSACTION ISOLATION LEVEL ... (it lasts for the connection).",
+      "fix_hi": "SET TRANSACTION ISOLATION LEVEL likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "using_join",
+      "re": "\\bjoin\\s+[A-Za-z_][\\w$.]*(?:\\s+(?:as\\s+)?[A-Za-z_]\\w*)?\\s+using\\s*\\(",
+      "to": null,
+      "error": "Msg 321: \"<col>\" is not a recognized table hints option.",
+      "title_en": "{db} has no JOIN ... USING",
+      "title_hi": "{db} mein JOIN ... USING nahi hota",
+      "fix_en": "Write the join condition out: JOIN b ON b.id = a.id.",
+      "fix_hi": "JOIN b ON b.id = a.id likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "natural_join",
+      "re": "\\bnatural\\s+(?:left\\s+|inner\\s+)?join\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near '<table>'.",
+      "title_en": "{db} has no NATURAL JOIN",
+      "title_hi": "{db} mein NATURAL JOIN nahi hota",
+      "fix_en": "Name the columns to match: JOIN b ON b.col = a.col.",
+      "fix_hi": "JOIN b ON b.col = a.col likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "filter_clause",
+      "re": "\\)\\s*filter\\s*\\(\\s*where\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'WHERE'.",
+      "title_en": "{db} has no FILTER (WHERE ...)",
+      "title_hi": "{db} mein FILTER (WHERE ...) nahi hota",
+      "fix_en": "Count or add only some rows with CASE inside: COUNT(CASE WHEN cond THEN 1 END), SUM(CASE WHEN cond THEN amount END).",
+      "fix_hi": "COUNT(CASE WHEN cond THEN 1 END) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "qualify",
+      "re": "\\bqualify\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near '<window>'.",
+      "title_en": "{db} has no QUALIFY",
+      "title_hi": "{db} mein QUALIFY nahi hota",
+      "fix_en": "Put the window in a subquery with an alias and filter it outside: SELECT * FROM (SELECT ..., ROW_NUMBER() OVER (...) AS rn FROM t) x WHERE rn = 1.",
+      "fix_hi": "Subquery mein ROW_NUMBER() AS rn lo, bahar WHERE rn = 1.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "json_arrow",
+      "re": "->>?(?=\\s*')",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near '>'.",
+      "title_en": "{db} has no -> / ->> for JSON",
+      "title_hi": "{db} mein JSON ke liye -> nahi hota",
+      "fix_en": "{db} reads JSON with JSON_VALUE(col, '$.key') (a value) and JSON_QUERY(col, '$.key') (an object or array).",
+      "fix_hi": "JSON_VALUE(col, '$.key') likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "limit_change",
+      "re": "^\\s*(?:update|delete)\\b[\\s\\S]*\\blimit\\s+\\d+\\s*;?\\s*$",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near 'LIMIT'.",
+      "title_en": "{db} has no LIMIT on UPDATE / DELETE",
+      "title_hi": "{db} mein UPDATE/DELETE pe LIMIT nahi hota",
+      "fix_en": "{db} writes UPDATE TOP (n) / DELETE TOP (n), with no ORDER BY there: to change the first n in an order, use a CTE with SELECT TOP (n) ... ORDER BY and UPDATE the CTE.",
+      "fix_hi": "UPDATE TOP (n) likho; order ke liye CTE mein TOP (n) ... ORDER BY lo.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "auto_increment",
+      "re": "\\bauto_increment\\b(?!\\s*=)",
+      "to": "IDENTITY(1,1)",
+      "error": "Msg 102: Incorrect syntax near 'AUTO_INCREMENT'.",
+      "title_en": "{db} says IDENTITY, not AUTO_INCREMENT",
+      "title_hi": "{db} mein IDENTITY likhte hain",
+      "fix_en": "{db} numbers new rows with IDENTITY(1,1) on the column.",
+      "fix_hi": "IDENTITY(1,1) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "serial",
+      "re": "\\b(?:small)?serial\\b",
+      "to": "INT IDENTITY(1,1)",
+      "error": "Msg 2715: Column, parameter, or variable #1: Cannot find data type SERIAL.",
+      "title_en": "{db} has no SERIAL (that's PostgreSQL)",
+      "title_hi": "{db} mein SERIAL nahi hota",
+      "fix_en": "Write INT IDENTITY(1,1).",
+      "fix_hi": "INT IDENTITY(1,1) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "bigserial",
+      "re": "\\bbigserial\\b",
+      "to": "BIGINT IDENTITY(1,1)",
+      "error": "Msg 2715: Column, parameter, or variable #1: Cannot find data type BIGSERIAL.",
+      "title_en": "{db} has no BIGSERIAL (that's PostgreSQL)",
+      "title_hi": "{db} mein BIGSERIAL nahi hota",
+      "fix_en": "Write BIGINT IDENTITY(1,1).",
+      "fix_hi": "BIGINT IDENTITY(1,1) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "generated_identity",
+      "re": "\\bgenerated\\s+(?:always|by\\s+default)\\s+as\\s+identity(?:\\s*\\([^)]*\\))?",
+      "to": "IDENTITY(1,1)",
+      "error": "Msg 156: Incorrect syntax near the keyword 'IDENTITY'.",
+      "title_en": "{db} says IDENTITY(1,1)",
+      "title_hi": "{db} mein IDENTITY(1,1) likhte hain",
+      "fix_en": "{db}'s numbered column is INT IDENTITY(1,1).",
+      "fix_hi": "IDENTITY(1,1) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "boolean_type",
+      "re": "\\bbool(?:ean)?\\b(?!\\s*\\()",
+      "to": "BIT",
+      "error": "Msg 2715: Column, parameter, or variable #1: Cannot find data type BOOLEAN.",
+      "title_en": "{db} has no BOOLEAN type",
+      "title_hi": "{db} mein BOOLEAN type nahi",
+      "fix_en": "A yes/no column is BIT (1 / 0).",
+      "fix_hi": "BIT likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "unsigned",
+      "re": "\\s+unsigned\\b",
+      "to": "",
+      "error": "Msg 102: Incorrect syntax near 'UNSIGNED'.",
+      "title_en": "{db} has no UNSIGNED",
+      "title_hi": "{db} mein UNSIGNED nahi hota",
+      "fix_en": "Leave UNSIGNED out and keep the rule with a CHECK: amount INT CHECK (amount >= 0).",
+      "fix_hi": "UNSIGNED hatao, CHECK (col >= 0) lagao.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "enum_type",
+      "re": "\\benum\\s*\\(",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near '<value>'.",
+      "title_en": "{db} has no ENUM",
+      "title_hi": "{db} mein ENUM nahi hota",
+      "fix_en": "Use a text column with a CHECK: status NVARCHAR(20) CHECK (status IN ('new', 'paid')) (or a small lookup table with a foreign key).",
+      "fix_hi": "NVARCHAR + CHECK (status IN (...)) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "text_type",
+      "re": "(?<![\\w.$])text\\b(?!\\s*\\()",
+      "to": "NVARCHAR(MAX)",
+      "error": "Msg 402 later: The data types text and varchar are incompatible in the equal to operator.",
+      "title_en": "TEXT on {db} can't be compared with =",
+      "title_hi": "{db} pe TEXT column = se compare nahi hota",
+      "fix_en": "{db} still takes TEXT, but it is an old type: = on it fails (lab: Msg 402) and it can't be indexed. NVARCHAR(MAX) holds the same and works with =.",
+      "fix_hi": "NVARCHAR(MAX) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b",
+      "kind": "wrong"
+    },
+    {
+      "id": "long_text",
+      "re": "(?<![\\w.$])(?:tiny|medium|long)text\\b",
+      "to": "NVARCHAR(MAX)",
+      "error": "Msg 2715: Cannot find data type LONGTEXT.",
+      "title_en": "{db} has no TINYTEXT, MEDIUMTEXT or LONGTEXT",
+      "title_hi": "{db} mein LONGTEXT jaise type nahi",
+      "fix_en": "These are MySQL's sizes of TEXT. On {db} NVARCHAR(MAX) holds up to 2 GB and works with = and indexes.",
+      "fix_hi": "NVARCHAR(MAX) likho.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "varchar_no_size",
+      "re": "\\b(n?varchar|n?char)\\b(?!\\s*\\()(?=\\s*(?:,|\\)|not\\b|null\\b|default\\b|primary\\b|unique\\b|check\\b|references\\b))",
+      "to": "\\1(255)",
+      "error": "Msg 8152 on insert: String or binary data would be truncated.",
+      "title_en": "VARCHAR with no size is one character on {db}",
+      "title_hi": "{db} pe bina size VARCHAR ek character hai",
+      "fix_en": "In a table {db} reads VARCHAR with no size as VARCHAR(1) (lab: inserting 'abc' failed, Msg 8152). Give it a size: VARCHAR(255).",
+      "fix_hi": "VARCHAR(255) jaisa size do.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b",
+      "kind": "wrong"
+    },
+    {
+      "id": "engine_option",
+      "re": "\\)\\s*(engine\\s*=\\s*\\w+|(?:default\\s+)?(?:charset|character\\s+set)\\s*=?\\s*\\w+|collate\\s*=?\\s*\\w+|auto_increment\\s*=\\s*\\d+|\\s)+(?=;|$)",
+      "to": ")",
+      "error": "Msg 102: Incorrect syntax near 'ENGINE'.",
+      "title_en": "{db} has no ENGINE / CHARSET table options (that's MySQL)",
+      "title_hi": "{db} mein ENGINE / CHARSET nahi hota",
+      "fix_en": "Leave them out: {db} has one storage engine, and NVARCHAR columns hold any language.",
+      "fix_hi": "ENGINE / CHARSET hata do.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "column_comment",
+      "re": "\\s+comment\\s+'[^']*'",
+      "to": "",
+      "error": "Msg 102: Incorrect syntax near 'COMMENT'.",
+      "title_en": "{db} has no COMMENT on a column",
+      "title_hi": "{db} mein COMMENT nahi hota",
+      "fix_en": "Leave it out; {db} keeps descriptions with sp_addextendedproperty.",
+      "fix_hi": "COMMENT hata do.",
+      "proven": [
+        "sqlserver"
+      ],
+      "after": "\\b(?:create|alter)\\s+table\\b"
+    },
+    {
+      "id": "on_update_ts",
+      "re": "\\bon\\s+update\\s+(?:current_timestamp|now)(?:\\s*\\(\\s*\\))?",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'ON'.",
+      "title_en": "{db} has no ON UPDATE CURRENT_TIMESTAMP",
+      "title_hi": "{db} mein ON UPDATE CURRENT_TIMESTAMP nahi hota",
+      "fix_en": "{db} sets the time on change in the UPDATE itself (SET updated_at = GETDATE()) or with a trigger.",
+      "fix_hi": "UPDATE mein SET updated_at = GETDATE() likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "create_if_not_exists",
+      "re": "\\bcreate\\s+table\\s+if\\s+not\\s+exists\\s+([A-Za-z_][\\w$.]*)",
+      "to": "IF OBJECT_ID('\\1') IS NULL CREATE TABLE \\1",
+      "error": "Msg 156: Incorrect syntax near the keyword 'IF'.",
+      "title_en": "{db} has no CREATE TABLE IF NOT EXISTS",
+      "title_hi": "{db} mein CREATE TABLE IF NOT EXISTS nahi hota",
+      "fix_en": "{db} asks first: IF OBJECT_ID('t') IS NULL CREATE TABLE t (...).",
+      "fix_hi": "IF OBJECT_ID('t') IS NULL CREATE TABLE t (...) likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "index_if_not_exists",
+      "re": "\\bcreate\\s+(?:unique\\s+)?index\\s+if\\s+not\\s+exists\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'IF'.",
+      "title_en": "{db} has no CREATE INDEX IF NOT EXISTS",
+      "title_hi": "{db} mein CREATE INDEX IF NOT EXISTS nahi hota",
+      "fix_en": "Ask first: IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix' AND object_id = OBJECT_ID('t')) CREATE INDEX ix ON t (col).",
+      "fix_hi": "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix') CREATE INDEX ... likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "drop_cascade",
+      "re": "\\bdrop\\s+table\\b[^;]*?\\s+cascade\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'CASCADE'.",
+      "title_en": "{db} has no DROP TABLE ... CASCADE",
+      "title_hi": "{db} mein DROP ... CASCADE nahi hota",
+      "fix_en": "Drop the foreign keys that point at the table first (ALTER TABLE child DROP CONSTRAINT fk), then the table.",
+      "fix_hi": "Pehle foreign keys hatao, phir table.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "modify_column",
+      "re": "\\balter\\s+table\\s+([A-Za-z_][\\w$.]*)\\s+modify(?:\\s+column)?\\b",
+      "to": "ALTER TABLE \\1 ALTER COLUMN",
+      "error": "Msg 102: Incorrect syntax near 'MODIFY'.",
+      "title_en": "{db} says ALTER COLUMN, not MODIFY",
+      "title_hi": "{db} mein ALTER COLUMN likhte hain",
+      "fix_en": "{db} changes a column's type with ALTER TABLE t ALTER COLUMN col type.",
+      "fix_hi": "ALTER TABLE t ALTER COLUMN col type likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "add_column_word",
+      "re": "\\b(alter\\s+table\\s+[A-Za-z_][\\w$.]*\\s+add)\\s+column\\b",
+      "to": "\\1",
+      "error": "Msg 156: Incorrect syntax near the keyword 'COLUMN'.",
+      "title_en": "{db} says ADD, not ADD COLUMN",
+      "title_hi": "{db} mein ADD likhte hain, ADD COLUMN nahi",
+      "fix_en": "{db} adds a column with ALTER TABLE t ADD col type.",
+      "fix_hi": "ALTER TABLE t ADD col type likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "rename_column",
+      "re": "\\balter\\s+table\\s+[A-Za-z_][\\w$.]*\\s+rename\\s+column\\b",
+      "to": null,
+      "error": "Msg 102: Incorrect syntax near 'RENAME'.",
+      "title_en": "{db} renames with sp_rename",
+      "title_hi": "{db} mein sp_rename se naam badalte hain",
+      "fix_en": "EXEC sp_rename 't.old_name', 'new_name', 'COLUMN'.",
+      "fix_hi": "EXEC sp_rename 't.old', 'new', 'COLUMN' likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "rename_table",
+      "re": "\\b(?:rename\\s+table|alter\\s+table\\s+[A-Za-z_][\\w$.]*\\s+rename\\s+to)\\b",
+      "to": null,
+      "error": "Msg 156: Incorrect syntax near the keyword 'TABLE'.",
+      "title_en": "{db} renames with sp_rename",
+      "title_hi": "{db} mein sp_rename se naam badalte hain",
+      "fix_en": "EXEC sp_rename 'old_table', 'new_table'.",
+      "fix_hi": "EXEC sp_rename 'old', 'new' likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "set_names",
+      "re": "^\\s*set\\s+names\\b[^;]*;?",
+      "to": "",
+      "error": "Msg 195: 'NAMES' is not a recognized SET option.",
+      "title_en": "{db} has no SET NAMES (that's MySQL)",
+      "title_hi": "{db} mein SET NAMES nahi hota",
+      "fix_en": "Leave it out: NVARCHAR columns and N'...' texts hold any language on {db}.",
+      "fix_hi": "SET NAMES hata do.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "explain",
+      "re": "^\\s*explain\\b(?:\\s+analyze)?",
+      "to": null,
+      "error": "Msg 2812: Could not find stored procedure 'EXPLAIN'.",
+      "title_en": "{db} has no EXPLAIN",
+      "title_hi": "{db} mein EXPLAIN nahi hota",
+      "fix_en": "{db} shows a plan with SET SHOWPLAN_TEXT ON (before the query, as its own batch) or SET STATISTICS IO, TIME ON, or the execution plan button in SSMS.",
+      "fix_hi": "SET SHOWPLAN_TEXT ON ya SSMS ka execution plan dekho.",
+      "proven": [
+        "sqlserver"
+      ]
+    },
+    {
+      "id": "with_recursive",
+      "re": "\\bwith\\s+recursive\\b",
+      "to": "WITH",
+      "error": "Msg 102: Incorrect syntax near '<name>'.",
+      "title_en": "{db} writes WITH, not WITH RECURSIVE",
+      "title_hi": "{db} mein WITH RECURSIVE nahi, sirf WITH",
+      "fix_en": "{db} sees a recursive CTE by itself: write WITH (and keep UNION ALL; the depth stops at 100 unless OPTION (MAXRECURSION n)).",
+      "fix_hi": "Sirf WITH likho.",
+      "proven": [
+        "sqlserver"
+      ]
+    }
+  ]
 }

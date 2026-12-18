@@ -80,3 +80,31 @@ UPSERT_IF = ("Write a PostgreSQL INSERT ... ON CONFLICT (code) DO UPDATE for xl_
 PG_TOPICS = {"exclusion_no_overlap": EXCL, "jsonpath_gin": JSONPATH, "write_skew_ssi": SKEW, "distinct_on_latest": LATEST,
              "cte_move_rows": MOVE, "graph_paths_cycle": PATHS, "grouping_sets_filter": GSETS,
              "partial_unique_nulls": PARTIAL, "extended_statistics": STATS, "upsert_if_changed": UPSERT_IF}
+
+# ---------------------------------------------------------------- batch 3: MariaDB features (and their neighbours)
+VERSIONED = ("Create a MariaDB system-versioned table xl_plans(plan_id INT PRIMARY KEY, monthly_fee DECIMAL(8,2)) WITH SYSTEM "
+             "VERSIONING and show every plan's fee as it stood at '2025-03-01 12:30:00'.")
+CONNECT = ("On MariaDB, with xl_folders(folder_id, up_id, label), use START WITH up_id IS NULL CONNECT BY NOCYCLE PRIOR "
+           "folder_id = up_id to print each folder's path like Home / Docs / Tax with SYS_CONNECT_BY_PATH, and mark the "
+           "folders that have no subfolders with CONNECT_BY_ISLEAF.")
+DELRET = ("In one MariaDB statement, remove the rows of xl_logins(login_id, member_id, ends_at) whose ends_at is before "
+          "NOW() and hand back the member_id and login_id of every removed row.")
+DELRET_PG = DELRET.replace("MariaDB", "PostgreSQL")
+SEQ = ("Make a MariaDB sequence called xl_inv_seq that begins at 500 and goes up by 10, then add a row to xl_invoices with "
+       "NEXT VALUE FOR and a matching row to xl_invoice_log with PREVIOUS VALUE FOR.")
+JSONIDX = ('xl_gadgets(id INT PRIMARY KEY, spec JSON) holds {"maker": "Acme", "ports": 4}. Add a generated column for maker '
+           "and an index on it so that WHERE JSON_VALUE(spec, '$.maker') = 'Acme' is served by the index; the app's query "
+           "should not change.")
+PCT = ("For xl_calls(route, wait_ms), use PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY wait_ms) OVER (PARTITION BY route) "
+       "to show each route's P90 wait next to its average wait in one query.")
+SEMI = ("On MariaDB, how does the optimizer run SELECT p.id FROM xl_people p WHERE p.id IN (SELECT v.person_id FROM "
+        "xl_visits v WHERE v.mins > 30)? When does it pick Materialization over FirstMatch for this semi-join?")
+PERIOD = ("In MariaDB, define xl_leases(lease_id INT, tenant_id INT, start_on DATE, end_on DATE, PERIOD FOR "
+          "lease_time(start_on, end_on), PRIMARY KEY(lease_id, lease_time WITHOUT OVERLAPS)) and show how FOR PORTION OF "
+          "lease_time changes the tenant for part of a lease.")
+SETOPS = ("With tables xl_a, xl_b and xl_c (each has a column code), what does SELECT code FROM xl_a UNION SELECT code FROM "
+          "xl_b INTERSECT SELECT code FROM xl_c return, given the order SQL applies set operators in? Also list the codes in "
+          "xl_a that are in xl_b but not in xl_c.")
+MD_TOPICS = {"system_versioning_asof": VERSIONED, "connect_by_breadcrumb": CONNECT, "delete_returning": DELRET,
+             "sequence_prev_value": SEQ, "json_generated_index": JSONIDX, "percentile_window": PCT,
+             "semijoin_strategies": SEMI, "period_without_overlaps": PERIOD, "intersect_precedence": SETOPS}

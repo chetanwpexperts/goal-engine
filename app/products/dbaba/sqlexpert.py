@@ -27,7 +27,8 @@ EXPERT_CUE = re.compile(
     r"moving window|sliding|on duplicate key|on conflict|upsert|\bxmax\b|statistics|cardinality|selectivity|partial index|"
     r"filtered index|pivot|cross.?tab|interval|overlapping|three.valued|\b3vl\b|not in\b|logical (query )?processing|"
     r"last_value|first_value|window frame|anti.?join|sarg|leftmost|composite index|covering index|index (range )?seek|"
-    r"auto.?increment|optimi[sz]er|execution plan|data.modifying|returning|generated column|virtual column|top.?n|"
+    r"auto.?increment|optimi[sz]er|execution plan|data.modifying|returning|hand back|give back|removed rows?|deleted rows?|"
+    r"every removed|every deleted|generated column|virtual column|top.?n|"
     r"\bper (department|group|category|customer|user|class)\b|lock waits?|concurren|job queue|workers?\b|"
     r"rows between|range between|unbounded|default frame|soft.?delet|null.safe|nulls not distinct|"
     r"possess\w* every|has every|having all|for all\b|every \w+ listed|planner|estimat|"
@@ -39,7 +40,8 @@ EXPERT_CUE = re.compile(
 TASK_WORD = re.compile(  # prose asking for work or an explanation (SQL keywords are upper case, so 'CREATE' is not 'Create')
     r"(?-i:\b(?:[Ww]rite|[Ee]xplain|[Aa]naly[sz]e|[Dd]esign|[Cc]reate|[Cc]ompare|[Ll]ist|[Rr]ewrite|[Cc]ompute|[Cc]alculate|"
     r"[Ff]ind|[Gg]enerate|[Ii]mplement|[Uu]se|[Uu]sing|[Pp]rovide|[Ss]how|[Gg]iven|[Ww]hat|[Ww]hy|[Hh]ow|[Ww]hich|[Bb]uild|"
-    r"[Ff]etch|[Rr]eturn|[Aa]ssign|[Dd]escribe|[Ss]pecify)\b)")
+    r"[Ff]etch|[Rr]eturn|[Aa]ssign|[Dd]escribe|[Ss]pecify|[Rr]emove|[Mm]ake|[Dd]efine|[Pp]rint|[Mm]ark|[Pp]urge|"
+    r"[Hh]and back|[Gg]ive|[Gg]et|[Aa]dd)\b)")
 DB_WORD = re.compile(r"\b(sql|mysql|mariadb|postgres\w*|innodb|query|queries|table|tables|index|transaction|cte|select|insert|"
                      r"update|delete|join|database|ddl|row|rows|column)\b", re.I)
 
@@ -48,10 +50,32 @@ def _flat(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+PASTE_START = re.compile(
+    r"^\s*(?:select\s+(?:\*|distinct\b|top\b|all\b|[\w.]+\s*(?:,|\bfrom\b|\bas\b)|[\w.]+\s*\()|with\s+(?:recursive\s+)?\w+\s*"
+    r"(?:\(|as\b)|insert\s+into|update\s+[\w.`\"]+\s+set|delete\s+from|(?:create|alter|drop)\s+(?:or\s+replace\s+|unique\s+|"
+    r"temporary\s+|temp\s+|materialized\s+)?(?:table|index|view|database|schema|sequence|procedure|function|trigger|user|"
+    r"extension|type|role)\b|explain\s+(?:analy[sz]e|select|format|\(|update|delete|insert|with)|merge\s+into|--|/\*|#|"
+    r"error\s*[\d:(]|msg \d|warning\s*[\d:(]|-{3,}|\*{3}|={3,}|mysql>|mariadb \[|psql:|\w+=[#>]|sqlstate|ora-\d|"
+    r"latest detected)", re.I)
+CODE_LINE = re.compile(r"^\s*(?:select|from|where|join|left|right|inner|outer|cross|group|order|having|with|and|or|on|union|"
+                       r"case|when|then|else|end|insert|update|set|values|limit|\)|,|--|\*\*\*|[a-z_]+\.[a-z_]+\s*[,=<>])",
+                       re.I)
+
+
+def is_paste(text: str) -> bool:
+    """A query, error or server report pasted as it is: that goes to the checker and the diagnoser, not here."""
+    lines = [ln for ln in (text or "").splitlines() if ln.strip()]
+    if not lines or PASTE_START.match(lines[0]):
+        return True
+    code = sum(1 for ln in lines if CODE_LINE.match(ln))
+    return len(lines) >= 8 and code / len(lines) > 0.6
+
+
 def is_expert(text: str) -> bool:
     """A long, exam- or work-style question about an advanced database topic (not a bare pasted query or error)."""
     t = _flat(text)
-    return len(t) >= 120 and bool(TASK_WORD.search(t)) and bool(DB_WORD.search(t)) and bool(EXPERT_CUE.search(t))
+    return (len(t) >= 120 and bool(TASK_WORD.search(t)) and bool(DB_WORD.search(t)) and bool(EXPERT_CUE.search(t))
+            and not is_paste(text))
 
 
 # ---------------------------------------------------------------- reading the person's tables and words
@@ -1023,6 +1047,9 @@ LAB_PROVEN = {
 }
 
 from app.products.dbaba import sqlexpert_pg  # noqa: E402,F401 - batch 2: PostgreSQL topics register themselves
+from app.products.dbaba import sqlexpert_mariadb  # noqa: E402,F401 - batch 3: MariaDB topics register themselves
+
+LAB_PROVEN["intersect_precedence"] = _ALL4   # tests/practice/expert/test_expert_mariadb.py runs it on all four
 
 for _tp in TOPICS:
     if _tp["only"]:

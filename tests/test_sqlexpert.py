@@ -126,3 +126,64 @@ def test_postgresql_topics_keep_their_own_words():
     assert "'BOM'" in big and "'SFO'" in big and "xl_links" in big and "hops < 3" in big
     js = X.reply(X.match(Q.JSONPATH), Q.JSONPATH)[0]
     assert '@.kind == "refund" && @.state == "DONE"' in js and "$.steps[*]" in js
+
+
+# ---------------------------------------------------------------- batch 3: MariaDB features (and their neighbours)
+CHECKED_ON = {"system_versioning_asof": "MariaDB", "connect_by_breadcrumb": "MariaDB", "delete_returning": "MariaDB, PostgreSQL",
+              "sequence_prev_value": "MariaDB", "json_generated_index": "MariaDB, MySQL 8",
+              "percentile_window": "MariaDB, SQL Server, PostgreSQL", "semijoin_strategies": "MariaDB",
+              "period_without_overlaps": "MariaDB", "intersect_precedence": "MySQL 8, MariaDB, PostgreSQL, SQL Server"}
+
+
+@pytest.mark.parametrize("topic", sorted(Q.MD_TOPICS))
+def test_each_mariadb_topic_answers_with_its_proof(client, ml_mode, topic):
+    fresh(client)
+    r = say(client, Q.MD_TOPICS[topic])
+    assert X.match(Q.MD_TOPICS[topic])["topic"] == topic
+    assert f"Checked on {CHECKED_ON[topic]}." in r["reply"], r["reply"]
+
+
+def test_mariadb_topics_keep_their_own_words():
+    seq = X.reply(X.match(Q.SEQ), Q.SEQ)[0]
+    assert "START WITH 500 INCREMENT BY 10" in seq and "xl_invoices (invoice_id)" in seq and "xl_invoice_log" in seq
+    tree = X.reply(X.match(Q.CONNECT), Q.CONNECT)[0]
+    assert "c.up_id = p.folder_id" in tree and "' / '" in tree and "1064" in tree
+    semi = X.reply(X.match(Q.SEMI), Q.SEMI)[0]
+    assert "xl_people AS c" in semi and "o.mins > 30" in semi
+    pct = X.reply(X.match(Q.PCT), Q.PCT)[0]
+    assert "PERCENTILE_CONT(0.9)" in pct and "p90_wait_ms" in pct
+    gone = X.reply(X.match(Q.DELRET), Q.DELRET)[0]
+    assert "RETURNING member_id, login_id;" in gone
+
+
+def test_feature_named_for_another_database_gets_that_ones_sql_or_says_so():
+    def ans(text):
+        return X.reply(X.match(text), text)[0]
+    pg = ans(Q.PCT + " We use PostgreSQL.")
+    assert "GROUP BY route" in pg and "OVER (PARTITION" not in pg
+    assert "AVG(wait_ms * 1.0)" in ans(Q.PCT + " On SQL Server.")
+    my = ans(Q.JSONIDX + " This is MySQL 8.")
+    assert "stays as it is" in my and "WHERE JSON_VALUE(spec, '$.maker') = 'Acme'" in my
+    ver = ans(Q.VERSIONED.replace("a MariaDB ", "a ") + " We are on PostgreSQL.")
+    assert "This is a MariaDB feature" in ver and "The PostgreSQL version isn't taught yet" in ver
+    per = ans(Q.PERIOD.replace("In MariaDB, d", "D") + " Our database is SQL Server.")
+    assert "The SQL Server version isn't taught yet" in per
+
+
+def test_gtid_domains_are_not_taught_yet(client, ml_mode):
+    fresh(client)
+    text = ("Explain what the three parts of a MariaDB GTID mean and why two primaries writing at once need different "
+            "gtid_domain_id values in multi-source replication.")
+    r = say(client, text)
+    assert "haven't been taught" in r["reply"], r["reply"]
+
+
+@pytest.mark.parametrize("text", [
+    "-- monthly report\nSELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id ORDER BY 2 DESC",
+    "ERROR 1055 (42000): Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'x.y'",
+    "------------------------\nLATEST DETECTED DEADLOCK\n------------------------\n*** (1) TRANSACTION:\nUPDATE a SET b = 1",
+    "WITH recent AS (SELECT * FROM orders WHERE created_at > NOW() - INTERVAL 7 DAY) SELECT customer_id, "
+    "COUNT(*) FROM recent GROUP BY customer_id HAVING COUNT(*) > 3 ORDER BY 2 DESC LIMIT 10",
+])
+def test_pasted_queries_errors_and_reports_are_not_exam_questions(text):
+    assert X.match(text) is None

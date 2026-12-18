@@ -629,7 +629,8 @@ def _stars(sql: str, s: str, F) -> list:
             if not dup:
                 continue
             fam, says = _says("star_dup_derived")
-            kind = "error" if fam == "mysql" else "check"
+            from app.products.dbaba import sqlbasics as _sb
+            kind = "error" if fam == "mysql" or (fam and _sb.verdict("star_dup_derived", fam) == "error") else "check"
             where = "derived table" if ctx == "derived" else "CTE"
             out.append((F(kind, "star_dup", f"SELECT * inside a {where} over {names} gives two columns named {dup[0]}",
                           f"{where} ke andar SELECT * ({names}) mein {dup[0]} naam ke do columns", _short(sql[blk["a"]:blk["b"] + 1]),

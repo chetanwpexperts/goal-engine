@@ -148,4 +148,4 @@ def test_mysql_and_postgresql_scripts_are_read_as_before():
 def test_the_transaction_rules_are_marked_lab_proven():
     rules = E.dialect("sqlserver")["txn_rules"]
     assert rules["proven"] == ["sqlserver"]
-    assert "transactions" in E.notes_line("sqlserver", "en", "SELECT 1")
+    assert "transactions" in E.dialect("sqlserver")["proven_parts"]["en"]

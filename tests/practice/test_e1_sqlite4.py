@@ -468,7 +468,7 @@ def test_the_diagnosed_messages_are_the_real_ones():
 
 # ------------------------------------------------------------------ SQLite is no longer notes-only (rule A)
 def test_sqlite_answers_for_itself_now():
-    assert not E.notes_only("sqlite") and E.notes_only("sqlserver") and E.notes_only("oracle")
+    assert not E.notes_only("sqlite") and not E.notes_only("sqlserver") and E.notes_only("oracle")   # SQL Server: E2 night 5
     assert E.notes_line("sqlite", "en", "SELECT 1") == ""
     assert E.query_family("sqlite") == "sqlite" and E.syntax_family("sqlite") == "sqlite"
     from app.products.dbaba import sqlconfidence

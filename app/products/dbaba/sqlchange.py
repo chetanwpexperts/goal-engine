@@ -361,7 +361,17 @@ def _update(sql: str, s: str, intent: str, F) -> list:
                    f"FROM {frm}" + (f" WHERE {' AND '.join(conds)}" if conds else ""))
             if kind == "error" and not tail.strip():
                 edits = [(0, len(sql.rstrip().rstrip(';').rstrip()), new)]
-        if kind and not _own(eng):                    # SQLite: its dialect finding says it in its own words (E1 night 1)
+        if kind and eng == "sqlserver":
+            set_end = (u["cl"]["@where"] if "@where" in u["cl"] else set_b)
+            frm = _flat(re.sub(r"(?is)\s*\bset\s*$", "", sql[t.start:set_a])).strip()
+            tail = any(k in u["cl"] for k in ("@order by", "@limit"))
+            new = (f"UPDATE {t.alias or t.name} SET {_flat(sql[set_a:set_end]).strip()} FROM {frm}"
+                   + (f" WHERE {_flat(sql[where[0]:where[1]])}" if where else ""))
+            out.append((F(kind, "update_join_syntax", "UPDATE ... JOIN ... SET is MySQL/MariaDB syntax",
+                          "UPDATE ... JOIN ... SET MySQL/MariaDB ka syntax hai", head_ev, f"{says} Here: {new}",
+                          f"{_says_hi('update_join', eng)} Yahan: {new}"),
+                        [] if tail else [(0, len(sql.rstrip().rstrip(';').rstrip()), new)]))
+        elif kind and not _own(eng):                  # SQLite: its dialect finding says it in its own words (E1 night 1)
             out.append((F(kind, "update_join_syntax", "UPDATE ... JOIN ... SET is MySQL/MariaDB syntax",
                           "UPDATE ... JOIN ... SET MySQL/MariaDB ka syntax hai", head_ev,
                           f"{says} Each target row is still changed once. "
@@ -574,6 +584,8 @@ def _limit_rule(sql, s, eng, st, t, verb, F) -> list:
         return []
     edits = []
     lim = _flat(sql[st["limit"][0]:st["limit"][1]])
+    if eng == "sqlserver":
+        return _limit_rule_tsql(sql, st, t, verb, kind, says, lim, F)
     if (kind == "error" or _own(eng)) and re.fullmatch(r"\d+", lim):    # SQLite: the rowid form runs on every build
         cl = st["cl"]
         where = st["where"]
@@ -599,6 +611,33 @@ def _limit_rule(sql, s, eng, st, t, verb, F) -> list:
                f"{says} PostgreSQL mein rows subquery se chuno: {verb} ... WHERE ctid IN (SELECT ctid FROM t WHERE ... ORDER BY ... "
                f"LIMIT n). ORDER BY ke bina kaunsi rows aayengi engine pe hai: batches ke liye theek, 'sabse purani' ke liye galat."),
              edits)]
+
+
+def _limit_rule_tsql(sql, st, t, verb, kind, says, lim, F) -> list:
+    """SQL Server: no LIMIT on UPDATE/DELETE. With ORDER BY, change a CTE that keeps TOP (n) rows in that order; without it,
+    UPDATE TOP (n) / DELETE TOP (n) (lab, E2 night 5: the CTE form changed exactly the first row by id)."""
+    edits = []
+    if re.fullmatch(r"\d+", lim) and st["form"] == "plain":
+        cl = st["cl"]
+        where = st["where"]
+        cond = _flat(sql[where[0]:where[1]]) if where else ""
+        order = _flat(sql[st["order"][0]:st["order"][1]]) if st.get("order") else ""
+        cut = min(v for k, v in cl.items() if k.startswith("@") and k in ("@where", "@order by", "@limit"))
+        head = _flat(sql[:cut])
+        hm = re.match(r"(?i)\s*(update|delete\s+from|delete)\s+(\S+)(.*)$", head)
+        if hm and not t.alias or hm and _uq(t.alias) == _uq(t.name.split(".")[-1]):
+            if order:
+                rest = re.sub(r"\b" + re.escape(hm.group(2)) + r"\.", "x.", hm.group(3))
+                new = (f"WITH x AS (SELECT TOP ({lim}) * FROM {t.name}" + (f" WHERE {cond}" if cond else "") + f" ORDER BY {order}) "
+                       + (f"UPDATE x{rest}" if verb == "UPDATE" else "DELETE FROM x"))
+            else:
+                new = (f"UPDATE TOP ({lim}) {hm.group(2)}{hm.group(3)}" if verb == "UPDATE" else f"DELETE TOP ({lim}) FROM {hm.group(2)}") \
+                    + (f" WHERE {cond}" if cond else "")
+            edits = [(0, len(sql.rstrip().rstrip(';').rstrip()), new)]
+    return [(F(kind, "change_limit", f"{verb} ... LIMIT: SQL Server has no LIMIT on {verb}",
+               f"{verb} ... LIMIT: SQL Server mein {verb} pe LIMIT nahi", _short(sql[:st["end"]]),
+               f"{says} Without ORDER BY, which rows TOP takes is up to SQL Server: fine for batches, wrong when you mean the oldest "
+               f"or newest.", _says_hi("change_limit", "sqlserver")), edits)]
 
 
 def _delete(sql: str, s: str, intent: str, F) -> list:
@@ -831,6 +870,8 @@ def _insert(sql: str, s: str, intent: str, F) -> list:
     lite = sqlbasics.CHOSEN.get() == "sqlite"
     if ins["conflict"] and lite:
         pass                       # SQLite's own upsert words (3.24+; DO UPDATE without a target from 3.35, lab: 3.53 takes it)
+    elif ins["conflict"] and _own(eng) and sqlbasics.verdict("on_conflict", eng) == "error":
+        pass                       # refused there (SQL Server): its dialect finding says so, with MERGE in its own words
     elif ins["conflict"]:
         ctext = s[ins["conflict"][0]:ins["conflict"][1]]
         kind, says = _verdict("on_conflict", eng, "postgresql")

@@ -224,4 +224,4 @@ def test_mysql_and_postgresql_designs_keep_their_own_rules():
 def test_the_design_rules_are_marked_lab_proven():
     rules = E.dialect("sqlserver")["schema_rules"]
     assert rules["proven"] == ["sqlserver"] and rules["limits"]["row"] == 8060 and "user" in rules["reserved"]
-    assert "table designs" in E.notes_line("sqlserver", "en", "SELECT 1")
+    assert "table designs" in E.dialect("sqlserver")["proven_parts"]["en"]

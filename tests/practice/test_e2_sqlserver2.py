@@ -284,6 +284,7 @@ def test_every_refused_word_is_refused_by_sql_server_and_every_rewrite_runs(ms):
         "rename_table": "RENAME TABLE ai_t TO ai_u", "set_names": "SET NAMES utf8mb4", "explain": "EXPLAIN SELECT id FROM orders",
         "with_recursive": "WITH RECURSIVE t AS (SELECT 1 AS n) SELECT n FROM t",
         "minus": "SELECT id FROM customers MINUS SELECT customer_id FROM orders",
+        "offset_no_rows": "SELECT id FROM orders ORDER BY id OFFSET 2",                       # E2 night 5
     }
     d = E.dialect("sqlserver")
     assert {r["id"] for r in d["refuses"]} == set(samples)

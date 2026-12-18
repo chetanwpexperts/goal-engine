@@ -166,6 +166,17 @@ def basics(sql: str, s: str, is_select: bool, intent: str, finding_cls) -> list:
     for m in re.finditer(rf"{OPER}(?:\s*\+\s*{OPER})+", s):
         parts = [p.strip() for p in re.split(r"\s*\+\s*", sql[m.start():m.end()])]
         lits = [p for p in parts if p.startswith("'")]
+        if tsql and lits and behaviour("plus_on_text", eng) == "concat":
+            # SQL Server: + joins text, but a number beside it wins and the text is turned into a number (lab: Msg 245)
+            nums = [p for p in parts if not p.startswith("'") and (re.fullmatch(r"\d+(\.\d+)?", p) or
+                    re.search(r"(?:^|_)(id|amount|price|stock|qty|quantity|total|count|salary|cost|age|score)$", _col(p)))]
+            if nums and not all(re.fullmatch(r"'[\d.:/-]*'", p) for p in lits):
+                new = "CONCAT(" + ", ".join(parts) + ")"
+                out.append((F("error", "concat", f"'text' + {_short(nums[0], 20)}: SQL Server turns the text into a number",
+                              f"'text' + {_short(nums[0], 20)}: SQL Server text ko number banata hai", sql[m.start():m.end()][:90],
+                              f"{says('plus_on_text', eng)} CONCAT turns every part into text: {new}.",
+                              f"{says_hi('plus_on_text', eng)} CONCAT har hissa text banata hai: {new}."), (m.start(), m.end(), new)))
+            continue
         if tsql or not lits or all(re.fullmatch(r"'[\d.:/-]+'", p) for p in lits) or any(p.lower() == "interval" for p in parts):
             continue
         if re.search(r"\binterval\s*$", sql[:m.start()], re.I) or re.match(r"\s*(day|month|year|hour|minute|second|week)\b", sql[m.end():], re.I):
@@ -190,6 +201,8 @@ def basics(sql: str, s: str, is_select: bool, intent: str, finding_cls) -> list:
             continue                                       # a || b with no text in it may well be a logical OR
         if eng == "postgresql" or behaviour("pipes", eng) == "concat":
             continue
+        if own_rules(eng) and behaviour("pipes", eng) == "error":
+            continue                                       # refused there: the dialect's own finding says it (concat_pipes)
         new = "CONCAT(" + ", ".join(parts) + ")"
         sure = eng == "mysql"
         out.append((F("wrong" if sure else "check", "concat",
@@ -394,9 +407,14 @@ def _order_limit(sql, s, dep, eng, F) -> list:
 
     out = []
     cl = _clauses(s, dep)
-    if "limit" not in cl or "union" in cl:
+    top = None                                          # SQL Server's TOP (n) does LIMIT's job
+    if "limit" not in cl and eng == "sqlserver" and "select" in cl:
+        top = re.match(r"\s*(?:distinct\s+)?top\s*\(?\s*(\d+)\s*\)?", s[cl["select"][0]:cl["select"][1]], re.I)
+    if ("limit" not in cl and not top) or "union" in cl:
         return out
     if "order by" not in cl:
+        if top:
+            return out
         lim = sql[cl["limit"][0]:cl["limit"][1]].strip().rstrip(";")
         whole = ("group by" not in cl and re.search(r"\b(count|sum|avg|min|max)\s*\(", s[cl["select"][0]:cl["select"][1]], re.I))
         one = re.search(r"\bwhere\b[^;]*\b(id)\s*=\s*\S", s, re.I)
@@ -425,10 +443,11 @@ def _order_limit(sql, s, dep, eng, F) -> list:
             col = (km.group(1) or "") + km.group(2)
             start = oa + p0 + (len(first) - len(first.lstrip()))
             end = oa + p0 + len(first.rstrip())
-            new = f"{col} IS NULL, {sql[start:end]}"
+            new = (f"CASE WHEN {col} IS NULL THEN 1 ELSE 0 END, {sql[start:end]}" if eng == "sqlserver" else
+                   f"{col} IS NULL, {sql[start:end]}")
             where_ = (f"in {'DESC' if desc else 'ASC'} on {nulls_first_on}" if mine else
                       'in DESC on PostgreSQL' if desc else 'in ASC on MySQL and MariaDB')
-            out.append((F("check", "nulls_order", f"ORDER BY {_col(col)}{' DESC' if desc else ''} + LIMIT: on {nulls_first_on} the NULLs come first",
+            out.append((F("check", "nulls_order", f"ORDER BY {_col(col)}{' DESC' if desc else ''} + {'TOP' if top else 'LIMIT'}: on {nulls_first_on} the NULLs come first",
                           f"{nulls_first_on} pe NULL wali rows pehle aati hain", sql[start:end],
                           f"Rows where {_col(col)} is NULL sort first {where_}, "
                           f"so the 'top' rows can be the ones with no {_col(col)} at all. ORDER BY {new} puts them last on every database.",
@@ -473,7 +492,8 @@ def _double_quoted(sql, s, eng, F) -> list:
                 continue
             val = m.group(2)
             new = "'" + val.replace("'", "''") + "'"
-            out.append((F("check", "quotes", f"\"{val}\" is read as a column name first on {_label(eng)}",
+            kind = "error" if behaviour("double_quotes", eng) == "identifier" and not re.fullmatch(r"[A-Za-z_]\w*", val) else "check"
+            out.append((F(kind, "quotes", f"\"{val}\" is read as a column name first on {_label(eng)}",
                           f"{_label(eng)} \"{val}\" ko pehle column ka naam samajhta hai", sql[m.start():m.end()][:80],
                           f"Text values go in single quotes. {says('double_quotes', eng)} {new} is always the text.",
                           f"Text single quotes mein likho. {says_hi('double_quotes', eng)} {new} hamesha text hai."),

@@ -159,8 +159,9 @@ def aggs(sql: str, s: str, cl: dict, srcs: list, alias_of, items: list, intent: 
         fn = m.group(1).upper()
         cond = _flat(sql[a + 1:b])
         new = f"{fn}(CASE WHEN {cond} THEN 1 ELSE 0 END)"
-        out.append((F(kind, "sum_bool", f"{fn}({cond[:40]}) adds up true/false, which PostgreSQL refuses",
-                      f"{fn}({cond[:40]}) true/false jodta hai, jo PostgreSQL nahi maanta", _flat(sql[m.start():b + 1])[:120],
+        who = "SQL Server" if eng == "sqlserver" else "PostgreSQL"
+        out.append((F(kind, "sum_bool", f"{fn}({cond[:40]}) adds up true/false, which {who} refuses",
+                      f"{fn}({cond[:40]}) true/false jodta hai, jo {who} nahi maanta", _flat(sql[m.start():b + 1])[:120],
                       f"{says} {new} counts the matches the same way on every database.",
                       f"{says} {new} har database pe ek jaisa ginta hai."), (m.start(), b + 1, new)))
 

@@ -116,7 +116,9 @@ def test_detected_database_is_said_with_a_tap_to_correct(client, ml_mode, text, 
 def test_notes_only_databases_say_what_is_general(client, ml_mode):
     fresh(client)
     r = say(client, "SELECT TOP 5 id FROM orders WHERE status = 'paid' OR 'x'")
-    assert "Detected database: SQL Server" in r["reply"] and "general SQL reasoning" in r["reply"], r["reply"][:500]
+    assert "Detected database: SQL Server" in r["reply"], r["reply"][:500]
+    assert "general SQL reasoning" not in r["reply"], r["reply"][:500]   # E2: SQL Server's rules are lab-proven now
+    assert "status IN ('paid', 'x')" in r["reply"], r["reply"][:500]
     assert "TOP" not in " ".join(re.findall(r"has no TOP[^\n]*", r["reply"]))   # TOP is SQL Server's own: not refused
     fresh(client)
     r = say(client, "this is for Oracle: SELECT id FROM orders WHERE ROWNUM <= 5 AND status = NULL")

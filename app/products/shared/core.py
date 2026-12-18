@@ -119,15 +119,27 @@ def correctness_text(result: dict, hi: bool, only: str | None = None, follow_up:
                     f"{n_err + n_wrong} mistake{'s' if n_err + n_wrong != 1 else ''}" + (f" ({n_err} stop it running)" if n_err else ""))
     if n_check:
         bits.append(f"{n_check} check karne layak" if hi else f"{n_check} to check")
-    if not follow_up and result["correct"].get("corrected") and n_err + n_wrong:   # the fix, and at most 3 short notes
-        left_t = {x["title_en"] for x in result["correct"].get("left") or []}
-        fixed = [f for f in sorted(fs, key=lambda f: "ewc".index(f["kind"][0])) if f["kind"] != "check" and f["title_en"] not in left_t]
-        top, n = fixed[:3], len(fixed)
+    if not follow_up and result["correct"].get("corrected") and n_err + n_wrong:   # the fix, every mistake named in one line
+        left = result["correct"].get("left") or []
+        left_t = {x["title_en"] for x in left}
+        fixed = [f for f in sorted(fs, key=lambda f: "ewc".index(f["kind"][0]))
+                 if (f["kind"] != "check" or f.get("applied")) and f["title_en"] not in left_t]
+        mistakes = [f for f in fixed if f["kind"] != "check"]
+        better = [f for f in fixed if f["kind"] == "check"]
+        n = len(mistakes)
         out = [(f"{n} galti theek ki:" if hi else f"Fixed {n} mistake{'s' if n != 1 else ''}:")]
-        out += [f"- {f['title_hi' if hi else 'title_en']}" for f in top]
-        if result["correct"].get("left"):
-            out.append("GROUP BY/total wala hissa waisa hi chhoda: wo aapke data ke hisaab se badlega." if hi else
-                       "The GROUP BY/total part is left as written: the right version depends on the result you want.")
+        many = n > 6                                     # a long list hides the fix: the first few, the rest in the card
+        out += [f"- {f['title_hi' if hi else 'title_en']}" for f in (mistakes[:3] if many else mistakes)]
+        if many:
+            out.append(f"- aur {n - 3}, sab goal card mein" if hi else f"- and {n - 3} more, each named in the goal card")
+        if better and not many:
+            out.append("Ye bhi behtar kiya:" if hi else "Also improved:")
+            out += [f"- {f['title_hi' if hi else 'title_en']}" for f in better[:4]]
+        if left:
+            out.append(("Abhi bhi aapka faisla: " if hi else "Still yours to decide: ") +
+                       "; ".join(x["title_hi" if hi else "title_en"] for x in left) + ".")
+        for a in (result["correct"].get("assumptions") or [])[:4]:
+            out.append(("Maan ke chala: " if hi else "Assumed: ") + a["hi" if hi else "en"])
         return "\n".join(out) + statements_text(result, hi, sure=True)
     out = [", ".join(bits) + ":"]
     tag = {"error": "✗", "wrong": "!", "check": "?"}
@@ -364,7 +376,14 @@ def recipe_for(goal: Goal | None) -> Recipe | None:
     return RECIPES.get(key) if key else None
 
 
-def agent_dict(agent: Agent, db: Session, hi: bool) -> dict:
+def agent_dict(agent: Agent, db: Session, hi: bool, runs: int = 5) -> dict:
+    out = _agent_dict(agent, db, hi, runs)
+    if isinstance(out, dict):                         # when it was made: an older answer's panel leaves out later agents
+        out.setdefault("born", agent.created_at.isoformat() if agent.created_at else None)
+    return out
+
+
+def _agent_dict(agent: Agent, db: Session, hi: bool, runs: int = 5) -> dict:
     if agent.recipe == "automation":
         from app.products.shared.automation import automation_dict
 
@@ -387,7 +406,7 @@ def agent_dict(agent: Agent, db: Session, hi: bool) -> dict:
                 "next_run_at": agent.next_run_at.isoformat() if agent.next_run_at else None, "sql": inputs.get("sql", ""),
                 "blocks": [], "runs": [], "access": "connector", "available": True}
     recipe = RECIPES[agent.recipe]
-    runs = list(db.scalars(select(AgentRun).where(AgentRun.agent_id == agent.id).order_by(AgentRun.id.desc()).limit(5)))
+    runs = list(db.scalars(select(AgentRun).where(AgentRun.agent_id == agent.id).order_by(AgentRun.id.desc()).limit(runs)))
     inputs = loads(agent.inputs, {}) or {}
     return {
         "id": agent.id,

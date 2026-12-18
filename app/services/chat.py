@@ -56,7 +56,7 @@ def state(db: Session, visitor: str, request: Request | None = None) -> dict:
     return public({
         "goals": [g.summary() for g in goals],
         "current": shown[0].as_dict() if shown else None,
-        "agents": [agent_dict(a, db, _goal_hi(shown[0])) for a in goal_agents(db, shown[0].id)] if shown else [],
+        "agents": [agent_dict(a, db, _goal_hi(shown[0]), runs=40) for a in goal_agents(db, shown[0].id)] if shown else [],
         "messages": messages,
         # the chat shows the latest messages across topics: earlier topics' worked examples, so their answers split too
         "cards": [c for g in reversed(shown[1:5]) for c in g.as_dict()["cards"]],
@@ -99,7 +99,7 @@ def new_chat(request: Request, db: Session, visitor: str) -> JSONResponse:
 def get_goal(goal_id: int, db: Session, visitor: str) -> dict:
     goal = own_goal(db, goal_id, visitor)
     return public({"goal": goal.as_dict(), "messages": _messages(db, visitor, goal_id=goal.id),
-                   "agents": [agent_dict(a, db, _goal_hi(goal)) for a in goal_agents(db, goal.id)]})
+                   "agents": [agent_dict(a, db, _goal_hi(goal), runs=40) for a in goal_agents(db, goal.id)]})
 
 
 def set_status(goal_id: int, body: StatusIn, db: Session,

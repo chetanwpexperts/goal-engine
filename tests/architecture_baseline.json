@@ -49,7 +49,7 @@
     "app/products/shared/automation.py:owner_of",
     "app/products/shared/automation.py:run",
     "app/products/shared/automation.py:sent_today",
-    "app/products/shared/core.py:agent_dict",
+    "app/products/shared/core.py:_agent_dict",
     "app/products/shared/core.py:claim_due",
     "app/products/shared/core.py:goal_agents",
     "app/products/shared/core.py:run_agent",

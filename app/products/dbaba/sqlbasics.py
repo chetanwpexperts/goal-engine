@@ -622,6 +622,8 @@ def _foreign_syntax(sql: str, s: str, F) -> list:
             if r.get("not_inside_function") and _inside_null_fn(sql, m.start()):
                 continue
             ev = sql[m.start():m.end()]
+            if r.get("raw"):                         # DATE '2024-01-05': the text inside the quotes is part of the rewrite
+                m = r["_re"].match(sql, m.start()) or m
             new = _bare_ident(m.group(1)) if r.get("to") == "@bare" else m.expand(r["to"]) if r.get("to") is not None else None
             fen = r["fix_en"].replace("{db}", name) + (f" Here: {ev.strip()} -> {new.strip()}." if new is not None and new.strip() else "")
             fhi = r["fix_hi"].replace("{db}", name) + (f" Yahan: {ev.strip()} -> {new.strip()}." if new is not None and new.strip() else "")
@@ -632,6 +634,9 @@ def _foreign_syntax(sql: str, s: str, F) -> list:
             if r.get("kind") == "check":             # refused only sometimes (a table with rows, an older version): said, not fixed
                 out.append((F("check", "dialect", r["title_en"].replace("{db}", name), r["title_hi"].replace("{db}", name), shown,
                               fen, fhi), None))
+            elif r.get("kind") == "wrong":           # runs, gives other rows (MINUS is a table alias on SQL Server)
+                out.append((F("wrong", "dialect", r["title_en"].replace("{db}", name), r["title_hi"].replace("{db}", name), shown,
+                              fen, fhi), (m.start(), m.end(), new) if new is not None else None))
             else:
                 out.append((F("error", "dialect", r["title_en"].replace("{db}", name), r["title_hi"].replace("{db}", name), shown,
                               f"{name} refuses it ({r['error']}). " + fen, f"{name} ise mana karta hai ({r['error']}). " + fhi),

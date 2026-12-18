@@ -54,6 +54,13 @@ NTH_SAID = re.compile(r"\b(2nd|second|3rd|third|\d+(?:st|nd|rd|th)|nth|doosr[ia]
 OLD_VERSION = re.compile(r"\bmysql\s*(?:version\s*)?5(?:\.\d+)?\b|\bmariadb\s*(?:version\s*)?10\.[01]\b|\bmysql\s*v?5\.[5-7]\b", re.I)
 
 
+def _no_recursive_word() -> bool:
+    """True when the chosen database writes a recursive WITH without RECURSIVE (SQL Server, Oracle)."""
+    from app.products.dbaba.sqlbasics import CHOSEN
+
+    return CHOSEN.get() in ("sqlserver", "oracle")
+
+
 def _C():
     from app.products.dbaba import sqlcorrect as C
 
@@ -611,8 +618,8 @@ def _cte_rules(sql: str, s: str, intent: str, F, eng, chosen) -> list:
                           "WITH naam ke bracket wale naam columns ko kram se milte hain, ginti barabar honi chahiye (4002 / 42P10)."), []))
         if not self_ref:
             continue
-        # ---- reads itself without RECURSIVE
-        if not w["recursive"]:
+        # ---- reads itself without RECURSIVE (SQL Server has no RECURSIVE word: a WITH that reads itself is recursive there)
+        if not w["recursive"] and not _no_recursive_word():
             at = w["with_end"]
             out.append((F("error", "cte_recursive_kw", f"{n} reads itself, so the WITH needs RECURSIVE",
                           f"{n} khud ko padhta hai, isliye WITH RECURSIVE chahiye", _short(sql[it["name_at"]:b + 1], 90),

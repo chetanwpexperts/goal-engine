@@ -134,7 +134,12 @@ def correctness_text(result: dict, hi: bool, only: str | None = None, follow_up:
             out.append(f"- aur {n - 3}, sab goal card mein" if hi else f"- and {n - 3} more, each named in the goal card")
         if better and not many:
             out.append("Ye bhi behtar kiya:" if hi else "Also improved:")
-            out += [f"- {f['title_hi' if hi else 'title_en']}" for f in better[:4]]
+            out += [f"- {f['title_hi' if hi else 'title_en']}" for f in better[:6]]
+        todo = [f for f in fs if f["kind"] == "check" and f.get("applied") is False and f["title_en"] not in left_t]
+        if todo and not many:                            # said, not hidden: what the query alone can't put right
+            out.append("Query badal ke theek nahi hote (kaise karein, card mein):" if hi else
+                       "Not changed, because the query alone can't fix these (how to, in the card):")
+            out += [f"- {f['title_hi' if hi else 'title_en']}" for f in todo[:3]]
         if left:
             out.append(("Abhi bhi aapka faisla: " if hi else "Still yours to decide: ") +
                        "; ".join(x["title_hi" if hi else "title_en"] for x in left) + ".")

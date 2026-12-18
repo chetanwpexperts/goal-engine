@@ -86,6 +86,12 @@ def _rule(eng: str, key: str) -> dict:
     return sqlbasics.rules(eng).get(key, {}) if eng else {}
 
 
+def _chosen():
+    from app.products.dbaba.sqlbasics import CHOSEN
+
+    return CHOSEN.get()
+
+
 def _behaviour(key: str, eng):
     from app.products.dbaba import sqlbasics
 
@@ -723,7 +729,7 @@ def _cte_rules(sql: str, s: str, intent: str, F, eng, chosen) -> list:
                 if lim <= 1001 or bm.group(1).split(".")[-1].lower() not in cols:
                     continue
                 exact = chosen if chosen in ("mysql", "mariadb") else ""
-                kind = "wrong" if eng == "mysql" else "check"
+                kind = "error" if chosen == "mysql" else ("wrong" if eng == "mysql" else "check")   # MySQL 8: 3636
                 out.append((F(kind, "cte_depth", f"{n} needs about {lim} rounds; MySQL/MariaDB allow 1000 by default",
                               f"{n} ko lagbhag {lim} round chahiye; MySQL/MariaDB default 1000 dete hain", _short(bm.group(0), 60),
                               f"{_rule('mariadb' if exact != 'mysql' else 'mysql', 'recursion_limit').get('says', '') if eng else _says('recursion_limit', None)} "
@@ -900,7 +906,8 @@ def _window_rules(sql: str, s: str, intent: str, F, eng, levels) -> list:
             if fn == "row_number":
                 kind = "check"
             elif fn in NEEDS_ORDER:
-                kind = "wrong" if eng == "postgresql" or _behaviour("window_needs_order", eng) == "arbitrary" else "error"
+                kind = "wrong" if eng == "postgresql" or _behaviour("window_needs_order", eng) == "arbitrary" or _chosen() == "mysql" \
+                    else "error"                        # MySQL 8.4 lab: LAG / RANK OVER () run, in any order
             else:
                 kind = "wrong"
             what = {"lag": "the row before", "lead": "the row after", "first_value": "the first row", "last_value": "the last row",

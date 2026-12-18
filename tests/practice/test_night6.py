@@ -333,7 +333,10 @@ def test_dbaba_finds_and_fixes_the_design(engines, pid, words, wrong, topic, sai
     assert offered, (pid, "no corrected design", res["correct"].get("corrected"))
     for fam in _fam(said):
         eng = engines[fam]
-        got, want = outcome(eng, offered, probe), outcome(eng, _text(fix, eng), probe)
+        want_text = _text(fix, eng)
+        if S.real_mysql(eng) and isinstance(want_text, str):     # MySQL 8: a TEXT default only in brackets (error 1101)
+            want_text = want_text.replace("TEXT DEFAULT ''", "TEXT DEFAULT ('')")
+        got, want = outcome(eng, offered, probe), outcome(eng, want_text, probe)
         assert got != "refused" and got == want, (pid, fam, offered, got, want)
 
 
@@ -370,3 +373,21 @@ def test_good_designs_really_run(engines):
     for design, said in GOOD[:3] + GOOD[3:4]:
         for fam in _fam(said):
             assert outcome(engines[fam], design, ["SELECT 1"]) != "refused", (design, fam)
+
+
+# ---------------------------------------------------------------- MySQL 8: a TEXT / JSON default only in brackets (error 1101)
+def test_mysql8_text_default(engines):
+    design = "CREATE TABLE n6_t (id INT PRIMARY KEY, note TEXT DEFAULT 'none', tags JSON DEFAULT '[]', memo TEXT DEFAULT NULL)"
+    res = analyze_sql(design, engine="mysql")
+    found = [f for f in res["correct"]["findings"] if f["topic"] == "text_default"]
+    assert len(found) == 2 and all(f.get("basis") and "1101" in f["title_en"] for f in found)
+    fixed = res.get("rewritten") or res.get("suggested")
+    assert "DEFAULT ('none')" in fixed and "DEFAULT ('[]')" in fixed and "memo TEXT DEFAULT NULL" in fixed
+    assert not [f for f in analyze_sql(design, engine="mariadb")["correct"]["findings"] if f["topic"] == "text_default"]
+    assert not [f for f in analyze_sql(fixed, engine="mysql")["correct"]["findings"] if f["topic"] == "text_default"]
+    my = engines["mysql"]
+    probe = ["INSERT INTO n6_t (id) VALUES (1)", "SELECT note, tags FROM n6_t"]
+    if S.real_mysql(my):
+        assert outcome(my, design, probe) == "refused"           # 1101
+    got = outcome(my, fixed, probe)                               # MariaDB 10.2+ and MySQL 8.0.13+ both take the brackets
+    assert got != "refused" and "none" in str(got), got

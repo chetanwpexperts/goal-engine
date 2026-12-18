@@ -321,6 +321,8 @@
     "delimiter",
     "trigger_body_pg",
     "no_language",
+    "function_characteristic",
+    "text_default",
     "cursor_handler",
     "declare_order",
     "ddl_dialect",

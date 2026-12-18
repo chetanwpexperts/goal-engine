@@ -28,7 +28,8 @@ import tempfile
 from collections import Counter, defaultdict
 from decimal import Decimal
 
-MYSQL = {"type": "mysql", "host": "127.0.0.1", "port": 3306, "user": "shopapp", "password": "app pass", "database": "shop_db"}
+MYSQL = {"type": "mysql", "host": "127.0.0.1", "port": int(os.environ.get("TEST_MYSQL_PORT", "3306")),   # 3307: a MySQL 8 next to MariaDB
+         "user": "shopapp", "password": "app pass", "database": "shop_db"}
 PG = {"type": "postgres", "host": "127.0.0.1", "port": 5432, "user": "shopapp", "password": "app pass", "database": "shop_pg"}
 
 F_NAMES = ["Aditi", "Pooja", "Neha", "Simran", "Kavya", "Riya", "Anjali", "Sneha", "Isha", "Meera", "Tanvi", "Priya"]

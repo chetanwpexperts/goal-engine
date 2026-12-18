@@ -170,7 +170,7 @@ def engines():
 
 
 def _kind(name):
-    return "mariadb" if name == "mysql" else "postgresql"
+    return S.lab_dialect(name)
 
 
 def _all(res):
@@ -228,12 +228,17 @@ def test_tonights_problems(engines, pid, words, q, engine, topic, cls, proof, tr
 def test_the_refused_form_really_is_refused_on_mariadb_and_the_fix_is_not(engines, pid):
     p = next(x for x in P if x[0] == pid)
     my = engines["mysql"]
+    who = "mariadb"
+    if S.real_mysql(my):
+        if pid != "cte_insert":
+            pytest.skip("MySQL 8 takes this form; the refusal is MariaDB's")
+        who = "mysql"                            # MySQL 8 refuses WITH in front of INSERT too
     S.build(my)
     with pytest.raises(Exception) as exc:
         my.run(p[2])
     my.rollback()
     assert "1064" in str(exc.value)
-    fix = analyze_sql(p[2], engine="mariadb")["correct"]["corrected"]
+    fix = analyze_sql(p[2], engine=who)["correct"]["corrected"]
     my.run(fix)
     S.build(my)
 
@@ -369,9 +374,15 @@ LAB = {   # what each engine does (MariaDB 10.11, PostgreSQL 16)
 }
 
 
+# MySQL 8 takes what MariaDB refuses, and skips a CTE nothing reads without checking its table names
+MYSQL8 = {"lag_default": "0", "cte_delete": "ok", "unused_cte_missing_table": "8"}
+
+
 def test_lab(engines):
+    mysql8 = S.real_mysql(engines["mysql"])
     for k, (sql, my, pg) in LAB.items():
-        assert _one(engines["mysql"], sql) == my, (k, "mariadb")
+        my = MYSQL8.get(k, my) if mysql8 else my
+        assert _one(engines["mysql"], sql) == my, (k, "mysql" if mysql8 else "mariadb")
         assert _one(engines["postgres"], sql) == pg, (k, "postgresql")
 
 
@@ -380,4 +391,5 @@ def test_the_facts_live_in_the_engine_file():
 
     facts = dialect("mariadb")["syntax_refused"]
     assert {"lag_default", "cte_before_change"} <= set(facts) and all(facts[k]["proven"] == ["mariadb"] for k in ("lag_default", "cte_before_change"))
-    assert "syntax_refused" not in dialect("mysql") and "syntax_refused" not in dialect("postgresql")
+    assert set(dialect("mysql")["syntax_refused"]) == {"about", "cte_before_change"} and "syntax_refused" not in dialect("postgresql")
+    assert dialect("mysql")["syntax_refused"]["cte_before_change"]["verbs"] == ["insert", "replace"]

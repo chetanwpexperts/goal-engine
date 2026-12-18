@@ -58,15 +58,113 @@ ORDER = list(TABLES)
 
 
 def build(eng) -> None:
-    """(Re)create the practice tables as temporary tables on this connection."""
+    """(Re)create the practice tables as temporary tables on this connection. MySQL itself (not MariaDB) can't open one
+    temporary table twice in a query (a self-join, a subquery on the same table: error 1137), so there they are real tables
+    in a database of their own, practice_lab, which this connection switches to: the test database's tables stay untouched."""
+    temp = "TEMPORARY " if not real_mysql(eng) else ""
+    if eng.kind == "mysql" and not temp:
+        eng.run("CREATE DATABASE IF NOT EXISTS practice_lab")
+        eng.run("USE practice_lab")
     for name in reversed(ORDER):
         # only ever the temporary copy: a bare DROP on PostgreSQL would fall through to the real table of that name
-        eng.run(f"DROP TEMPORARY TABLE IF EXISTS {name}" if eng.kind == "mysql" else f"DROP TABLE IF EXISTS pg_temp.{name}")
+        eng.run(f"DROP {temp}TABLE IF EXISTS {name}" if eng.kind == "mysql" else f"DROP TABLE IF EXISTS pg_temp.{name}")
     for name in ORDER:
         cols, rows = TABLES[name]
-        eng.run(f"CREATE TEMPORARY TABLE {name} ({', '.join(cols)}, PRIMARY KEY (id))")
+        eng.run(f"CREATE {temp if eng.kind == 'mysql' else 'TEMPORARY '}TABLE {name} ({', '.join(cols)}, PRIMARY KEY (id))")
         ph = ", ".join(["%s"] * len(cols))
         eng.run(f"INSERT INTO {name} VALUES ({ph})", many=rows)
+
+
+def real_mysql(eng) -> bool:
+    """MySQL itself, not MariaDB (they answer the same protocol)."""
+    if eng.kind != "mysql":
+        return False
+    if not hasattr(eng, "_real_mysql"):
+        eng._real_mysql = "mariadb" not in str(eng.run("SELECT VERSION()")[0][0]).lower()
+    return eng._real_mysql
+
+
+def time_limit(eng, seconds: int) -> None:
+    """Stop a statement that never ends after `seconds`: statement_timeout on PostgreSQL, max_statement_time on MariaDB,
+    max_execution_time on MySQL 8 (SELECT only there; a stored routine's loop is stopped with stopper() instead).
+    0 lifts the limit."""
+    if eng.kind != "mysql":
+        eng.run(f"SET statement_timeout = {seconds * 1000}")
+    elif real_mysql(eng):
+        eng.run(f"SET SESSION max_execution_time = {seconds * 1000}")
+    else:
+        eng.run(f"SET SESSION max_statement_time = {seconds}")
+
+
+def stopper(eng, seconds: int):
+    """MySQL 8 has no limit for a CALL that loops forever: a second connection runs KILL QUERY on this one after `seconds`
+    (the statement then fails with 1317, query execution was interrupted). A KILL that lands while a statement inside the
+    loop is committing can be lost, so it is sent again until the connection stops running. Returns a handle; cancel() it
+    when done. None where time_limit() already covers it."""
+    if not real_mysql(eng):
+        return None
+    import threading
+
+    cid = eng.run("SELECT CONNECTION_ID()")[0][0]
+    done = threading.Event()
+
+    def kill():
+        if done.wait(seconds):
+            return
+        k = Engine(eng.cfg).open()
+        try:
+            for _ in range(60):
+                if done.is_set():
+                    return
+                busy = k.run(f"SELECT COUNT(*) FROM information_schema.processlist WHERE id = {cid} AND command <> 'Sleep'")
+                if not int(busy[0][0]):
+                    return
+                k.run(f"KILL QUERY {cid}")
+                done.wait(0.25)
+        finally:
+            k.conn.close()
+
+    t = threading.Thread(target=kill, daemon=True)
+    t.start()
+
+    class Handle:
+        @staticmethod
+        def cancel():
+            done.set()
+
+    return Handle()
+
+
+def timed_out(exc) -> bool:
+    s = str(exc)
+    return any(w in s for w in ("timeout", "max_statement_time", "max_execution_time", "interrupted", "1317", "3024"))
+
+
+def explain(eng, q: str) -> list[dict]:
+    """EXPLAIN's rows by column name (MySQL 8 has partitions and filtered columns that MariaDB's EXPLAIN doesn't)."""
+    cur = eng.conn.cursor()
+    try:
+        cur.execute("EXPLAIN " + q)
+        names = [d[0].lower() for d in cur.description]
+        return [dict(zip(names, r)) for r in cur.fetchall()]
+    finally:
+        cur.close()
+
+
+_DIALECT = {}
+
+
+def lab_dialect(name: str) -> str:
+    """The dialect DBaba should answer for on a lab engine: 'postgresql', or for the MySQL-family server the tests talk to,
+    'mariadb' or 'mysql' (MySQL 8 when TEST_MYSQL_PORT points at one)."""
+    if name != "mysql":
+        return "postgresql"
+    if "mysql" not in _DIALECT:
+        try:
+            _DIALECT["mysql"] = "mysql" if real_mysql(Engine(MYSQL).open()) else "mariadb"
+        except Exception:  # noqa: BLE001 - no server: the tests that need one are skipped anyway
+            _DIALECT["mysql"] = "mariadb"
+    return _DIALECT["mysql"]
 
 
 def sqlite_db(path: str):

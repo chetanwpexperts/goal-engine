@@ -1714,6 +1714,10 @@ def _effect(eng, sql, table, pk):
         eng.rollback()
 
 
+def _refused(effect) -> bool:
+    return isinstance(effect, tuple) and effect[:1] == ("refused",)
+
+
 def check(item, engines: dict) -> list[str]:
     from app.products.dbaba import sqlcorrect
     from app.products.dbaba import sqlproject
@@ -1775,12 +1779,22 @@ def check(item, engines: dict) -> list[str]:
     pk = item["schema"]["tables"][item["table"]]["pk"]
     if "/* check:" in fixed:
         return bad                                     # a column name the query doesn't show: the person confirms it
+    meant = {}
     for name, eng in engines.items():
         if item.get("only") and name not in item["only"]:
             continue                                   # the query shows its database (backticks): run it only there
         run_fixed = _bind(fixed, item["bind"]) if item.get("bind") else fixed
         try:
-            if _effect(eng, run_fixed, item["table"], pk) != _effect(eng, item["truth"], item["table"], pk):
+            got = _effect(eng, run_fixed, item["table"], pk)
+            meant[name] = _effect(eng, item["truth"], item["table"], pk)
+            if _refused(meant[name]) and not _refused(got):
+                # the statement meant is one this database won't run (MySQL 8 refuses DELETE ... WHERE x = (SELECT ... FROM
+                # the same table), error 1093); what it means is what it does on the database that runs it, on the same rows
+                ran = [_effect(e, item["truth"], item["table"], pk) for n, e in engines.items() if n != name]
+                ran = [r for r in ran if not _refused(r)]
+                if ran:
+                    meant[name] = ran[0]
+            if got != meant[name]:
                 bad.append(f"{tag}: on {name} the corrected statement does something else\n{fixed}")
         except Exception as exc:  # noqa: BLE001
             bad.append(f"{tag}: on {name} the corrected statement fails: {exc}\n{fixed}")

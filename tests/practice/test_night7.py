@@ -264,7 +264,7 @@ def engines():
 
 def _limit(eng):
     """A query that never ends must not hold the test: 3 seconds, then it counts as refused."""
-    eng.run("SET statement_timeout = 3000" if eng.kind != "mysql" else "SET max_statement_time = 3")
+    S.time_limit(eng, 3)
 
 
 def _rows(eng, sql, ordered):
@@ -291,11 +291,18 @@ def test_the_bank_has_enough_problems():
     assert len(P) >= 30 and len({p[0] for p in P}) == len(P)
 
 
+# MySQL 8.4 lab: a recursive series past 1000 rounds stops with error 3636 (MariaDB returns 1001 rows and no error)
+MYSQL8 = {"ns_numbers": "error", "cd_mariadb": "error", "no_lag": "rows", "no_rank_pg": "rows"}   # and LAG / RANK OVER () run
+
+
 def test_the_lab_table_still_holds(engines):
     """What each engine does with the wrong query is what the lab saw (a rule is only as good as this)."""
     wrong = {p[0]: p[2] for p in P}
+    real = S.real_mysql(engines["mysql"])
     for pid, (my, pg) in LAB.items():
-        assert _outcome(engines["mysql"], wrong[pid]) == my, (pid, "mariadb")
+        if real:
+            my = MYSQL8.get(pid, my)
+        assert _outcome(engines["mysql"], wrong[pid]) == my, (pid, "mysql" if real else "mariadb")
         assert _outcome(engines["postgres"], wrong[pid]) == pg, (pid, "postgresql")
 
 
@@ -308,6 +315,8 @@ def test_the_lab_rows_are_really_wrong(engines):
             assert _rows(eng, wrong, False) != _rows(eng, fix, False), (pid, name)
     # the same query, different rows on each database: NULL's place, and an unordered FIRST_VALUE
     assert _rows(engines["mysql"], by["ce_order"][2], True) != _rows(engines["postgres"], by["ce_order"][2], True)
+    if S.real_mysql(engines["mysql"]):
+        return          # MySQL 8.4 happens to give PostgreSQL's FIRST_VALUE order here, and stops the series with 3636 (lab table)
     assert _rows(engines["mysql"], "SELECT id, FIRST_VALUE(amount) OVER () FROM orders", False) != \
         _rows(engines["postgres"], "SELECT id, FIRST_VALUE(amount) OVER () FROM orders", False)
     # MariaDB stops a recursive series after 1000 rounds without an error

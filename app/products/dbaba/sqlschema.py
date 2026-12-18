@@ -33,6 +33,7 @@ PROVEN = {k: ["mariadb", "postgresql"] for k in (
 for _k in ("no_primary_key", "two_primary_keys", "reserved_name", "number_as_text", "code_as_number", "list_in_column", "repeating_group",
            "parent_copy", "fk_target", "fk_type", "fk_no_index", "ddl_dialect"):
     PROVEN[_k] = PROVEN[_k] + ["sqlite"]                  # re-checked on SQLite in E1 night 2 (its own wording there)
+PROVEN["text_default"] = ["mysql"]                     # MySQL 8.4 lab: error 1101; MariaDB takes a plain default
 PROVEN.update({k: ["sqlite"] for k in ("sqlite_rowid_pk", "sqlite_pk_null", "sqlite_unenforced", "sqlite_date_type", "sqlite_money",
                                        "sqlite_affinity", "sqlite_fk_off", "sqlite_strict_type")})
 
@@ -342,6 +343,12 @@ def _label(fam):
     return {"mysql": "MySQL/MariaDB", "postgresql": "PostgreSQL"}.get(fam, "")
 
 
+def _chosen():
+    from app.products.dbaba.sqlbasics import CHOSEN
+
+    return CHOSEN.get()
+
+
 def _db(fam):
     from app.products.dbaba.sqlbasics import CHOSEN
 
@@ -365,6 +372,7 @@ def _schema(sql: str, intent: str, F) -> list:
         out.append((F(kind, topic, ten, thi, _short(ev), fen, fhi), list(edits)))
 
     # ---- written for the other database (rule A): the named database refuses this syntax
+    conv = None
     if named and fam in ("mysql", "postgresql"):
         conv = _convert(sql, d, fam)
         if conv:
@@ -383,6 +391,17 @@ def _schema(sql: str, intent: str, F) -> list:
                    "BYTEA -> LONGBLOB, arrays -> JSON, \"quoted\" names -> `backticks`."),
                 f"Ye {other} ke apne shabd hain, aur {db} pehle hi pe ruk jaata hai. Rewrite mein {db} ke barabar wale likhe hain.",
                 edits)
+    if _chosen() == "mysql" and fam in (None, "mysql") and not (named and fam == "mysql" and conv):
+        for tn in d["order"]:
+            for c in tables[tn]["cols"]:
+                td = _text_default(sql, d["mask"], c)
+                if td:
+                    add("error", "text_default", f"MySQL 8 refuses a plain DEFAULT on {c['raw']} {c['base'].upper()} (error 1101)",
+                        f"MySQL 8 {c['raw']} {c['base'].upper()} par seedha DEFAULT nahi maanta (error 1101)", sql[td[0]:td[1]],
+                        f"On a TEXT, BLOB, JSON or GEOMETRY column MySQL 8 takes a default only as an expression in brackets "
+                        f"(8.0.13 and later): {td[2]}. MariaDB takes the plain form, so the same script runs there.",
+                        f"TEXT, BLOB, JSON ya GEOMETRY column par MySQL 8 default sirf brackets wale expression mein leta hai "
+                        f"(8.0.13+): {td[2]}. MariaDB seedha form le leta hai.", [td])
     my_side = fam in (None, "mysql")
     pg_side = fam in (None, "postgresql")
     has_my_syntax = any(re.search(p, sql, re.I) for p in R_my.get("marks", []))
@@ -862,11 +881,30 @@ def _move_before(sql: str, parent: dict, child: dict) -> list:
 
 
 # ------------------------------------------------------------------------------------------------ the other database's syntax
+NO_PLAIN_DEFAULT = {"text", "tinytext", "mediumtext", "longtext", "blob", "tinyblob", "mediumblob", "longblob", "json", "geometry"}
+
+
+def _text_default(sql: str, m: str, c: dict, base: str | None = None):
+    """MySQL 8 takes a default on a TEXT / BLOB / JSON / GEOMETRY column only as an expression in brackets, DEFAULT ('')
+    (8.0.13+); a plain DEFAULT '' stops with error 1101. Returns (a, b, new) to write it in brackets (a PostgreSQL ::cast after
+    the value goes too), or None."""
+    if (base or c["base"]).lower() not in NO_PLAIN_DEFAULT:
+        return None
+    a0, b0 = c["attrs_span"]
+    dm = re.search(r"\bdefault\s+('(?:[^']|'')*'|x+|-?\d+(?:\.\d+)?)(\s*::\s*[a-z]\w*(?:\s*\[\s*\])?)?", m[a0:b0], re.I)
+    if not dm or re.match(r"\s*\(", m[a0 + dm.start(1):b0]):
+        return None
+    lit = sql[a0 + dm.start(1):a0 + dm.end(1)]
+    if lit.strip("'") == "" and m[a0 + dm.start(1)] != "'" and not lit.startswith("'"):
+        return None
+    return a0 + dm.start(), a0 + dm.end(), f"DEFAULT ({lit})"
+
+
 def _convert(sql: str, d: dict, fam: str):
     """(what was foreign, edits) to write the script in the named database's own words, or None when nothing is foreign."""
     R = rules("postgresql" if fam == "postgresql" else "mariadb")
     types = R.get("foreign_types", {})
-    what, edits = [], []
+    what, edits, own = [], [], []           # own: MySQL 8's own fixes (TEXT defaults), not another database's words
     m = d["mask"]
     for tn in d["order"]:
         t = d["tables"][tn]
@@ -905,6 +943,12 @@ def _convert(sql: str, d: dict, fam: str):
                     a = c["attrs_span"][0] + bm.start(1)
                     edits.append((a, a + 1, "true" if bm.group(1) == "1" else "false"))
                     what.append("BOOLEAN DEFAULT 0/1")
+            if fam == "mysql" and _chosen() == "mysql":     # MySQL 8: a TEXT / JSON default only in brackets (error 1101)
+                final = (new_type or c["type_text"]).split("(")[0].strip().lower()
+                td = _text_default(sql, m, c, final)
+                if td:
+                    edits.append(td)
+                    own.append(td)
             # column attributes
             for pat, rep, label in R.get("foreign_attrs", []):
                 for am in re.finditer(pat, m[c["attrs_span"][0]:c["attrs_span"][1]], re.I):
@@ -940,7 +984,7 @@ def _convert(sql: str, d: dict, fam: str):
         bare_ok = fam == "postgresql" and re.fullmatch(r"[a-z_][a-z0-9_]*", name) and name not in R.get("reserved", [])
         edits.append((qm.start(), qm.end(), name if bare_ok else f"{q_to}{name}{q_to}"))
         what.append("`backticks`" if q_from == "`" else '"double-quoted" names')
-    if not edits:
+    if not edits or all(e in own for e in edits):
         return None
     seen, uniq = set(), []
     for w in what:

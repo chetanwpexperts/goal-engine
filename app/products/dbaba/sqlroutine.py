@@ -27,6 +27,7 @@ import re
 PROVEN = {k: ["mariadb", "postgresql"] for k in (
     "endless_loop", "function_return", "trigger_same_table", "after_new", "trigger_return", "cursor_handler", "declare_order",
     "delimiter", "trigger_body_pg", "no_language")}
+PROVEN["function_characteristic"] = ["mysql"]          # MySQL 8.4 lab: error 1418 with binary logging on (its default)
 
 NAME = r"[`\"]?[A-Za-z_][\w$]*[`\"]?"
 HEAD_RE = re.compile(r"^\s*(?:delimiter\s+\S+\s+)?create\s+(?:or\s+replace\s+)?(?:definer\s*=\s*\S+\s+)?(procedure|function|trigger)\s+"
@@ -258,6 +259,12 @@ def routines(sql: str, intent: str, F) -> list:
         return []
 
 
+def _chosen():
+    from app.products.dbaba import sqlbasics
+
+    return sqlbasics.CHOSEN.get()
+
+
 def _engine(sql: str):
     from app.products.dbaba import sqlbasics
 
@@ -342,6 +349,38 @@ def _routines(sql: str, intent: str, F) -> list:
                                   "Jab RETURN wali koi branch nahi chalti (IF bina ELSE), function END tak pahunch jaata hai: MySQL "
                                   "error 1321, PostgreSQL 'control reached end of function without RETURN'. Baaki case ke liye END se "
                                   "pehle RETURN do (ELSE branch, ya RETURN NULL / default)."), edits))
+
+        # ---- MySQL 8: a function must say what it does with data while binary logging is on (the default since 8.0)
+        if b["kind"] == "function" and b["style"] == "my" and _chosen() == "mysql":
+            head = m[:ba]
+            if not re.search(r"\b(deterministic|no\s+sql|reads\s+sql\s+data)\b", head.replace("not deterministic", ""), re.I):
+                rt = re.search(r"\breturns\s+\w+(?:\s*\([^()]*\))?(?:\s+(?:unsigned|signed|zerofill|charset\s+\w+|character\s+set\s+\w+|"
+                               r"collate\s+\w+))*", head, re.I)
+                changes = re.search(r"\b(insert|update|delete|replace|create|drop|alter|truncate|call)\b", body_m, re.I)
+                reads = re.search(r"\b(select|from)\b", body_m, re.I)
+                varies = re.search(r"\b(now|rand|uuid|sysdate|curdate|curtime|current_date|current_time|current_timestamp|"
+                                   r"unix_timestamp|utc_date|utc_time|utc_timestamp|connection_id|last_insert_id|user|current_user|"
+                                   r"localtime|localtimestamp)\b", body_m, re.I)
+                word = None if changes or not rt else "READS SQL DATA" if reads else None if varies else "DETERMINISTIC"
+                edits = [(at(b, rt.end()), at(b, rt.end()), f" {word}")] if word else []
+                say_en = (f"Add {word} after the RETURNS type: " + ("the body only reads tables, which is what READS SQL DATA "
+                          "says." if word == "READS SQL DATA" else "the body reads no table and the same input always gives the "
+                          "same result, which is what DETERMINISTIC says.") if word else
+                          "This body changes data or depends on the clock or a random value, so no honest characteristic "
+                          "fits: ask the DBA to set log_bin_trust_function_creators = 1, or make it a procedure.")
+                say_hi = (f"RETURNS type ke baad {word} likho: " + ("body sirf tables padhta hai, READS SQL DATA yahi kehta "
+                          "hai." if word == "READS SQL DATA" else "body koi table nahi padhta aur same input ka same result aata "
+                          "hai, DETERMINISTIC yahi kehta hai.") if word else
+                          "Ye body data badalta hai ya time / random value pe chalta hai, isliye koi sahi characteristic nahi "
+                          "banta: DBA se log_bin_trust_function_creators = 1 karwao, ya ise procedure banao.")
+                out.append((F("error", "function_characteristic", f"MySQL 8 refuses CREATE FUNCTION {b['name']} as written (error 1418)",
+                              f"MySQL 8 CREATE FUNCTION {b['name']} ko aise mana karta hai (error 1418)", _short(st[:ba] or st),
+                              "MySQL 8 turns binary logging on by default, and then a CREATE FUNCTION must say DETERMINISTIC, NO SQL "
+                              "or READS SQL DATA (error 1418), unless log_bin_trust_function_creators is on. MariaDB keeps "
+                              "binary logging off by default, so the same script runs there. " + say_en,
+                              "MySQL 8 mein binary logging default se on hai, aur tab CREATE FUNCTION mein DETERMINISTIC, NO SQL ya "
+                              "READS SQL DATA likhna zaroori hai (error 1418), jab tak log_bin_trust_function_creators on na ho. "
+                              "MariaDB mein binary logging default se off hai, isliye wahan chal jaata hai. " + say_hi), edits))
 
         # ---- PostgreSQL trigger function: RETURN NEW
         if b["kind"] == "function" and b.get("returns_trigger"):

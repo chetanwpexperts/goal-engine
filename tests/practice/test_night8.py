@@ -246,15 +246,26 @@ def big_rows():
     return out
 
 
+def _temp(eng) -> str:
+    """TEMPORARY, except on MySQL 8, which can't open one temporary table twice in a query (a UNION ALL of two reads: 1137):
+    there the big tables are real tables in practice_lab, like the practice schema."""
+    if S.real_mysql(eng):
+        eng.run("CREATE DATABASE IF NOT EXISTS practice_lab")
+        eng.run("USE practice_lab")
+        return ""
+    return "TEMPORARY "
+
+
 def build_big(eng):
     my = eng.kind == "mysql"
+    tmp = _temp(eng) if my else "TEMPORARY "
     for t in ("big_orders", "big_customers"):
-        eng.run(f"DROP TEMPORARY TABLE IF EXISTS {t}" if my else f"DROP TABLE IF EXISTS pg_temp.{t}")
-    eng.run(f"CREATE TEMPORARY TABLE big_orders (id INT PRIMARY KEY, customer_id INT, status VARCHAR(20), order_date DATE, "
+        eng.run(f"DROP {tmp}TABLE IF EXISTS {t}" if my else f"DROP TABLE IF EXISTS pg_temp.{t}")
+    eng.run(f"CREATE {tmp}TABLE big_orders (id INT PRIMARY KEY, customer_id INT, status VARCHAR(20), order_date DATE, "
             f"created_at {'DATETIME' if my else 'TIMESTAMP'}, amount DECIMAL(10,2), discount DECIMAL(10,2), email VARCHAR(80), "
             f"phone VARCHAR(20), qty INT)")
     eng.run("INSERT INTO big_orders VALUES (" + ",".join(["%s"] * 10) + ")", many=big_rows())
-    eng.run("CREATE TEMPORARY TABLE big_customers (id INT PRIMARY KEY, email VARCHAR(80), city VARCHAR(20))")
+    eng.run(f"CREATE {tmp}TABLE big_customers (id INT PRIMARY KEY, email VARCHAR(80), city VARCHAR(20))")
     eng.run("INSERT INTO big_customers VALUES (%s, %s, %s)", many=[(i, f"c{i}@mail.test", ["Pune", "Delhi", "Goa"][i % 3]) for i in range(1, 2001)])
     for ix in ("customer_id", "order_date", "created_at", "qty", "discount", "email", "phone", "amount"):
         eng.run(f"CREATE INDEX bx_{ix} ON big_orders ({ix})")
@@ -272,7 +283,7 @@ def big(engines):
     for eng in engines.values():
         my = eng.kind == "mysql"
         for t in ("big_orders", "big_customers"):
-            eng.run(f"DROP TEMPORARY TABLE IF EXISTS {t}" if my else f"DROP TABLE IF EXISTS pg_temp.{t}")
+            eng.run(f"DROP {_temp(eng)}TABLE IF EXISTS {t}" if my else f"DROP TABLE IF EXISTS pg_temp.{t}")
 
 
 def _rows_read(eng, q) -> float:
@@ -292,13 +303,16 @@ def _rows_read(eng, q) -> float:
             for v in node:
                 walk(v)
 
+    if S.real_mysql(eng):                       # MySQL 8: EXPLAIN ANALYZE's tree, "(actual time=... rows=N loops=1)"
+        tree = eng.run("EXPLAIN ANALYZE " + q)[0][0]
+        return max(float(n) for n in re.findall(r"actual time=[\d.]+\.\.[\d.]+ rows=([\d.]+)", tree))
     walk(json.loads(eng.run("ANALYZE FORMAT=JSON " + q)[0][0]))
     return max(found)
 
 
 def _plan(eng, q) -> str:
     if eng.kind == "mysql":
-        return " | ".join(f"{r[2]}:{r[3]}:{r[9]}" for r in eng.run("EXPLAIN " + q))
+        return " | ".join(f"{r['table']}:{r['type']}:{r['extra']}" for r in S.explain(eng, q))
     return " | ".join(r[0] for r in eng.run("EXPLAIN " + q))
 
 
@@ -439,7 +453,9 @@ def test_the_lab_text_vs_number(engines):
         e.run("CREATE TEMPORARY TABLE ph (id INT, phone VARCHAR(20))")
         e.run("INSERT INTO ph VALUES (1, '09812345678'), (2, '9812345678 '), (3, '9812345678')")
     assert sorted(r[0] for r in my.run("SELECT id FROM ph WHERE phone = 9812345678")) == [1, 2, 3]
-    assert sorted(r[0] for r in my.run("SELECT id FROM ph WHERE phone = '9812345678'")) == [2, 3]   # PAD SPACE: the trailing space
+    # MariaDB's utf8mb4_general_ci is PAD SPACE (the trailing space matches); MySQL 8's utf8mb4_0900_ai_ci is NO PAD
+    want = [3] if S.real_mysql(my) else [2, 3]
+    assert sorted(r[0] for r in my.run("SELECT id FROM ph WHERE phone = '9812345678'")) == want
     with pytest.raises(Exception) as e:
         pg.run("SELECT id FROM ph WHERE phone = 9812345678")
     assert getattr(e.value, "sqlstate", "") == "42883"
@@ -453,9 +469,9 @@ def test_explain_plans_from_the_lab_are_read(big):
     my, pg = big["mysql"], big["postgres"]
     q = ("SELECT o.id, c.city FROM big_orders o JOIN big_customers c ON c.city = o.status "
          "WHERE YEAR(o.order_date) = 2023 ORDER BY o.amount")
-    rows = my.run("EXPLAIN " + q)
-    head = "| id | select_type | table | type | possible_keys | key | key_len | ref | rows | Extra |"
-    text = head + "\n" + "\n".join("| " + " | ".join("NULL" if v is None else str(v) for v in r) + " |" for r in rows)
+    rows = S.explain(my, q)                     # MySQL 8 adds partitions and filtered: the reader takes both layouts
+    head = "| " + " | ".join(k if k != "extra" else "Extra" for k in rows[0]) + " |"
+    text = head + "\n" + "\n".join("| " + " | ".join("NULL" if v is None else str(v) for v in r.values()) + " |" for r in rows)
     plan = sqlexplain.read(text)
     assert plan and plan["engine"] == "mysql"
     topics = {f["topic"] for f in plan["findings"]}

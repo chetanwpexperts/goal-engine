@@ -528,6 +528,6 @@ def test_no_false_alarms_with_a_real_schema():
         rnd = random.Random(seed)
         for _ in range(4):
             q, _ = D.make_query(g, rnd)
-            res = sqlverify.check(q, sch, engine="mariadb" if kind == "mysql" else "postgresql")
+            res = sqlverify.check(q, sch, engine=S.lab_dialect(kind))
             assert not [f for f in res["findings"] if f["topic"] in ("schema_column", "join_types") or
                         f["kind"] in ("error", "wrong") and f.get("schema")], (seed, q)

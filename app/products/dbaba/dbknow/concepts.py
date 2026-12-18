@@ -287,6 +287,12 @@ ENGINE_PAIRS = {"mysql_vs_postgresql", "mysql_vs_mariadb", "sqlite_vs_mysql", "s
                 "mariadb_vs_postgresql"}
 
 
+def _names_engine(c, eng):
+    """A lesson whose own phrasings name this database ('full outer join in mariadb', 'first 10 rows in sql server') is
+    about it; the database's intro lesson is the exception ('sql server me index kya hai' asks about indexes)."""
+    return not c["id"].endswith("_intro") and any(re.search(ENGINES[eng][0], p, re.I) for v in c.get("phrasings", {}).values() for p in v)
+
+
 def match(text: str) -> dict | None:
     """{'concept': <concept>, 'shape': ..., 'engine': ...} for a basic/concept question; {'concept': None, ...} for a
     database concept question we don't know yet; None when it isn't a concept question at all."""
@@ -320,6 +326,13 @@ def match(text: str) -> dict | None:
         own = [(s, c) for s, c in scored if s and c.get("engine") == eng]
         if own and own[0][0] >= top * 0.6:
             top, best = own[0]
+    if top and eng and sh != "compare" and best.get("engine") != eng and not _names_engine(best, eng):   # 'savepoint in sql server': the words 'sql server' alone must not pick a lesson
+        bare = re.sub(ENGINES[eng][0], " ", t, flags=re.I)  # about databases in general when the rest of the question has a topic
+        sc = (lambda c: _score_long(c, bare, calls)) if long_q else (lambda c: _score(c, bare))
+        if not sc(best):
+            alt = sorted(((sc(c), c.get("engine") == eng, c) for c in concepts()), key=lambda x: (-x[0], not x[1]))
+            if alt[0][0] and (not long_q or alt[0][0] >= LONG_MIN):
+                top, best = alt[0][0], alt[0][2]
     if top and sh == "task" and best.get("kind") != "howto":
         return None                             # 'list all indexes': a job on their database, not a lesson
     if top and sh == "puzzle" and PERSONAL.search(t):

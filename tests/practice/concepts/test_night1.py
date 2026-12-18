@@ -90,7 +90,7 @@ def test_a_named_database_gets_only_its_own_notes_and_syntax():
     both, _ = K.answer(K.match("how to remove duplicate records but keep one"), "how to remove duplicate records but keep one")
     assert "-- MySQL / MariaDB" in both and "-- PostgreSQL" in both
     ss, _ = K.answer(K.match("what is a primary key in sql server"), "what is a primary key in sql server")
-    assert "SQL Server" in ss and "not lab-tested" in ss
+    assert "SQL Server" in ss and "run on SQL Server 2022" in ss and "not lab-tested" not in ss   # lab-proven since S1
 
 
 def test_changes_come_with_a_preview_first():

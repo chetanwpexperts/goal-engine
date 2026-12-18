@@ -30,7 +30,7 @@ def test_tonights_concepts_are_complete():
         assert c["source"].startswith("https://www.sqlite.org/"), cid
         assert set(c["engines"]) >= {"sqlite", "mysql", "mariadb", "postgresql"}, cid
         assert c["engines"]["sqlite"].startswith("Lab (SQLite"), cid
-        assert all(c["engines"][k].startswith("Notes only") for k in ("sqlserver", "oracle")), cid   # rule A
+        assert c["engines"]["oracle"].startswith("Notes only") and c["engines"]["sqlserver"], cid   # rule A (SQL Server has its own notes since S1)
         assert set(c["fundamentals"]) <= set(funds), cid
         assert all(K.by_id(r) for r in c["related"]), cid
 

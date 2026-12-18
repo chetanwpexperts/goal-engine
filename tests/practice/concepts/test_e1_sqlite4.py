@@ -32,7 +32,7 @@ def test_tonights_concepts_are_complete():
         assert c["examples"] and all(e.get("result") is not None for e in c["examples"]), cid
         assert set(c["engines"]) >= {"sqlite", "mysql", "mariadb", "postgresql", "sqlserver", "oracle"}, cid
         assert c["engines"]["sqlite"].startswith("Lab (SQLite"), cid
-        assert all(c["engines"][k].startswith("Notes only") for k in ("sqlserver", "oracle")), cid   # rule A
+        assert c["engines"]["oracle"].startswith("Notes only") and c["engines"]["sqlserver"], cid   # rule A (SQL Server has its own notes since S1)
         assert set(c["fundamentals"]) <= set(funds), cid
         assert all(K.by_id(r) for r in c["related"]), cid
         assert {"sqlite", "mariadb", "postgresql"} <= set(c["proven"]), cid
@@ -40,7 +40,7 @@ def test_tonights_concepts_are_complete():
         c = K.by_id(cid)
         assert c["engine"] == "sqlite" and all(set(e["sql"]) == {"sqlite"} for e in c["examples"]), cid
         assert c["source"].startswith("https://www.sqlite.org/"), cid
-    assert set(K.by_id("savepoint")["examples"][0]["sql"]) == {"mysql", "postgresql"}
+    assert {"mysql", "postgresql"} <= set(K.by_id("savepoint")["examples"][0]["sql"])   # + a T-SQL version since S1
     assert "transactions" in funds and set(funds["transactions"]["proven"]) == {"mariadb", "postgresql", "sqlite"}
 
 

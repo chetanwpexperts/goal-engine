@@ -33,8 +33,9 @@ def test_the_lesson_is_complete(cid):
     assert set(c["proven"]) >= {"mariadb", "postgresql"}
     assert c["examples"] and all(ex.get("result") is not None or ex.get("changed") is not None for ex in c["examples"])
     assert c["source"].startswith(("https://dev.mysql.com/", "https://www.postgresql.org/docs/", "https://mariadb.com/kb/"))
-    for eng in ("sqlserver", "oracle", "sqlite"):
+    for eng in ("oracle", "sqlite"):
         assert c["engines"][eng].startswith("Notes only: "), (cid, eng)
+    assert c["engines"]["sqlserver"] and not c["engines"]["sqlserver"].startswith("Notes only"), cid   # own T-SQL note since S1
     assert all(K.by_id(r) for r in c["related"]), cid
 
 

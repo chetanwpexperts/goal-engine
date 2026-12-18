@@ -39,7 +39,7 @@ def test_tonights_concepts_are_complete():
         assert c["examples"] and all(e.get("result") is not None or e.get("changed") is not None for e in c["examples"]), cid
         assert c["source"].startswith(OFFICIAL), cid
         assert set(c["engines"]) >= {"mysql", "mariadb", "postgresql"}, cid
-        assert all(c["engines"][k].startswith("Notes only") for k in ("sqlserver", "oracle", "sqlite")), cid   # rule A
+        assert all(c["engines"][k].startswith("Notes only") for k in ("oracle", "sqlite")) and c["engines"]["sqlserver"], cid   # rule A (SQL Server has its own notes since S1)
         assert set(c["fundamentals"]) <= set(funds), cid
         assert all(K.by_id(r) for r in c["related"]), cid
 

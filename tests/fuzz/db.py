@@ -31,6 +31,9 @@ from decimal import Decimal
 MYSQL = {"type": "mysql", "host": "127.0.0.1", "port": int(os.environ.get("TEST_MYSQL_PORT", "3306")),   # 3307: a MySQL 8 next to MariaDB
          "user": "shopapp", "password": "app pass", "database": "shop_db"}
 PG = {"type": "postgres", "host": "127.0.0.1", "port": 5432, "user": "shopapp", "password": "app pass", "database": "shop_pg"}
+# SQL Server 2022 (Developer edition, a test copy): only where TEST_MSSQL_PORT is set
+MSSQL = {"type": "sqlserver", "host": "127.0.0.1", "port": int(os.environ.get("TEST_MSSQL_PORT", "0") or 0), "user": "sa",
+         "password": os.environ.get("TEST_MSSQL_PASSWORD", "Ge-Test-2026!"), "database": "master"}
 
 F_NAMES = ["Aditi", "Pooja", "Neha", "Simran", "Kavya", "Riya", "Anjali", "Sneha", "Isha", "Meera", "Tanvi", "Priya"]
 M_NAMES = ["Arjun", "Rohan", "Rahul", "Vikram", "Aman", "Karan", "Dev", "Ishaan", "Manav", "Yash", "Aarav", "Kabir"]
@@ -232,6 +235,14 @@ class Engine:
             self.conn = pymysql.connect(host=c["host"], port=c["port"], user=c["user"], password=c["password"], database=c["database"],
                                         charset="utf8mb4", connect_timeout=3, autocommit=True)
             self.run("SET SESSION lock_wait_timeout = 20")
+        elif self.kind == "sqlserver":
+            import pymssql
+
+            if not c["port"]:
+                raise RuntimeError("no SQL Server here (set TEST_MSSQL_PORT)")
+            self.conn = pymssql.connect(server=c["host"], port=c["port"], user=c["user"], password=c["password"],
+                                        database=c["database"], login_timeout=3, autocommit=True)
+            self.run("SET LOCK_TIMEOUT 20000")
         else:
             import psycopg
 
@@ -255,7 +266,7 @@ class Engine:
         self.run("COMMIT")
 
     def begin(self):
-        self.run("START TRANSACTION" if self.kind == "mysql" else "BEGIN")
+        self.run({"mysql": "START TRANSACTION", "sqlserver": "BEGIN TRANSACTION"}.get(self.kind, "BEGIN"))
 
     def rollback(self):
         try:

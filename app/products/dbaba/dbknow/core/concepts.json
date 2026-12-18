@@ -445,7 +445,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 3 OFFSET 1"
+      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 3 OFFSET 1",
+      "sqlserver": "SELECT id, amount FROM orders ORDER BY amount DESC, id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY"
      },
      "result": [
       [
@@ -1587,7 +1588,8 @@
     {
      "sql": {
       "mysql": "SELECT d.name, e.first_name FROM departments d LEFT JOIN employees e ON e.department_id = d.id\nUNION\nSELECT d.name, e.first_name FROM departments d RIGHT JOIN employees e ON e.department_id = d.id\nORDER BY name IS NULL, name, first_name",
-      "postgresql": "SELECT d.name, e.first_name FROM departments d FULL OUTER JOIN employees e ON e.department_id = d.id ORDER BY d.name IS NULL, d.name, e.first_name"
+      "postgresql": "SELECT d.name, e.first_name FROM departments d FULL OUTER JOIN employees e ON e.department_id = d.id ORDER BY d.name IS NULL, d.name, e.first_name",
+      "sqlserver": "SELECT d.name, e.first_name FROM departments d FULL OUTER JOIN employees e ON e.department_id = d.id ORDER BY CASE WHEN d.name IS NULL THEN 1 ELSE 0 END, d.name, e.first_name"
      },
      "result": [
       [
@@ -1995,7 +1997,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_pk (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(80) UNIQUE)",
-      "postgresql": "CREATE TABLE demo_pk (id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, email VARCHAR(80) UNIQUE)"
+      "postgresql": "CREATE TABLE demo_pk (id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, email VARCHAR(80) UNIQUE)",
+      "sqlserver": "CREATE TABLE demo_pk (id INT IDENTITY(1,1) PRIMARY KEY, email VARCHAR(80) UNIQUE)"
      },
      "changed": "ok"
     }
@@ -2604,7 +2607,8 @@
     {
      "sql": {
       "mysql": "START TRANSACTION;\nUPDATE products SET stock = stock - 1 WHERE id = 1;\nINSERT INTO payments VALUES (7, 1, '2024-06-02', 100, 'card');\nCOMMIT;\nSELECT id, stock FROM products WHERE id = 1",
-      "postgresql": "BEGIN;\nUPDATE products SET stock = stock - 1 WHERE id = 1;\nINSERT INTO payments VALUES (7, 1, '2024-06-02', 100, 'card');\nCOMMIT;\nSELECT id, stock FROM products WHERE id = 1"
+      "postgresql": "BEGIN;\nUPDATE products SET stock = stock - 1 WHERE id = 1;\nINSERT INTO payments VALUES (7, 1, '2024-06-02', 100, 'card');\nCOMMIT;\nSELECT id, stock FROM products WHERE id = 1",
+      "sqlserver": "BEGIN TRANSACTION;\nUPDATE products SET stock = stock - 1 WHERE id = 1;\nINSERT INTO payments VALUES (7, 1, '2024-06-02', 100, 'card');\nCOMMIT;\nSELECT id, stock FROM products WHERE id = 1"
      },
      "result": [
       [
@@ -2900,7 +2904,8 @@
     {
      "sql": {
       "mysql": "DELETE a FROM customers a JOIN customers b ON LOWER(a.email) = LOWER(b.email) AND a.id > b.id",
-      "postgresql": "DELETE FROM customers a USING customers b WHERE LOWER(a.email) = LOWER(b.email) AND a.id > b.id"
+      "postgresql": "DELETE FROM customers a USING customers b WHERE LOWER(a.email) = LOWER(b.email) AND a.id > b.id",
+      "sqlserver": "DELETE a FROM customers a JOIN customers b ON LOWER(a.email) = LOWER(b.email) AND a.id > b.id"
      },
      "preview": {
       "all": "SELECT a.id, a.email, b.id AS kept_id FROM customers a JOIN customers b ON LOWER(a.email) = LOWER(b.email) AND a.id > b.id ORDER BY a.id"
@@ -3416,7 +3421,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, first_name, salary FROM employees ORDER BY salary DESC, id LIMIT 3"
+      "all": "SELECT id, first_name, salary FROM employees ORDER BY salary DESC, id LIMIT 3",
+      "sqlserver": "SELECT TOP (3) id, first_name, salary FROM employees ORDER BY salary DESC, id"
      },
      "result": [
       [
@@ -4159,7 +4165,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT COUNT(*) AS paired FROM orders NATURAL JOIN customers"
+      "all": "SELECT COUNT(*) AS paired FROM orders NATURAL JOIN customers",
+      "sqlserver": "SELECT COUNT(*) AS paired FROM orders o JOIN customers c ON c.id = o.id"
      },
      "label": {
       "en": "pairs order N with customer N (both have id)",
@@ -4303,7 +4310,8 @@
     },
     {
      "sql": {
-      "all": "SELECT oi.order_id, oi.product_id, r.reason FROM order_items oi JOIN (SELECT order_item_id AS id, reason FROM returns) r USING (id) ORDER BY oi.id"
+      "all": "SELECT oi.order_id, oi.product_id, r.reason FROM order_items oi JOIN (SELECT order_item_id AS id, reason FROM returns) r USING (id) ORDER BY oi.id",
+      "sqlserver": "SELECT oi.order_id, oi.product_id, r.reason FROM order_items oi JOIN (SELECT order_item_id AS id, reason FROM returns) r ON r.id = oi.id ORDER BY oi.id"
      },
      "label": {
       "en": "USING: the same name on both sides",
@@ -5104,7 +5112,8 @@
     {
      "sql": {
       "mysql": "SELECT p.id AS product, s.id AS supplier FROM products p LEFT JOIN suppliers s ON s.id = p.supplier_id UNION ALL SELECT p.id, s.id FROM products p RIGHT JOIN suppliers s ON s.id = p.supplier_id WHERE p.id IS NULL ORDER BY 1, 2",
-      "postgresql": "SELECT p.id AS product, s.id AS supplier FROM products p FULL JOIN suppliers s ON s.id = p.supplier_id ORDER BY 1, 2"
+      "postgresql": "SELECT p.id AS product, s.id AS supplier FROM products p FULL JOIN suppliers s ON s.id = p.supplier_id ORDER BY 1, 2",
+      "sqlserver": "SELECT p.id AS product, s.id AS supplier FROM products p FULL JOIN suppliers s ON s.id = p.supplier_id ORDER BY 1, 2"
      },
      "columns": [
       "product",
@@ -5517,7 +5526,8 @@
     {
      "sql": {
       "mysql": "SELECT IFNULL(NULL, 'shared core, own functions') AS note",
-      "postgresql": "SELECT COALESCE(NULL, 'shared core, own functions') AS note"
+      "postgresql": "SELECT COALESCE(NULL, 'shared core, own functions') AS note",
+      "sqlserver": "SELECT ISNULL(NULL, 'shared core, own functions') AS note"
      },
      "columns": [
       "note"
@@ -5775,7 +5785,8 @@
     {
      "sql": {
       "mysql": "SELECT VERSION() REGEXP '^[0-9]+[.][0-9]+' AS version_starts_with_number",
-      "postgresql": "SELECT version() LIKE 'PostgreSQL%' AS says_postgresql"
+      "postgresql": "SELECT version() LIKE 'PostgreSQL%' AS says_postgresql",
+      "sqlserver": "SELECT CASE WHEN CAST(SERVERPROPERTY('ProductVersion') AS VARCHAR(30)) LIKE '[0-9]%.[0-9]%' THEN 1 ELSE 0 END AS version_starts_with_number"
      },
      "columns": [
       "version_starts_with_number"
@@ -7187,7 +7198,8 @@
     {
      "sql": {
       "mysql": "SELECT customer_id, GROUP_CONCAT(id ORDER BY id SEPARATOR ',') AS order_ids FROM orders GROUP BY customer_id ORDER BY customer_id",
-      "postgresql": "SELECT customer_id, STRING_AGG(id::text, ',' ORDER BY id) AS order_ids FROM orders GROUP BY customer_id ORDER BY customer_id"
+      "postgresql": "SELECT customer_id, STRING_AGG(id::text, ',' ORDER BY id) AS order_ids FROM orders GROUP BY customer_id ORDER BY customer_id",
+      "sqlserver": "SELECT customer_id, STRING_AGG(CAST(id AS VARCHAR(10)), ',') WITHIN GROUP (ORDER BY id) AS order_ids FROM orders GROUP BY customer_id ORDER BY customer_id"
      },
      "columns": [
       "customer_id",
@@ -7283,7 +7295,8 @@
     {
      "sql": {
       "mysql": "SELECT * FROM (SELECT status, SUM(amount) AS total FROM orders GROUP BY status WITH ROLLUP) t ORDER BY status IS NULL, status",
-      "postgresql": "SELECT * FROM (SELECT status, SUM(amount) AS total FROM orders GROUP BY ROLLUP (status)) t ORDER BY status IS NULL, status"
+      "postgresql": "SELECT * FROM (SELECT status, SUM(amount) AS total FROM orders GROUP BY ROLLUP (status)) t ORDER BY status IS NULL, status",
+      "sqlserver": "SELECT * FROM (SELECT status, SUM(amount) AS total FROM orders GROUP BY ROLLUP (status)) t ORDER BY CASE WHEN status IS NULL THEN 1 ELSE 0 END, status"
      },
      "columns": [
       "status",
@@ -7556,7 +7569,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT EXTRACT(YEAR FROM order_date) AS y, EXTRACT(MONTH FROM order_date) AS m, COUNT(*) AS orders, SUM(amount) AS total FROM orders GROUP BY EXTRACT(YEAR FROM order_date), EXTRACT(MONTH FROM order_date) ORDER BY y, m"
+      "all": "SELECT EXTRACT(YEAR FROM order_date) AS y, EXTRACT(MONTH FROM order_date) AS m, COUNT(*) AS orders, SUM(amount) AS total FROM orders GROUP BY EXTRACT(YEAR FROM order_date), EXTRACT(MONTH FROM order_date) ORDER BY y, m",
+      "sqlserver": "SELECT YEAR(order_date) AS y, MONTH(order_date) AS m, COUNT(*) AS orders, SUM(amount) AS total FROM orders GROUP BY YEAR(order_date), MONTH(order_date) ORDER BY y, m"
      },
      "columns": [
       "y",
@@ -9254,7 +9268,8 @@
     {
      "sql": {
       "mysql": "SELECT c.id, (SELECT MAX(o.amount) FROM orders o WHERE o.customer_id = c.id) AS biggest FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) ORDER BY c.id",
-      "postgresql": "SELECT c.id, t.amount AS biggest FROM customers c JOIN LATERAL (SELECT o.amount FROM orders o WHERE o.customer_id = c.id ORDER BY o.amount DESC LIMIT 1) t ON true ORDER BY c.id"
+      "postgresql": "SELECT c.id, t.amount AS biggest FROM customers c JOIN LATERAL (SELECT o.amount FROM orders o WHERE o.customer_id = c.id ORDER BY o.amount DESC LIMIT 1) t ON true ORDER BY c.id",
+      "sqlserver": "SELECT c.id, t.amount AS biggest FROM customers c CROSS APPLY (SELECT TOP (1) o.amount FROM orders o WHERE o.customer_id = c.id ORDER BY o.amount DESC) t ORDER BY c.id"
      },
      "columns": [
       "id",
@@ -9434,7 +9449,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT d.id, EXISTS (SELECT 1 FROM employees e WHERE e.department_id = d.id) AS has_staff, (SELECT COUNT(*) FROM employees e WHERE e.department_id = d.id) AS staff FROM departments d ORDER BY d.id"
+      "all": "SELECT d.id, EXISTS (SELECT 1 FROM employees e WHERE e.department_id = d.id) AS has_staff, (SELECT COUNT(*) FROM employees e WHERE e.department_id = d.id) AS staff FROM departments d ORDER BY d.id",
+      "sqlserver": "SELECT d.id, CASE WHEN EXISTS (SELECT 1 FROM employees e WHERE e.department_id = d.id) THEN 1 ELSE 0 END AS has_staff, (SELECT COUNT(*) FROM employees e WHERE e.department_id = d.id) AS staff FROM departments d ORDER BY d.id"
      },
      "columns": [
       "id",
@@ -9536,7 +9552,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, first_name FROM customers WHERE id IN (SELECT * FROM (SELECT customer_id FROM orders ORDER BY amount DESC, id LIMIT 3) AS t) ORDER BY id"
+      "all": "SELECT id, first_name FROM customers WHERE id IN (SELECT * FROM (SELECT customer_id FROM orders ORDER BY amount DESC, id LIMIT 3) AS t) ORDER BY id",
+      "sqlserver": "SELECT id, first_name FROM customers WHERE id IN (SELECT TOP (3) customer_id FROM orders ORDER BY amount DESC, id) ORDER BY id"
      },
      "columns": [
       "id",
@@ -9928,7 +9945,8 @@
      },
      "sql": {
       "mysql": "UPDATE orders o JOIN customers c ON c.id = o.customer_id SET o.discount = 0 WHERE c.city = 'Delhi'",
-      "postgresql": "UPDATE orders o SET discount = 0 FROM customers c WHERE c.id = o.customer_id AND c.city = 'Delhi'"
+      "postgresql": "UPDATE orders o SET discount = 0 FROM customers c WHERE c.id = o.customer_id AND c.city = 'Delhi'",
+      "sqlserver": "UPDATE o SET o.discount = 0 FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.city = 'Delhi'"
      },
      "changed": 2,
      "preview_columns": [
@@ -10035,7 +10053,8 @@
      },
      "sql": {
       "mysql": "DELETE o FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.city = 'Pune'",
-      "postgresql": "DELETE FROM orders o USING customers c WHERE c.id = o.customer_id AND c.city = 'Pune'"
+      "postgresql": "DELETE FROM orders o USING customers c WHERE c.id = o.customer_id AND c.city = 'Pune'",
+      "sqlserver": "DELETE o FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.city = 'Pune'"
      },
      "changed": 2,
      "preview_columns": [
@@ -10145,7 +10164,8 @@
     {
      "sql": {
       "mysql": "INSERT INTO products (id, name, stock) VALUES (1, 'Phone X', 5), (8, 'Tablet', 2) ON DUPLICATE KEY UPDATE stock = stock + VALUES(stock);\nSELECT id, name, stock FROM products WHERE id IN (1, 8) ORDER BY id",
-      "postgresql": "INSERT INTO products (id, name, stock) VALUES (1, 'Phone X', 5), (8, 'Tablet', 2) ON CONFLICT (id) DO UPDATE SET stock = products.stock + EXCLUDED.stock;\nSELECT id, name, stock FROM products WHERE id IN (1, 8) ORDER BY id"
+      "postgresql": "INSERT INTO products (id, name, stock) VALUES (1, 'Phone X', 5), (8, 'Tablet', 2) ON CONFLICT (id) DO UPDATE SET stock = products.stock + EXCLUDED.stock;\nSELECT id, name, stock FROM products WHERE id IN (1, 8) ORDER BY id",
+      "sqlserver": "MERGE products AS p\nUSING (VALUES (1, 'Phone X', 5), (8, 'Tablet', 2)) AS s (id, name, add_stock) ON p.id = s.id\nWHEN MATCHED THEN UPDATE SET stock = p.stock + s.add_stock\nWHEN NOT MATCHED THEN INSERT (id, name, stock) VALUES (s.id, s.name, s.add_stock);\nSELECT id, name, stock FROM products WHERE id IN (1, 8) ORDER BY id"
      },
      "result": [
       [
@@ -10242,7 +10262,8 @@
     {
      "sql": {
       "mysql": "INSERT INTO suppliers (id, name, country) VALUES (1, 'Alpha Traders', 'India'), (4, 'Delta Mart', 'Nepal') ON DUPLICATE KEY UPDATE id = id;\nSELECT id, name, country FROM suppliers ORDER BY id",
-      "postgresql": "INSERT INTO suppliers (id, name, country) VALUES (1, 'Alpha Traders', 'India'), (4, 'Delta Mart', 'Nepal') ON CONFLICT DO NOTHING;\nSELECT id, name, country FROM suppliers ORDER BY id"
+      "postgresql": "INSERT INTO suppliers (id, name, country) VALUES (1, 'Alpha Traders', 'India'), (4, 'Delta Mart', 'Nepal') ON CONFLICT DO NOTHING;\nSELECT id, name, country FROM suppliers ORDER BY id",
+      "sqlserver": "INSERT INTO suppliers (id, name, country)\nSELECT s.id, s.name, s.country FROM (VALUES (1, 'Alpha Traders', 'India'), (4, 'Delta Mart', 'Nepal')) AS s (id, name, country)\nWHERE NOT EXISTS (SELECT 1 FROM suppliers t WHERE t.id = s.id);\nSELECT id, name, country FROM suppliers ORDER BY id"
      },
      "result": [
       [
@@ -10354,7 +10375,8 @@
     {
      "sql": {
       "mysql": "START TRANSACTION;\nUPDATE orders SET amount = 0 WHERE status = 'cancelled';\nSELECT id, status, amount FROM orders WHERE status = 'cancelled';\nROLLBACK",
-      "postgresql": "BEGIN;\nUPDATE orders SET amount = 0 WHERE status = 'cancelled';\nSELECT id, status, amount FROM orders WHERE status = 'cancelled';\nROLLBACK"
+      "postgresql": "BEGIN;\nUPDATE orders SET amount = 0 WHERE status = 'cancelled';\nSELECT id, status, amount FROM orders WHERE status = 'cancelled';\nROLLBACK",
+      "sqlserver": "BEGIN TRANSACTION;\nUPDATE orders SET amount = 0 WHERE status = 'cancelled';\nSELECT id, status, amount FROM orders WHERE status = 'cancelled';\nROLLBACK"
      },
      "result": [
       [
@@ -10447,7 +10469,8 @@
     {
      "sql": {
       "mysql": "DELETE FROM orders WHERE status IN ('cancelled', 'pending') LIMIT 1",
-      "postgresql": "DELETE FROM orders WHERE ctid IN (SELECT ctid FROM orders WHERE status IN ('cancelled', 'pending') LIMIT 1)"
+      "postgresql": "DELETE FROM orders WHERE ctid IN (SELECT ctid FROM orders WHERE status IN ('cancelled', 'pending') LIMIT 1)",
+      "sqlserver": "DELETE TOP (1) FROM orders WHERE status IN ('cancelled', 'pending')"
      },
      "preview": {
       "all": "SELECT COUNT(*) AS left_to_delete FROM orders WHERE status IN ('cancelled', 'pending')"
@@ -10542,7 +10565,8 @@
     {
      "sql": {
       "mysql": "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nSTART TRANSACTION;\nSELECT COUNT(*) AS paid FROM orders WHERE status = 'paid';\nCOMMIT",
-      "postgresql": "BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT COUNT(*) AS paid FROM orders WHERE status = 'paid';\nCOMMIT"
+      "postgresql": "BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT COUNT(*) AS paid FROM orders WHERE status = 'paid';\nCOMMIT",
+      "sqlserver": "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nBEGIN TRANSACTION;\nSELECT COUNT(*) AS paid FROM orders WHERE status = 'paid';\nCOMMIT;\nSET TRANSACTION ISOLATION LEVEL READ COMMITTED"
      },
      "result": [
       [
@@ -10626,7 +10650,8 @@
     {
      "sql": {
       "mysql": "DELIMITER //\nCREATE PROCEDURE demo_raise(IN pct DECIMAL(5,2))\nBEGIN\n  UPDATE products SET price = price * (1 + pct / 100) WHERE category_id = 3;\nEND //\nDELIMITER ;\nCALL demo_raise(10);\nSELECT id, price FROM products WHERE category_id = 3 ORDER BY id",
-      "postgresql": "CREATE PROCEDURE demo_raise(pct numeric) LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE products SET price = price * (1 + pct / 100) WHERE category_id = 3;\nEND $$;\nCALL demo_raise(10);\nSELECT id, price FROM products WHERE category_id = 3 ORDER BY id"
+      "postgresql": "CREATE PROCEDURE demo_raise(pct numeric) LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE products SET price = price * (1 + pct / 100) WHERE category_id = 3;\nEND $$;\nCALL demo_raise(10);\nSELECT id, price FROM products WHERE category_id = 3 ORDER BY id",
+      "sqlserver": "CREATE PROCEDURE demo_raise @pct DECIMAL(5,2)\nAS\nBEGIN\n  UPDATE products SET price = price * (1 + @pct / 100) WHERE category_id = 3;\nEND\nGO\nEXEC demo_raise @pct = 10;\nSELECT id, price FROM products WHERE category_id = 3 ORDER BY id"
      },
      "result": [
       [
@@ -10723,7 +10748,8 @@
     {
      "sql": {
       "mysql": "DELIMITER //\nCREATE FUNCTION demo_net(amount DECIMAL(10,2), discount DECIMAL(10,2)) RETURNS DECIMAL(10,2) DETERMINISTIC\nBEGIN\n  RETURN amount - COALESCE(discount, 0);\nEND //\nDELIMITER ;\nSELECT id, demo_net(amount, discount) AS net FROM orders WHERE id IN (2, 3) ORDER BY id",
-      "postgresql": "CREATE FUNCTION demo_net(amount numeric, discount numeric) RETURNS numeric LANGUAGE plpgsql IMMUTABLE AS $$\nBEGIN\n  RETURN amount - COALESCE(discount, 0);\nEND $$;\nSELECT id, demo_net(amount, discount) AS net FROM orders WHERE id IN (2, 3) ORDER BY id"
+      "postgresql": "CREATE FUNCTION demo_net(amount numeric, discount numeric) RETURNS numeric LANGUAGE plpgsql IMMUTABLE AS $$\nBEGIN\n  RETURN amount - COALESCE(discount, 0);\nEND $$;\nSELECT id, demo_net(amount, discount) AS net FROM orders WHERE id IN (2, 3) ORDER BY id",
+      "sqlserver": "CREATE FUNCTION demo_net (@amount DECIMAL(10,2), @discount DECIMAL(10,2)) RETURNS DECIMAL(10,2)\nAS\nBEGIN\n  RETURN @amount - COALESCE(@discount, 0);\nEND\nGO\nSELECT id, dbo.demo_net(amount, discount) AS net FROM orders WHERE id IN (2, 3) ORDER BY id"
      },
      "result": [
       [
@@ -10810,7 +10836,8 @@
     {
      "sql": {
       "mysql": "CREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW SET NEW.sku = UPPER(NEW.sku);\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1",
-      "postgresql": "CREATE FUNCTION demo_sku() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.sku := UPPER(NEW.sku); RETURN NEW; END $$;\nCREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION demo_sku();\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1"
+      "postgresql": "CREATE FUNCTION demo_sku() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.sku := UPPER(NEW.sku); RETURN NEW; END $$;\nCREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION demo_sku();\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1",
+      "sqlserver": "CREATE TRIGGER demo_sku ON products AFTER UPDATE\nAS\nBEGIN\n  SET NOCOUNT ON;\n  UPDATE p SET sku = UPPER(i.sku) FROM products p JOIN inserted i ON i.id = p.id;\nEND\nGO\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1"
      },
      "result": [
       [
@@ -10901,7 +10928,8 @@
     {
      "sql": {
       "mysql": "CREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW SET NEW.sku = UPPER(NEW.sku);\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1",
-      "postgresql": "CREATE FUNCTION demo_sku() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.sku := UPPER(NEW.sku); RETURN NEW; END $$;\nCREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION demo_sku();\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1"
+      "postgresql": "CREATE FUNCTION demo_sku() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.sku := UPPER(NEW.sku); RETURN NEW; END $$;\nCREATE TRIGGER demo_sku BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION demo_sku();\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1",
+      "sqlserver": "CREATE TRIGGER demo_sku ON products AFTER UPDATE\nAS\nBEGIN\n  SET NOCOUNT ON;\n  UPDATE p SET sku = UPPER(i.sku) FROM products p JOIN inserted i ON i.id = p.id;\nEND\nGO\nUPDATE products SET sku = 'ph_100x' WHERE id = 1;\nSELECT id, sku FROM products WHERE id = 1"
      },
      "result": [
       [
@@ -10985,7 +11013,8 @@
     {
      "sql": {
       "mysql": "DELIMITER //\nCREATE PROCEDURE demo_count()\nBEGIN\n  SELECT COUNT(*) AS order_count FROM orders;\nEND //\nDELIMITER ;\nCALL demo_count()",
-      "postgresql": "CREATE FUNCTION demo_count() RETURNS bigint LANGUAGE sql AS $$ SELECT COUNT(*) FROM orders $$;\nSELECT demo_count() AS order_count"
+      "postgresql": "CREATE FUNCTION demo_count() RETURNS bigint LANGUAGE sql AS $$ SELECT COUNT(*) FROM orders $$;\nSELECT demo_count() AS order_count",
+      "sqlserver": "CREATE PROCEDURE demo_count\nAS\nBEGIN\n  SELECT COUNT(*) AS order_count FROM orders;\nEND\nGO\nEXEC demo_count"
      },
      "result": [
       [
@@ -11077,7 +11106,8 @@
     {
      "sql": {
       "mysql": "DELIMITER //\nCREATE PROCEDURE demo_stock_total()\nBEGIN\n  DECLARE done INT DEFAULT 0;\n  DECLARE v INT;\n  DECLARE s INT DEFAULT 0;\n  DECLARE cur CURSOR FOR SELECT stock FROM products;\n  DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;\n  OPEN cur;\n  read_loop: LOOP\n    FETCH cur INTO v;\n    IF done THEN LEAVE read_loop; END IF;\n    SET s = s + v;\n  END LOOP;\n  CLOSE cur;\n  SELECT s AS total_stock;\nEND //\nDELIMITER ;\nCALL demo_stock_total()",
-      "postgresql": "CREATE FUNCTION demo_stock_total() RETURNS bigint LANGUAGE plpgsql AS $$\nDECLARE r record; s bigint := 0;\nBEGIN\n  FOR r IN SELECT stock FROM products LOOP\n    s := s + r.stock;\n  END LOOP;\n  RETURN s;\nEND $$;\nSELECT demo_stock_total() AS total_stock"
+      "postgresql": "CREATE FUNCTION demo_stock_total() RETURNS bigint LANGUAGE plpgsql AS $$\nDECLARE r record; s bigint := 0;\nBEGIN\n  FOR r IN SELECT stock FROM products LOOP\n    s := s + r.stock;\n  END LOOP;\n  RETURN s;\nEND $$;\nSELECT demo_stock_total() AS total_stock",
+      "sqlserver": "CREATE PROCEDURE demo_stock_total\nAS\nBEGIN\n  SET NOCOUNT ON;\n  DECLARE @v INT, @s INT = 0;\n  DECLARE cur CURSOR LOCAL FAST_FORWARD FOR SELECT stock FROM products;\n  OPEN cur;\n  FETCH NEXT FROM cur INTO @v;\n  WHILE @@FETCH_STATUS = 0\n  BEGIN\n    SET @s = @s + @v;\n    FETCH NEXT FROM cur INTO @v;\n  END;\n  CLOSE cur;\n  DEALLOCATE cur;\n  SELECT @s AS total_stock;\nEND\nGO\nEXEC demo_stock_total"
      },
      "result": [
       [
@@ -11164,7 +11194,8 @@
     {
      "sql": {
       "mysql": "DELIMITER //\nCREATE PROCEDURE demo_steps()\nBEGIN\n  DECLARE i INT DEFAULT 0;\n  DECLARE s INT DEFAULT 0;\n  WHILE i < 5 DO\n    SET i = i + 1;\n    SET s = s + i;\n  END WHILE;\n  SELECT s AS total;\nEND //\nDELIMITER ;\nCALL demo_steps()",
-      "postgresql": "CREATE FUNCTION demo_steps() RETURNS int LANGUAGE plpgsql AS $$\nDECLARE i int := 0; s int := 0;\nBEGIN\n  WHILE i < 5 LOOP\n    i := i + 1;\n    s := s + i;\n  END LOOP;\n  RETURN s;\nEND $$;\nSELECT demo_steps() AS total"
+      "postgresql": "CREATE FUNCTION demo_steps() RETURNS int LANGUAGE plpgsql AS $$\nDECLARE i int := 0; s int := 0;\nBEGIN\n  WHILE i < 5 LOOP\n    i := i + 1;\n    s := s + i;\n  END LOOP;\n  RETURN s;\nEND $$;\nSELECT demo_steps() AS total",
+      "sqlserver": "CREATE PROCEDURE demo_steps\nAS\nBEGIN\n  DECLARE @i INT = 0, @s INT = 0;\n  WHILE @i < 5\n  BEGIN\n    SET @i = @i + 1;\n    SET @s = @s + @i;\n  END;\n  SELECT @s AS total;\nEND\nGO\nEXEC demo_steps"
      },
      "result": [
       [
@@ -11246,7 +11277,8 @@
     {
      "sql": {
       "mysql": "START TRANSACTION;\nDELETE FROM returns;\nROLLBACK;\nSELECT COUNT(*) AS returns_left FROM returns",
-      "postgresql": "BEGIN;\nDELETE FROM returns;\nROLLBACK;\nSELECT COUNT(*) AS returns_left FROM returns"
+      "postgresql": "BEGIN;\nDELETE FROM returns;\nROLLBACK;\nSELECT COUNT(*) AS returns_left FROM returns",
+      "sqlserver": "BEGIN TRANSACTION;\nDELETE FROM returns;\nROLLBACK;\nSELECT COUNT(*) AS returns_left FROM returns"
      },
      "result": [
       [
@@ -11333,7 +11365,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE type_demo (id INT PRIMARY KEY, name VARCHAR(50), price DECIMAL(10,2), born DATE, active BOOLEAN);\nINSERT INTO type_demo VALUES (1, 'Asha', 99.50, '1990-05-01', TRUE);\nSELECT name, price, born FROM type_demo"
+      "all": "CREATE TABLE type_demo (id INT PRIMARY KEY, name VARCHAR(50), price DECIMAL(10,2), born DATE, active BOOLEAN);\nINSERT INTO type_demo VALUES (1, 'Asha', 99.50, '1990-05-01', TRUE);\nSELECT name, price, born FROM type_demo",
+      "sqlserver": "CREATE TABLE type_demo (id INT PRIMARY KEY, name VARCHAR(50), price DECIMAL(10,2), born DATE, active BIT);\nINSERT INTO type_demo VALUES (1, 'Asha', 99.50, '1990-05-01', 1);\nSELECT name, price, born FROM type_demo"
      },
      "columns": [
       "name",
@@ -11441,7 +11474,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE price_test (id INT PRIMARY KEY, f REAL, d DECIMAL(12,2));\nINSERT INTO price_test VALUES (1, 0.1, 0.1), (2, 0.1, 0.1), (3, 0.1, 0.1), (4, 0.1, 0.1), (5, 0.1, 0.1), (6, 0.1, 0.1), (7, 0.1, 0.1), (8, 0.1, 0.1), (9, 0.1, 0.1), (10, 0.1, 0.1);\nSELECT SUM(f) = 1 AS float_is_exact, SUM(d) = 1 AS decimal_is_exact FROM price_test"
+      "all": "CREATE TABLE price_test (id INT PRIMARY KEY, f REAL, d DECIMAL(12,2));\nINSERT INTO price_test VALUES (1, 0.1, 0.1), (2, 0.1, 0.1), (3, 0.1, 0.1), (4, 0.1, 0.1), (5, 0.1, 0.1), (6, 0.1, 0.1), (7, 0.1, 0.1), (8, 0.1, 0.1), (9, 0.1, 0.1), (10, 0.1, 0.1);\nSELECT SUM(f) = 1 AS float_is_exact, SUM(d) = 1 AS decimal_is_exact FROM price_test",
+      "sqlserver": "CREATE TABLE price_test (id INT PRIMARY KEY, f REAL, d DECIMAL(12,2));\nINSERT INTO price_test VALUES (1, 0.1, 0.1), (2, 0.1, 0.1), (3, 0.1, 0.1), (4, 0.1, 0.1), (5, 0.1, 0.1), (6, 0.1, 0.1), (7, 0.1, 0.1), (8, 0.1, 0.1), (9, 0.1, 0.1), (10, 0.1, 0.1);\nSELECT CASE WHEN SUM(f) = 1 THEN 1 ELSE 0 END AS float_is_exact, CASE WHEN SUM(d) = 1 THEN 1 ELSE 0 END AS decimal_is_exact FROM price_test"
      },
      "columns": [
       "float_is_exact",
@@ -11521,7 +11555,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE char_demo (c CHAR(5), v VARCHAR(5));\nINSERT INTO char_demo VALUES ('ab', 'ab');\nSELECT CHAR_LENGTH(c) AS c_len, CHAR_LENGTH(v) AS v_len FROM char_demo"
+      "all": "CREATE TABLE char_demo (c CHAR(5), v VARCHAR(5));\nINSERT INTO char_demo VALUES ('ab', 'ab');\nSELECT CHAR_LENGTH(c) AS c_len, CHAR_LENGTH(v) AS v_len FROM char_demo",
+      "sqlserver": "CREATE TABLE char_demo (c CHAR(5), v VARCHAR(5));\nINSERT INTO char_demo VALUES ('ab', 'ab');\nSELECT LEN(c) AS c_len, LEN(v) AS v_len FROM char_demo"
      },
      "columns": [
       "c_len",
@@ -11603,7 +11638,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE note_demo (id INT PRIMARY KEY, title VARCHAR(20), body TEXT);\nINSERT INTO note_demo VALUES (1, 'Short title', 'A long body can go on and on without a limit you pick.');\nSELECT CHAR_LENGTH(title) AS title_len, CHAR_LENGTH(body) AS body_len FROM note_demo"
+      "all": "CREATE TABLE note_demo (id INT PRIMARY KEY, title VARCHAR(20), body TEXT);\nINSERT INTO note_demo VALUES (1, 'Short title', 'A long body can go on and on without a limit you pick.');\nSELECT CHAR_LENGTH(title) AS title_len, CHAR_LENGTH(body) AS body_len FROM note_demo",
+      "sqlserver": "CREATE TABLE note_demo (id INT PRIMARY KEY, title VARCHAR(20), body VARCHAR(MAX));\nINSERT INTO note_demo VALUES (1, 'Short title', 'A long body can go on and on without a limit you pick.');\nSELECT LEN(title) AS title_len, LEN(body) AS body_len FROM note_demo"
      },
      "columns": [
       "title_len",
@@ -11693,7 +11729,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE emoji_demo (id INT PRIMARY KEY, note VARCHAR(20)) DEFAULT CHARSET=utf8mb4;\nINSERT INTO emoji_demo VALUES (1, 'hi 😀');\nSELECT CHAR_LENGTH(note) AS chars FROM emoji_demo",
-      "postgresql": "CREATE TABLE emoji_demo (id INT PRIMARY KEY, note VARCHAR(20));\nINSERT INTO emoji_demo VALUES (1, 'hi 😀');\nSELECT CHAR_LENGTH(note) AS chars FROM emoji_demo"
+      "postgresql": "CREATE TABLE emoji_demo (id INT PRIMARY KEY, note VARCHAR(20));\nINSERT INTO emoji_demo VALUES (1, 'hi 😀');\nSELECT CHAR_LENGTH(note) AS chars FROM emoji_demo",
+      "sqlserver": "CREATE TABLE emoji_demo (id INT PRIMARY KEY, note NVARCHAR(20) COLLATE Latin1_General_100_CI_AS_SC);\nINSERT INTO emoji_demo VALUES (1, N'hi 😀');\nSELECT LEN(note) AS chars FROM emoji_demo"
      },
      "columns": [
       "chars"
@@ -11783,7 +11820,8 @@
     {
      "sql": {
       "mysql": "SELECT 'Pune' = 'PUNE' AS same_text",
-      "postgresql": "SELECT 'Pune' ILIKE 'PUNE' AS same_text"
+      "postgresql": "SELECT 'Pune' ILIKE 'PUNE' AS same_text",
+      "sqlserver": "SELECT CASE WHEN 'Pune' = 'PUNE' THEN 1 ELSE 0 END AS same_text"
      },
      "columns": [
       "same_text"
@@ -11876,7 +11914,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE ai_demo (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));\nINSERT INTO ai_demo (name) VALUES ('a'), ('b');\nSELECT id, name FROM ai_demo ORDER BY id",
-      "postgresql": "CREATE TABLE ai_demo (id INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name VARCHAR(20));\nINSERT INTO ai_demo (name) VALUES ('a'), ('b');\nSELECT id, name FROM ai_demo ORDER BY id"
+      "postgresql": "CREATE TABLE ai_demo (id INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name VARCHAR(20));\nINSERT INTO ai_demo (name) VALUES ('a'), ('b');\nSELECT id, name FROM ai_demo ORDER BY id",
+      "sqlserver": "CREATE TABLE ai_demo (id INT IDENTITY(1,1) PRIMARY KEY, name VARCHAR(20));\nINSERT INTO ai_demo (name) VALUES ('a'), ('b');\nSELECT id, name FROM ai_demo ORDER BY id"
      },
      "columns": [
       "id",
@@ -12507,7 +12546,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE ts_demo (id INT PRIMARY KEY, happened DATETIME);\nINSERT INTO ts_demo VALUES (1, '2040-01-01 10:00:00');\nSELECT happened FROM ts_demo",
-      "postgresql": "CREATE TABLE ts_demo (id INT PRIMARY KEY, happened TIMESTAMP);\nINSERT INTO ts_demo VALUES (1, '2040-01-01 10:00:00');\nSELECT happened FROM ts_demo"
+      "postgresql": "CREATE TABLE ts_demo (id INT PRIMARY KEY, happened TIMESTAMP);\nINSERT INTO ts_demo VALUES (1, '2040-01-01 10:00:00');\nSELECT happened FROM ts_demo",
+      "sqlserver": "CREATE TABLE ts_demo (id INT PRIMARY KEY, happened DATETIME2(0));\nINSERT INTO ts_demo VALUES (1, '2040-01-01 10:00:00');\nSELECT happened FROM ts_demo"
      },
      "columns": [
       "happened"
@@ -12789,7 +12829,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE alt_demo (id INT PRIMARY KEY);\nINSERT INTO alt_demo VALUES (1);\nALTER TABLE alt_demo ADD COLUMN phone VARCHAR(20);\nUPDATE alt_demo SET phone = '98100' WHERE id = 1;\nSELECT id, phone FROM alt_demo"
+      "all": "CREATE TABLE alt_demo (id INT PRIMARY KEY);\nINSERT INTO alt_demo VALUES (1);\nALTER TABLE alt_demo ADD COLUMN phone VARCHAR(20);\nUPDATE alt_demo SET phone = '98100' WHERE id = 1;\nSELECT id, phone FROM alt_demo",
+      "sqlserver": "CREATE TABLE alt_demo (id INT PRIMARY KEY);\nINSERT INTO alt_demo VALUES (1);\nALTER TABLE alt_demo ADD phone VARCHAR(20);\nGO\nUPDATE alt_demo SET phone = '98100' WHERE id = 1;\nSELECT id, phone FROM alt_demo"
      },
      "columns": [
       "id",
@@ -12880,7 +12921,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE bool_demo (id INT PRIMARY KEY, active BOOLEAN NOT NULL DEFAULT TRUE);\nINSERT INTO bool_demo (id) VALUES (1);\nINSERT INTO bool_demo VALUES (2, FALSE);\nSELECT id FROM bool_demo WHERE active"
+      "all": "CREATE TABLE bool_demo (id INT PRIMARY KEY, active BOOLEAN NOT NULL DEFAULT TRUE);\nINSERT INTO bool_demo (id) VALUES (1);\nINSERT INTO bool_demo VALUES (2, FALSE);\nSELECT id FROM bool_demo WHERE active",
+      "sqlserver": "CREATE TABLE bool_demo (id INT PRIMARY KEY, active BIT NOT NULL DEFAULT 1);\nINSERT INTO bool_demo (id) VALUES (1);\nINSERT INTO bool_demo VALUES (2, 0);\nSELECT id FROM bool_demo WHERE active = 1"
      },
      "columns": [
       "id"
@@ -12969,7 +13011,8 @@
     {
      "sql": {
       "mysql": "SELECT CHAR_LENGTH(UUID()) AS uuid_length",
-      "postgresql": "SELECT char_length(gen_random_uuid()::text) AS uuid_length"
+      "postgresql": "SELECT char_length(gen_random_uuid()::text) AS uuid_length",
+      "sqlserver": "SELECT LEN(CAST(NEWID() AS VARCHAR(36))) AS uuid_length"
      },
      "columns": [
       "uuid_length"
@@ -13048,7 +13091,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE fk_parent_demo (id INT PRIMARY KEY);\nCREATE TABLE fk_child_demo (id INT PRIMARY KEY, parent_id INT, FOREIGN KEY (parent_id) REFERENCES fk_parent_demo (id));\nSELECT COUNT(*) AS indexes FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'fk_child_demo'",
-      "postgresql": "CREATE TABLE fk_parent_demo (id INT PRIMARY KEY);\nCREATE TABLE fk_child_demo (id INT PRIMARY KEY, parent_id INT, FOREIGN KEY (parent_id) REFERENCES fk_parent_demo (id));\nCREATE INDEX ix_fk_child_demo_parent ON fk_child_demo (parent_id);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE tablename = 'fk_child_demo'"
+      "postgresql": "CREATE TABLE fk_parent_demo (id INT PRIMARY KEY);\nCREATE TABLE fk_child_demo (id INT PRIMARY KEY, parent_id INT, FOREIGN KEY (parent_id) REFERENCES fk_parent_demo (id));\nCREATE INDEX ix_fk_child_demo_parent ON fk_child_demo (parent_id);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE tablename = 'fk_child_demo'",
+      "sqlserver": "CREATE TABLE fk_parent_demo (id INT PRIMARY KEY);\nCREATE TABLE fk_child_demo (id INT PRIMARY KEY, parent_id INT, FOREIGN KEY (parent_id) REFERENCES fk_parent_demo (id));\nCREATE INDEX ix_fk_child_demo_parent ON fk_child_demo (parent_id);\nSELECT COUNT(*) AS indexes FROM sys.indexes WHERE object_id = OBJECT_ID('fk_child_demo') AND index_id > 0"
      },
      "columns": [
       "indexes"
@@ -14128,7 +14172,8 @@
    "examples": [
     {
      "sql": {
-      "all": "WITH RECURSIVE n AS (\n  SELECT 1 AS x\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 5\n)\nSELECT x FROM n"
+      "all": "WITH RECURSIVE n AS (\n  SELECT 1 AS x\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 5\n)\nSELECT x FROM n",
+      "sqlserver": "WITH n AS (\n  SELECT 1 AS x\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 5\n)\nSELECT x FROM n"
      },
      "columns": [
       "x"
@@ -14231,7 +14276,8 @@
     {
      "sql": {
       "mysql": "WITH RECURSIVE d AS (\n  SELECT DATE '2024-06-01' AS day\n  UNION ALL\n  SELECT day + INTERVAL 1 DAY FROM d WHERE day < '2024-06-05'\n)\nSELECT day FROM d",
-      "postgresql": "SELECT CAST(d AS DATE) AS day\nFROM generate_series(DATE '2024-06-01', DATE '2024-06-05', INTERVAL '1 day') AS d"
+      "postgresql": "SELECT CAST(d AS DATE) AS day\nFROM generate_series(DATE '2024-06-01', DATE '2024-06-05', INTERVAL '1 day') AS d",
+      "sqlserver": "SELECT DATEADD(DAY, value, CAST('2024-06-01' AS DATE)) AS day FROM GENERATE_SERIES(0, 4) ORDER BY day"
      },
      "columns": [
       "day"
@@ -14336,7 +14382,8 @@
    "examples": [
     {
      "sql": {
-      "all": "WITH RECURSIVE team AS (\n  SELECT id, first_name, 1 AS depth FROM employees WHERE id = 1\n  UNION ALL\n  SELECT e.id, e.first_name, t.depth + 1 FROM employees e JOIN team t ON e.manager_id = t.id WHERE t.depth < 20\n)\nSELECT id, first_name, depth FROM team ORDER BY depth, id"
+      "all": "WITH RECURSIVE team AS (\n  SELECT id, first_name, 1 AS depth FROM employees WHERE id = 1\n  UNION ALL\n  SELECT e.id, e.first_name, t.depth + 1 FROM employees e JOIN team t ON e.manager_id = t.id WHERE t.depth < 20\n)\nSELECT id, first_name, depth FROM team ORDER BY depth, id",
+      "sqlserver": "WITH team AS (\n  SELECT id, first_name, 1 AS depth FROM employees WHERE id = 1\n  UNION ALL\n  SELECT e.id, e.first_name, t.depth + 1 FROM employees e JOIN team t ON e.manager_id = t.id WHERE t.depth < 20\n)\nSELECT id, first_name, depth FROM team ORDER BY depth, id"
      },
      "columns": [
       "id",
@@ -15611,7 +15658,8 @@
     {
      "sql": {
       "mysql": "WITH days AS (\n  SELECT DATE '2024-06-01' AS d UNION ALL SELECT DATE '2024-06-02' UNION ALL SELECT DATE '2024-06-03'\n  UNION ALL SELECT DATE '2024-06-06' UNION ALL SELECT DATE '2024-06-07'\n),\ng AS (SELECT d, DATE_SUB(d, INTERVAL ROW_NUMBER() OVER (ORDER BY d) DAY) AS grp FROM days)\nSELECT MIN(d) AS run_start, MAX(d) AS run_end, COUNT(*) AS days FROM g GROUP BY grp ORDER BY run_start",
-      "postgresql": "WITH days AS (\n  SELECT DATE '2024-06-01' AS d UNION ALL SELECT DATE '2024-06-02' UNION ALL SELECT DATE '2024-06-03'\n  UNION ALL SELECT DATE '2024-06-06' UNION ALL SELECT DATE '2024-06-07'\n),\ng AS (SELECT d, d - CAST(ROW_NUMBER() OVER (ORDER BY d) AS INT) AS grp FROM days)\nSELECT MIN(d) AS run_start, MAX(d) AS run_end, COUNT(*) AS days FROM g GROUP BY grp ORDER BY run_start"
+      "postgresql": "WITH days AS (\n  SELECT DATE '2024-06-01' AS d UNION ALL SELECT DATE '2024-06-02' UNION ALL SELECT DATE '2024-06-03'\n  UNION ALL SELECT DATE '2024-06-06' UNION ALL SELECT DATE '2024-06-07'\n),\ng AS (SELECT d, d - CAST(ROW_NUMBER() OVER (ORDER BY d) AS INT) AS grp FROM days)\nSELECT MIN(d) AS run_start, MAX(d) AS run_end, COUNT(*) AS days FROM g GROUP BY grp ORDER BY run_start",
+      "sqlserver": "WITH days AS (\n  SELECT CAST('2024-06-01' AS DATE) AS d UNION ALL SELECT '2024-06-02' UNION ALL SELECT '2024-06-03'\n  UNION ALL SELECT '2024-06-06' UNION ALL SELECT '2024-06-07'\n),\ng AS (SELECT d, DATEADD(DAY, -CAST(ROW_NUMBER() OVER (ORDER BY d) AS INT), d) AS grp FROM days)\nSELECT MIN(d) AS run_start, MAX(d) AS run_end, COUNT(*) AS days FROM g GROUP BY grp ORDER BY run_start"
      },
      "columns": [
       "run_start",
@@ -16981,7 +17029,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, order_date FROM orders WHERE id > 4 ORDER BY id LIMIT 3"
+      "all": "SELECT id, order_date FROM orders WHERE id > 4 ORDER BY id LIMIT 3",
+      "sqlserver": "SELECT TOP (3) id, order_date FROM orders WHERE id > 4 ORDER BY id"
      },
      "columns": [
       "id",
@@ -17079,7 +17128,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders WHERE status = 'pending' UNION ALL SELECT id FROM orders WHERE customer_id = 2 AND (status = 'pending') IS NOT TRUE ORDER BY id"
+      "all": "SELECT id FROM orders WHERE status = 'pending' UNION ALL SELECT id FROM orders WHERE customer_id = 2 AND (status = 'pending') IS NOT TRUE ORDER BY id",
+      "sqlserver": "SELECT id FROM orders WHERE status = 'pending' UNION ALL SELECT id FROM orders WHERE customer_id = 2 AND (status <> 'pending' OR status IS NULL) ORDER BY id"
      },
      "columns": [
       "id"
@@ -17498,7 +17548,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_pk (email VARCHAR(80), email_lc VARCHAR(80) AS (LOWER(email)) VIRTUAL, INDEX ix_demo_email_lc (email_lc))",
-      "postgresql": "CREATE INDEX ix_customers_email_lc ON customers ((lower(email)))"
+      "postgresql": "CREATE INDEX ix_customers_email_lc ON customers ((lower(email)))",
+      "sqlserver": "CREATE TABLE demo_pk (email VARCHAR(80), email_lc AS LOWER(email));\nCREATE INDEX ix_demo_email_lc ON demo_pk (email_lc)"
      },
      "changed": "ok"
     },
@@ -17598,7 +17649,8 @@
     {
      "sql": {
       "mysql": "CREATE INDEX ix_orders_status_odate ON orders (status, order_date)",
-      "postgresql": "CREATE INDEX ix_orders_pending_date ON orders (order_date) WHERE status = 'pending'"
+      "postgresql": "CREATE INDEX ix_orders_pending_date ON orders (order_date) WHERE status = 'pending'",
+      "sqlserver": "CREATE INDEX ix_orders_pending_date ON orders (order_date) WHERE status = 'pending'"
      },
      "changed": "ok"
     },
@@ -17790,7 +17842,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, order_date FROM orders WHERE customer_id = 3 ORDER BY order_date DESC LIMIT 1"
+      "all": "SELECT id, order_date FROM orders WHERE customer_id = 3 ORDER BY order_date DESC LIMIT 1",
+      "sqlserver": "SELECT TOP (1) id, order_date FROM orders WHERE customer_id = 3 ORDER BY order_date DESC"
      },
      "columns": [
       "id",
@@ -18383,7 +18436,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, amount FROM orders WHERE id IN (1, 3) ORDER BY id FOR UPDATE"
+      "all": "SELECT id, amount FROM orders WHERE id IN (1, 3) ORDER BY id FOR UPDATE",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT id, amount FROM orders WITH (UPDLOCK, ROWLOCK) WHERE id IN (1, 3) ORDER BY id;\nCOMMIT"
      },
      "columns": [
       "id",
@@ -18480,7 +18534,8 @@
     {
      "sql": {
       "mysql": "SELECT @@innodb_lock_wait_timeout > 0 AS set_up",
-      "postgresql": "SELECT current_setting('lock_timeout') IS NOT NULL AS set_up"
+      "postgresql": "SELECT current_setting('lock_timeout') IS NOT NULL AS set_up",
+      "sqlserver": "SELECT CASE WHEN @@LOCK_TIMEOUT <> 0 THEN 1 ELSE 0 END AS set_up"
      },
      "columns": [
       "set_up"
@@ -18573,7 +18628,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, stock FROM products WHERE id = 1 FOR UPDATE"
+      "all": "SELECT id, stock FROM products WHERE id = 1 FOR UPDATE",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT id, stock FROM products WITH (UPDLOCK, ROWLOCK) WHERE id = 1;\nCOMMIT"
      },
      "columns": [
       "id",
@@ -18675,7 +18731,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, stock FROM products WHERE id = 1 FOR UPDATE"
+      "all": "SELECT id, stock FROM products WHERE id = 1 FOR UPDATE",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT id, stock FROM products WITH (UPDLOCK, ROWLOCK) WHERE id = 1;\nCOMMIT"
      },
      "columns": [
       "id",
@@ -18767,7 +18824,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders WHERE status = 'paid' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED"
+      "all": "SELECT id FROM orders WHERE status = 'paid' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT TOP (1) id FROM orders WITH (UPDLOCK, ROWLOCK, READPAST) WHERE status = 'paid' ORDER BY id;\nCOMMIT"
      },
      "columns": [
       "id"
@@ -19046,7 +19104,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders WHERE id BETWEEN 2 AND 4 ORDER BY id FOR UPDATE"
+      "all": "SELECT id FROM orders WHERE id BETWEEN 2 AND 4 ORDER BY id FOR UPDATE",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT id FROM orders WITH (UPDLOCK, HOLDLOCK) WHERE id BETWEEN 2 AND 4 ORDER BY id;\nCOMMIT"
      },
      "columns": [
       "id"
@@ -19328,7 +19387,8 @@
     {
      "sql": {
       "mysql": "SELECT id FROM orders WHERE id = 1 LOCK IN SHARE MODE",
-      "postgresql": "SELECT id FROM orders WHERE id = 1 FOR SHARE"
+      "postgresql": "SELECT id FROM orders WHERE id = 1 FOR SHARE",
+      "sqlserver": "BEGIN TRANSACTION;\nSELECT id FROM orders WITH (HOLDLOCK) WHERE id = 1;\nCOMMIT"
      },
      "columns": [
       "id"
@@ -19434,7 +19494,8 @@
     {
      "sql": {
       "mysql": "SELECT COUNT(*) > 0 AS seen FROM information_schema.PROCESSLIST",
-      "postgresql": "SELECT COUNT(*) > 0 AS seen FROM pg_stat_activity"
+      "postgresql": "SELECT COUNT(*) > 0 AS seen FROM pg_stat_activity",
+      "sqlserver": "SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END AS seen FROM sys.dm_exec_requests"
      },
      "columns": [
       "seen"
@@ -19549,7 +19610,8 @@
     {
      "sql": {
       "mysql": "SELECT COUNT(*) > 0 AS seen FROM information_schema.PROCESSLIST",
-      "postgresql": "SELECT COUNT(*) > 0 AS seen FROM pg_stat_activity"
+      "postgresql": "SELECT COUNT(*) > 0 AS seen FROM pg_stat_activity",
+      "sqlserver": "SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END AS seen FROM sys.dm_exec_sessions"
      },
      "columns": [
       "seen"
@@ -19773,7 +19835,8 @@
     {
      "sql": {
       "mysql": "CREATE INDEX ix_orders_status ON orders (status) ALGORITHM=INPLACE LOCK=NONE",
-      "postgresql": "CREATE INDEX CONCURRENTLY ix_orders_status ON orders (status)"
+      "postgresql": "CREATE INDEX CONCURRENTLY ix_orders_status ON orders (status)",
+      "sqlserver": "CREATE INDEX ix_orders_status ON orders (status) WITH (ONLINE = ON)"
      },
      "changed": "ok"
     }
@@ -19862,7 +19925,8 @@
     {
      "sql": {
       "mysql": "SELECT GET_LOCK('nightly_report', 0) AS got; SELECT RELEASE_LOCK('nightly_report') AS released",
-      "postgresql": "SELECT pg_try_advisory_lock(42) AS got; SELECT pg_advisory_unlock(42) AS released"
+      "postgresql": "SELECT pg_try_advisory_lock(42) AS got; SELECT pg_advisory_unlock(42) AS released",
+      "sqlserver": "DECLARE @got INT, @released INT;\nEXEC @got = sp_getapplock @Resource = 'nightly_report', @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;\nSELECT CASE WHEN @got >= 0 THEN 1 ELSE 0 END AS got;\nEXEC @released = sp_releaseapplock @Resource = 'nightly_report', @LockOwner = 'Session';\nSELECT CASE WHEN @released = 0 THEN 1 ELSE 0 END AS released"
      },
      "columns": [
       "released"
@@ -20033,7 +20097,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_pk (id INT, d DATE, PRIMARY KEY (id, d)) PARTITION BY RANGE (YEAR(d)) (PARTITION p2024 VALUES LESS THAN (2025), PARTITION pmax VALUES LESS THAN MAXVALUE)",
-      "postgresql": "CREATE TABLE demo_pk (id INT, d DATE, PRIMARY KEY (id, d)) PARTITION BY RANGE (d)"
+      "postgresql": "CREATE TABLE demo_pk (id INT, d DATE, PRIMARY KEY (id, d)) PARTITION BY RANGE (d)",
+      "sqlserver": "CREATE PARTITION FUNCTION pf_demo_year (DATE) AS RANGE RIGHT FOR VALUES ('2025-01-01');\nCREATE PARTITION SCHEME ps_demo_year AS PARTITION pf_demo_year ALL TO ([PRIMARY]);\nCREATE TABLE demo_pk (id INT, d DATE, PRIMARY KEY (id, d)) ON ps_demo_year (d)"
      },
      "changed": "ok"
     }
@@ -20126,7 +20191,8 @@
     {
      "sql": {
       "mysql": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 3",
-      "postgresql": "SELECT id, amount FROM orders ORDER BY amount DESC, id FETCH FIRST 3 ROWS ONLY"
+      "postgresql": "SELECT id, amount FROM orders ORDER BY amount DESC, id FETCH FIRST 3 ROWS ONLY",
+      "sqlserver": "SELECT TOP (3) id, amount FROM orders ORDER BY amount DESC, id"
      },
      "columns": [
       "id",
@@ -20238,7 +20304,8 @@
     {
      "sql": {
       "mysql": "SELECT id, IFNULL(discount, 0) AS d1, COALESCE(discount, shipping, 0) AS d2 FROM orders WHERE id IN (1, 3) ORDER BY id",
-      "postgresql": "SELECT id, COALESCE(discount, 0) AS d1, COALESCE(discount, shipping, 0) AS d2 FROM orders WHERE id IN (1, 3) ORDER BY id"
+      "postgresql": "SELECT id, COALESCE(discount, 0) AS d1, COALESCE(discount, shipping, 0) AS d2 FROM orders WHERE id IN (1, 3) ORDER BY id",
+      "sqlserver": "SELECT id, ISNULL(discount, 0) AS d1, COALESCE(discount, shipping, 0) AS d2 FROM orders WHERE id IN (1, 3) ORDER BY id"
      },
      "columns": [
       "id",
@@ -20354,7 +20421,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT COUNT(*) AS orders_before_today FROM orders WHERE order_date < CURRENT_DATE"
+      "all": "SELECT COUNT(*) AS orders_before_today FROM orders WHERE order_date < CURRENT_DATE",
+      "sqlserver": "SELECT COUNT(*) AS orders_before_today FROM orders WHERE order_date < CAST(GETDATE() AS DATE)"
      },
      "columns": [
       "orders_before_today"
@@ -20456,7 +20524,8 @@
     {
      "sql": {
       "mysql": "SELECT id, order_date, DATE_ADD(order_date, INTERVAL 30 DAY) AS due FROM orders WHERE id IN (1, 4) ORDER BY id",
-      "postgresql": "SELECT id, order_date, CAST(order_date + INTERVAL '30 days' AS DATE) AS due FROM orders WHERE id IN (1, 4) ORDER BY id"
+      "postgresql": "SELECT id, order_date, CAST(order_date + INTERVAL '30 days' AS DATE) AS due FROM orders WHERE id IN (1, 4) ORDER BY id",
+      "sqlserver": "SELECT id, order_date, DATEADD(DAY, 30, order_date) AS due FROM orders WHERE id IN (1, 4) ORDER BY id"
      },
      "columns": [
       "id",
@@ -20575,7 +20644,8 @@
     {
      "sql": {
       "mysql": "SELECT o.id, p.paid_at, DATEDIFF(p.paid_at, o.order_date) AS days_to_pay FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id IN (2, 3) ORDER BY o.id, p.paid_at",
-      "postgresql": "SELECT o.id, p.paid_at, p.paid_at - o.order_date AS days_to_pay FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id IN (2, 3) ORDER BY o.id, p.paid_at"
+      "postgresql": "SELECT o.id, p.paid_at, p.paid_at - o.order_date AS days_to_pay FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id IN (2, 3) ORDER BY o.id, p.paid_at",
+      "sqlserver": "SELECT o.id, p.paid_at, DATEDIFF(DAY, o.order_date, p.paid_at) AS days_to_pay FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id IN (2, 3) ORDER BY o.id, p.paid_at"
      },
      "columns": [
       "id",
@@ -20695,7 +20765,8 @@
     {
      "sql": {
       "mysql": "SELECT id, DATE_FORMAT(order_date, '%d/%m/%Y') AS shown FROM orders WHERE id IN (1, 2) ORDER BY id",
-      "postgresql": "SELECT id, to_char(order_date, 'DD/MM/YYYY') AS shown FROM orders WHERE id IN (1, 2) ORDER BY id"
+      "postgresql": "SELECT id, to_char(order_date, 'DD/MM/YYYY') AS shown FROM orders WHERE id IN (1, 2) ORDER BY id",
+      "sqlserver": "SELECT id, CONVERT(VARCHAR(10), order_date, 103) AS shown FROM orders WHERE id IN (1, 2) ORDER BY id"
      },
      "columns": [
       "id",
@@ -20801,7 +20872,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT EXTRACT(MONTH FROM order_date) AS month, COUNT(*) AS orders FROM orders GROUP BY EXTRACT(MONTH FROM order_date) ORDER BY month"
+      "all": "SELECT EXTRACT(MONTH FROM order_date) AS month, COUNT(*) AS orders FROM orders GROUP BY EXTRACT(MONTH FROM order_date) ORDER BY month",
+      "sqlserver": "SELECT DATEPART(MONTH, order_date) AS month, COUNT(*) AS orders FROM orders GROUP BY DATEPART(MONTH, order_date) ORDER BY month"
      },
      "columns": [
       "month",
@@ -20915,7 +20987,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, email, POSITION('@' IN email) AS at_sign FROM customers WHERE id IN (1, 2) ORDER BY id"
+      "all": "SELECT id, email, POSITION('@' IN email) AS at_sign FROM customers WHERE id IN (1, 2) ORDER BY id",
+      "sqlserver": "SELECT id, email, CHARINDEX('@', email) AS at_sign FROM customers WHERE id IN (1, 2) ORDER BY id"
      },
      "columns": [
       "id",
@@ -21031,7 +21104,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT name, CHAR_LENGTH(name) AS chars FROM products WHERE id IN (1, 4) ORDER BY id"
+      "all": "SELECT name, CHAR_LENGTH(name) AS chars FROM products WHERE id IN (1, 4) ORDER BY id",
+      "sqlserver": "SELECT name, LEN(name) AS chars FROM products WHERE id IN (1, 4) ORDER BY id"
      },
      "columns": [
       "name",
@@ -21249,7 +21323,8 @@
     {
      "sql": {
       "mysql": "SELECT `id`, `status` FROM orders WHERE id = 1",
-      "postgresql": "SELECT \"id\", \"status\" FROM orders WHERE id = 1"
+      "postgresql": "SELECT \"id\", \"status\" FROM orders WHERE id = 1",
+      "sqlserver": "SELECT [id], [status] FROM orders WHERE id = 1"
      },
      "columns": [
       "id",
@@ -21463,7 +21538,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_pk (id INT AUTO_INCREMENT PRIMARY KEY, d DATE);\nINSERT INTO demo_pk (d) VALUES ('2024-01-01');\nSELECT LAST_INSERT_ID() AS new_id",
-      "postgresql": "CREATE TABLE demo_pk (id INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, d DATE);\nINSERT INTO demo_pk (d) VALUES ('2024-01-01') RETURNING id AS new_id"
+      "postgresql": "CREATE TABLE demo_pk (id INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, d DATE);\nINSERT INTO demo_pk (d) VALUES ('2024-01-01') RETURNING id AS new_id",
+      "sqlserver": "CREATE TABLE demo_pk (id INT IDENTITY(1,1) PRIMARY KEY, d DATE);\nINSERT INTO demo_pk (d) VALUES ('2024-01-01');\nSELECT SCOPE_IDENTITY() AS new_id"
      },
      "columns": [
       "new_id"
@@ -21557,7 +21633,8 @@
     {
      "sql": {
       "mysql": "SELECT 1 + 1 AS two FROM DUAL",
-      "postgresql": "SELECT 1 + 1 AS two"
+      "postgresql": "SELECT 1 + 1 AS two",
+      "sqlserver": "SELECT 1 + 1 AS two"
      },
      "columns": [
       "two"
@@ -21641,7 +21718,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 2"
+      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 2",
+      "sqlserver": "SELECT TOP (2) id, amount FROM orders ORDER BY amount DESC, id"
      },
      "columns": [
       "id",
@@ -21741,7 +21819,8 @@
     {
      "sql": {
       "mysql": "INSERT INTO products (id, name, stock) VALUES (1, 'Phone X', 5), (8, 'Tablet', 2) ON DUPLICATE KEY UPDATE stock = stock + VALUES(stock);\nSELECT id, stock FROM products WHERE id IN (1, 8) ORDER BY id",
-      "postgresql": "MERGE INTO products p USING (VALUES (1, 'Phone X', 5), (8, 'Tablet', 2)) AS s(id, name, add_stock) ON p.id = s.id WHEN MATCHED THEN UPDATE SET stock = p.stock + s.add_stock WHEN NOT MATCHED THEN INSERT (id, name, stock) VALUES (s.id, s.name, s.add_stock);\nSELECT id, stock FROM products WHERE id IN (1, 8) ORDER BY id"
+      "postgresql": "MERGE INTO products p USING (VALUES (1, 'Phone X', 5), (8, 'Tablet', 2)) AS s(id, name, add_stock) ON p.id = s.id WHEN MATCHED THEN UPDATE SET stock = p.stock + s.add_stock WHEN NOT MATCHED THEN INSERT (id, name, stock) VALUES (s.id, s.name, s.add_stock);\nSELECT id, stock FROM products WHERE id IN (1, 8) ORDER BY id",
+      "sqlserver": "MERGE products AS p\nUSING (VALUES (1, 'Phone X', 5), (8, 'Tablet', 2)) AS s (id, name, add_stock) ON p.id = s.id\nWHEN MATCHED THEN UPDATE SET stock = p.stock + s.add_stock\nWHEN NOT MATCHED THEN INSERT (id, name, stock) VALUES (s.id, s.name, s.add_stock);\nSELECT id, stock FROM products WHERE id IN (1, 8) ORDER BY id"
      },
      "columns": [
       "id",
@@ -21830,7 +21909,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders ORDER BY id LIMIT 2"
+      "all": "SELECT id FROM orders ORDER BY id LIMIT 2",
+      "sqlserver": "SELECT TOP (2) id FROM orders ORDER BY id"
      },
      "columns": [
       "id"
@@ -21938,7 +22018,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 3"
+      "all": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 3",
+      "sqlserver": "SELECT TOP (3) id, amount FROM orders ORDER BY amount DESC, id"
      },
      "columns": [
       "id",
@@ -22034,7 +22115,8 @@
     {
      "sql": {
       "mysql": "SELECT id, amount FROM orders ORDER BY amount DESC, id LIMIT 2",
-      "postgresql": "SELECT id, amount FROM orders ORDER BY amount DESC, id FETCH FIRST 2 ROWS ONLY"
+      "postgresql": "SELECT id, amount FROM orders ORDER BY amount DESC, id FETCH FIRST 2 ROWS ONLY",
+      "sqlserver": "SELECT id, amount FROM orders ORDER BY amount DESC, id OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY"
      },
      "columns": [
       "id",
@@ -22127,7 +22209,8 @@
     {
      "sql": {
       "mysql": "SELECT id, IFNULL(discount, 0) AS discount FROM orders WHERE id IN (1, 3) ORDER BY id LIMIT 2",
-      "postgresql": "SELECT id, COALESCE(discount, 0) AS discount FROM orders WHERE id IN (1, 3) ORDER BY id LIMIT 2"
+      "postgresql": "SELECT id, COALESCE(discount, 0) AS discount FROM orders WHERE id IN (1, 3) ORDER BY id LIMIT 2",
+      "sqlserver": "SELECT TOP (2) id, ISNULL(discount, 0) AS discount FROM orders WHERE id IN (1, 3) ORDER BY id"
      },
      "columns": [
       "id",
@@ -22239,7 +22322,8 @@
     {
      "sql": {
       "mysql": "SELECT id, CAST(amount AS SIGNED) AS whole, CAST(id AS CHAR) AS text_id FROM orders WHERE id = 2",
-      "postgresql": "SELECT id, CAST(amount AS INTEGER) AS whole, CAST(id AS VARCHAR) AS text_id FROM orders WHERE id = 2"
+      "postgresql": "SELECT id, CAST(amount AS INTEGER) AS whole, CAST(id AS VARCHAR) AS text_id FROM orders WHERE id = 2",
+      "sqlserver": "SELECT id, CAST(amount AS INT) AS whole, CAST(id AS VARCHAR(10)) AS text_id FROM orders WHERE id = 2"
      },
      "columns": [
       "id",
@@ -22334,7 +22418,8 @@
     {
      "sql": {
       "mysql": "SELECT COUNT(*) AS picked FROM (SELECT id FROM orders ORDER BY RAND() LIMIT 3) AS r",
-      "postgresql": "SELECT COUNT(*) AS picked FROM (SELECT id FROM orders ORDER BY random() LIMIT 3) AS r"
+      "postgresql": "SELECT COUNT(*) AS picked FROM (SELECT id FROM orders ORDER BY random() LIMIT 3) AS r",
+      "sqlserver": "SELECT COUNT(*) AS picked FROM (SELECT TOP (3) id FROM orders ORDER BY NEWID()) AS r"
      },
      "columns": [
       "picked"
@@ -22426,7 +22511,8 @@
     {
      "sql": {
       "mysql": "PREPARE find_customer FROM 'SELECT id, first_name FROM customers WHERE email = ?';\nSET @email = 'tara@mail.test';\nEXECUTE find_customer USING @email;\nDEALLOCATE PREPARE find_customer",
-      "postgresql": "PREPARE find_customer(text) AS SELECT id, first_name FROM customers WHERE email = $1;\nEXECUTE find_customer('tara@mail.test');\nDEALLOCATE find_customer"
+      "postgresql": "PREPARE find_customer(text) AS SELECT id, first_name FROM customers WHERE email = $1;\nEXECUTE find_customer('tara@mail.test');\nDEALLOCATE find_customer",
+      "sqlserver": "EXEC sp_executesql N'SELECT id, first_name FROM customers WHERE email = @email', N'@email VARCHAR(80)', @email = 'tara@mail.test'"
      },
      "columns": [
       "id",
@@ -22525,7 +22611,8 @@
     {
      "sql": {
       "mysql": "PREPARE find_customer FROM 'SELECT id, first_name FROM customers WHERE email = ?';\nSET @email = 'tara@mail.test';\nEXECUTE find_customer USING @email;\nDEALLOCATE PREPARE find_customer",
-      "postgresql": "PREPARE find_customer(text) AS SELECT id, first_name FROM customers WHERE email = $1;\nEXECUTE find_customer('tara@mail.test');\nDEALLOCATE find_customer"
+      "postgresql": "PREPARE find_customer(text) AS SELECT id, first_name FROM customers WHERE email = $1;\nEXECUTE find_customer('tara@mail.test');\nDEALLOCATE find_customer",
+      "sqlserver": "EXEC sp_executesql N'SELECT id, first_name FROM customers WHERE email = @email', N'@email VARCHAR(80)', @email = 'tara@mail.test'"
      },
      "columns": [
       "id",
@@ -22626,7 +22713,8 @@
     {
      "sql": {
       "mysql": "PREPARE p FROM 'SELECT COUNT(*) AS n FROM orders WHERE customer_id = ? AND status = ?';\nSET @c = 1, @s = 'paid';\nEXECUTE p USING @c, @s;\nDEALLOCATE PREPARE p",
-      "postgresql": "PREPARE p(int, text) AS SELECT COUNT(*) AS n FROM orders WHERE customer_id = $1 AND status = $2;\nEXECUTE p(1, 'paid');\nDEALLOCATE p"
+      "postgresql": "PREPARE p(int, text) AS SELECT COUNT(*) AS n FROM orders WHERE customer_id = $1 AND status = $2;\nEXECUTE p(1, 'paid');\nDEALLOCATE p",
+      "sqlserver": "EXEC sp_executesql N'SELECT COUNT(*) AS n FROM orders WHERE customer_id = @c AND status = @s', N'@c INT, @s VARCHAR(20)', @c = 1, @s = 'paid'"
      },
      "columns": [
       "n"
@@ -22741,7 +22829,8 @@
     {
      "sql": {
       "mysql": "PREPARE p FROM 'SELECT id, first_name FROM customers WHERE email LIKE CONCAT(''%'', ?, ''%'') ORDER BY id';\nSET @v = 'diya';\nEXECUTE p USING @v;\nDEALLOCATE PREPARE p",
-      "postgresql": "PREPARE p(text) AS SELECT id, first_name FROM customers WHERE email LIKE '%' || $1 || '%' ORDER BY id;\nEXECUTE p('diya');\nDEALLOCATE p"
+      "postgresql": "PREPARE p(text) AS SELECT id, first_name FROM customers WHERE email LIKE '%' || $1 || '%' ORDER BY id;\nEXECUTE p('diya');\nDEALLOCATE p",
+      "sqlserver": "EXEC sp_executesql N'SELECT id, first_name FROM customers WHERE email LIKE ''%'' + @v + ''%'' ORDER BY id', N'@v VARCHAR(80)', @v = 'diya'"
      },
      "columns": [
       "id",
@@ -22851,7 +22940,8 @@
     {
      "sql": {
       "mysql": "PREPARE p FROM 'SELECT id, first_name FROM customers WHERE id IN (3, 4, 6, 8) ORDER BY ?, id';\nSET @c = 'first_name';\nEXECUTE p USING @c;\nDEALLOCATE PREPARE p",
-      "postgresql": "PREPARE p(text) AS SELECT id, first_name FROM customers WHERE id IN (3, 4, 6, 8) ORDER BY $1, id;\nEXECUTE p('first_name');\nDEALLOCATE p"
+      "postgresql": "PREPARE p(text) AS SELECT id, first_name FROM customers WHERE id IN (3, 4, 6, 8) ORDER BY $1, id;\nEXECUTE p('first_name');\nDEALLOCATE p",
+      "sqlserver": "EXEC sp_executesql N'SELECT id, first_name FROM customers WHERE id IN (3, 4, 6, 8) ORDER BY CASE @c WHEN ''first_name'' THEN first_name END, id', N'@c VARCHAR(20)', @c = 'first_name'"
      },
      "columns": [
       "id",
@@ -22873,6 +22963,24 @@
       [
        "8",
        "Sara"
+      ]
+     ],
+     "sqlserver_result": [
+      [
+       "3",
+       "Kabir"
+      ],
+      [
+       "4",
+       "Riya"
+      ],
+      [
+       "8",
+       "Sara"
+      ],
+      [
+       "6",
+       "Tara"
       ]
      ]
     }
@@ -22962,7 +23070,8 @@
     {
      "sql": {
       "mysql": "PREPARE p FROM 'SELECT id FROM customers WHERE id IN (?, ?, ?) ORDER BY id';\nSET @a = 2, @b = 4, @c = 6;\nEXECUTE p USING @a, @b, @c;\nDEALLOCATE PREPARE p",
-      "postgresql": "PREPARE p(int[]) AS SELECT id FROM customers WHERE id = ANY($1) ORDER BY id;\nEXECUTE p('{2,4,6}');\nDEALLOCATE p"
+      "postgresql": "PREPARE p(int[]) AS SELECT id FROM customers WHERE id = ANY($1) ORDER BY id;\nEXECUTE p('{2,4,6}');\nDEALLOCATE p",
+      "sqlserver": "EXEC sp_executesql N'SELECT id FROM customers WHERE id IN (@a, @b, @c) ORDER BY id', N'@a INT, @b INT, @c INT', @a = 2, @b = 4, @c = 6"
      },
      "columns": [
       "id"
@@ -23061,7 +23170,8 @@
     {
      "sql": {
       "mysql": "PREPARE p FROM 'SELECT id, name FROM products WHERE name LIKE ? ORDER BY id';\nSET @v = '%laptop%';\nEXECUTE p USING @v;\nDEALLOCATE PREPARE p",
-      "postgresql": "PREPARE p(text) AS SELECT id, name FROM products WHERE lower(name) LIKE $1 ORDER BY id;\nEXECUTE p('%laptop%');\nDEALLOCATE p"
+      "postgresql": "PREPARE p(text) AS SELECT id, name FROM products WHERE lower(name) LIKE $1 ORDER BY id;\nEXECUTE p('%laptop%');\nDEALLOCATE p",
+      "sqlserver": "EXEC sp_executesql N'SELECT id, name FROM products WHERE name LIKE @v ORDER BY id', N'@v VARCHAR(60)', @v = '%laptop%'"
      },
      "columns": [
       "id",
@@ -23991,7 +24101,8 @@
     {
      "sql": {
       "mysql": "SELECT DATABASE() IS NOT NULL AS connected",
-      "postgresql": "SELECT current_database() IS NOT NULL AS connected"
+      "postgresql": "SELECT current_database() IS NOT NULL AS connected",
+      "sqlserver": "SELECT CASE WHEN DB_NAME() IS NOT NULL THEN 1 ELSE 0 END AS connected"
      },
      "columns": [
       "connected"
@@ -24178,7 +24289,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'demo_child' ORDER BY ordinal_position",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' ORDER BY ordinal_position"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' ORDER BY ordinal_position",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child' ORDER BY ordinal_position"
      },
      "columns": [
       "col",
@@ -24283,7 +24395,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'demo_child'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child'"
      },
      "columns": [
       "cols"
@@ -24378,7 +24491,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nCREATE INDEX ix_dc_parent ON demo_child (parent_id);\nSELECT COUNT(DISTINCT index_name) AS indexes FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'demo_child'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nCREATE INDEX ix_dc_parent ON demo_child (parent_id);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'demo_child'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nCREATE INDEX ix_dc_parent ON demo_child (parent_id);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'demo_child'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nCREATE INDEX ix_dc_parent ON demo_child (parent_id);\nSELECT COUNT(*) AS indexes FROM sys.indexes WHERE object_id = OBJECT_ID('demo_child') AND index_id > 0"
      },
      "columns": [
       "indexes"
@@ -24474,7 +24588,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'demo_child'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'demo_child'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'demo_child'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.tables WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child'"
      },
      "columns": [
       "found"
@@ -24555,7 +24670,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'demo_child' ORDER BY ordinal_position",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' ORDER BY ordinal_position"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' ORDER BY ordinal_position",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT column_name AS col, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child' ORDER BY ordinal_position"
      },
      "columns": [
       "col",
@@ -24648,7 +24764,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'demo_child' AND column_name = 'parent_id'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' AND column_name = 'parent_id'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' AND column_name = 'parent_id'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nSELECT COUNT(*) AS found FROM information_schema.columns WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child' AND column_name = 'parent_id'"
      },
      "columns": [
       "found"
@@ -24993,7 +25110,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nALTER TABLE demo_child ADD COLUMN note VARCHAR(40);\nALTER TABLE demo_child DROP COLUMN note;\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_name = 'demo_child'"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nALTER TABLE demo_child ADD COLUMN note VARCHAR(40);\nALTER TABLE demo_child DROP COLUMN note;\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_name = 'demo_child'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nALTER TABLE demo_child ADD note VARCHAR(40);\nALTER TABLE demo_child DROP COLUMN note;\nSELECT COUNT(*) AS cols FROM information_schema.columns WHERE table_name = 'demo_child'"
      },
      "columns": [
       "cols"
@@ -25161,7 +25279,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nINSERT INTO demo_child VALUES (1);\nALTER TABLE demo_child ADD COLUMN status VARCHAR(10) NOT NULL DEFAULT 'new';\nSELECT id, status FROM demo_child"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nINSERT INTO demo_child VALUES (1);\nALTER TABLE demo_child ADD COLUMN status VARCHAR(10) NOT NULL DEFAULT 'new';\nSELECT id, status FROM demo_child",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY);\nINSERT INTO demo_child VALUES (1);\nALTER TABLE demo_child ADD status VARCHAR(10) NOT NULL DEFAULT 'new';\nGO\nSELECT id, status FROM demo_child"
      },
      "columns": [
       "id",
@@ -25256,7 +25375,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, note VARCHAR(40));\nINSERT INTO demo_child VALUES (1, NULL);\nUPDATE demo_child SET note = '' WHERE note IS NULL;\nALTER TABLE demo_child MODIFY note VARCHAR(40) NOT NULL;\nSELECT is_nullable AS nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'demo_child' AND column_name = 'note'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, note VARCHAR(40));\nINSERT INTO demo_child VALUES (1, NULL);\nUPDATE demo_child SET note = '' WHERE note IS NULL;\nALTER TABLE demo_child ALTER COLUMN note SET NOT NULL;\nSELECT is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' AND column_name = 'note'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, note VARCHAR(40));\nINSERT INTO demo_child VALUES (1, NULL);\nUPDATE demo_child SET note = '' WHERE note IS NULL;\nALTER TABLE demo_child ALTER COLUMN note SET NOT NULL;\nSELECT is_nullable AS nullable FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'demo_child' AND column_name = 'note'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, note VARCHAR(40));\nINSERT INTO demo_child VALUES (1, NULL);\nUPDATE demo_child SET note = '' WHERE note IS NULL;\nALTER TABLE demo_child ALTER COLUMN note VARCHAR(40) NOT NULL;\nSELECT is_nullable AS nullable FROM information_schema.columns WHERE table_schema = SCHEMA_NAME() AND table_name = 'demo_child' AND column_name = 'note'"
      },
      "columns": [
       "nullable"
@@ -25510,7 +25630,8 @@
     {
      "sql": {
       "mysql": "CREATE TABLE demo_child (id INT PRIMARY KEY, email VARCHAR(80) UNIQUE);\nSELECT COUNT(DISTINCT index_name) AS indexes FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'demo_child'",
-      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, email VARCHAR(80) UNIQUE);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'demo_child'"
+      "postgresql": "CREATE TABLE demo_child (id INT PRIMARY KEY, email VARCHAR(80) UNIQUE);\nSELECT COUNT(*) AS indexes FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'demo_child'",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, email VARCHAR(80) UNIQUE);\nSELECT COUNT(*) AS indexes FROM sys.indexes WHERE object_id = OBJECT_ID('demo_child') AND index_id > 0"
      },
      "columns": [
       "indexes"
@@ -26959,7 +27080,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); INSERT INTO demo_child VALUES (1, 1, 'a'), (2, 1, 'b'); EXPLAIN DELETE FROM demo_child; SELECT COUNT(*) AS still_there FROM demo_child"
+      "all": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40)); INSERT INTO demo_child VALUES (1, 1, 'a'), (2, 1, 'b'); EXPLAIN DELETE FROM demo_child; SELECT COUNT(*) AS still_there FROM demo_child",
+      "sqlserver": "CREATE TABLE demo_child (id INT PRIMARY KEY, parent_id INT NOT NULL, note VARCHAR(40));\nINSERT INTO demo_child VALUES (1, 1, 'a'), (2, 1, 'b');\nGO\nSET SHOWPLAN_TEXT ON;\nGO\nDELETE FROM demo_child;\nGO\nSET SHOWPLAN_TEXT OFF;\nGO\nSELECT COUNT(*) AS still_there FROM demo_child"
      },
      "columns": [
       "still_there"
@@ -28575,7 +28697,8 @@
    "examples": [
     {
      "sql": {
-      "all": "WITH a AS (WITH b AS (SELECT id FROM orders WHERE status = 'paid') SELECT COUNT(*) AS n FROM b) SELECT n AS paid_orders FROM a"
+      "all": "WITH a AS (WITH b AS (SELECT id FROM orders WHERE status = 'paid') SELECT COUNT(*) AS n FROM b) SELECT n AS paid_orders FROM a",
+      "sqlserver": "WITH b AS (SELECT id FROM orders WHERE status = 'paid'), a AS (SELECT COUNT(*) AS n FROM b) SELECT n AS paid_orders FROM a"
      },
      "columns": [
       "paid_orders"
@@ -31473,7 +31596,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT c.id, COALESCE(t.n, 0) AS n, t.top FROM customers c LEFT JOIN (SELECT customer_id, COUNT(*) AS n, MAX(amount) AS top FROM orders GROUP BY customer_id) t ON t.customer_id = c.id ORDER BY c.id"
+      "all": "SELECT c.id, COALESCE(t.n, 0) AS n, t.top FROM customers c LEFT JOIN (SELECT customer_id, COUNT(*) AS n, MAX(amount) AS top FROM orders GROUP BY customer_id) t ON t.customer_id = c.id ORDER BY c.id",
+      "sqlserver": "SELECT c.id, COALESCE(t.n, 0) AS n, t.[top] FROM customers c LEFT JOIN (SELECT customer_id, COUNT(*) AS n, MAX(amount) AS [top] FROM orders GROUP BY customer_id) t ON t.customer_id = c.id ORDER BY c.id"
      },
      "columns": [
       "id",
@@ -31720,7 +31844,8 @@
     {
      "sql": {
       "mysql": "SELECT /*+ NO_MERGE(x) */ COUNT(*) AS both_sides FROM (SELECT RAND() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5",
-      "postgresql": "SELECT COUNT(*) AS both_sides FROM (SELECT random() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5"
+      "postgresql": "SELECT COUNT(*) AS both_sides FROM (SELECT random() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5",
+      "sqlserver": "SELECT COUNT(*) AS both_sides FROM (SELECT RAND() AS r FROM orders o, customers c) x WHERE r < 0.5 AND r >= 0.5"
      },
      "columns": [
       "both_sides"
@@ -31999,7 +32124,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders WHERE amount < 25500 OR (amount = 25500 AND id > 1) ORDER BY amount DESC, id LIMIT 3"
+      "all": "SELECT id FROM orders WHERE amount < 25500 OR (amount = 25500 AND id > 1) ORDER BY amount DESC, id LIMIT 3",
+      "sqlserver": "SELECT TOP (3) id FROM orders WHERE amount < 25500 OR (amount = 25500 AND id > 1) ORDER BY amount DESC, id"
      },
      "columns": [
       "id"
@@ -32100,7 +32226,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT COUNT(*) AS kept FROM orders WHERE (discount, id) > (0, 0)"
+      "all": "SELECT COUNT(*) AS kept FROM orders WHERE (discount, id) > (0, 0)",
+      "sqlserver": "SELECT COUNT(*) AS kept FROM orders WHERE discount > 0 OR (discount = 0 AND id > 0)"
      },
      "columns": [
       "kept"
@@ -32187,7 +32314,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, discount FROM orders ORDER BY discount IS NULL, discount, id LIMIT 4"
+      "all": "SELECT id, discount FROM orders ORDER BY discount IS NULL, discount, id LIMIT 4",
+      "sqlserver": "SELECT TOP (4) id, discount FROM orders ORDER BY CASE WHEN discount IS NULL THEN 1 ELSE 0 END, discount, id"
      },
      "columns": [
       "id",
@@ -32289,7 +32417,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders WHERE (amount, id) > (500, 2) ORDER BY amount, id"
+      "all": "SELECT id FROM orders WHERE (amount, id) > (500, 2) ORDER BY amount, id",
+      "sqlserver": "SELECT id FROM orders WHERE amount > 500 OR (amount = 500 AND id > 2) ORDER BY amount, id"
      },
      "columns": [
       "id"
@@ -32603,7 +32732,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id, amount - COALESCE(discount, 0) AS net FROM orders ORDER BY net DESC, id LIMIT 3"
+      "all": "SELECT id, amount - COALESCE(discount, 0) AS net FROM orders ORDER BY net DESC, id LIMIT 3",
+      "sqlserver": "SELECT TOP (3) id, amount - COALESCE(discount, 0) AS net FROM orders ORDER BY net DESC, id"
      },
      "columns": [
       "id",
@@ -32791,7 +32921,8 @@
    "examples": [
     {
      "sql": {
-      "all": "WITH t (cid, total) AS (SELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id) SELECT cid, total FROM t ORDER BY total DESC LIMIT 2"
+      "all": "WITH t (cid, total) AS (SELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id) SELECT cid, total FROM t ORDER BY total DESC LIMIT 2",
+      "sqlserver": "WITH t (cid, total) AS (SELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id) SELECT TOP (2) cid, total FROM t ORDER BY total DESC"
      },
      "columns": [
       "cid",
@@ -33905,7 +34036,8 @@
     {
      "sql": {
       "mysql": "DELETE FROM orders WHERE id IN (WITH g AS (SELECT id FROM orders WHERE status = 'cancelled') SELECT id FROM g)",
-      "postgresql": "WITH g AS (SELECT id FROM orders WHERE status = 'cancelled') DELETE FROM orders WHERE id IN (SELECT id FROM g)"
+      "postgresql": "WITH g AS (SELECT id FROM orders WHERE status = 'cancelled') DELETE FROM orders WHERE id IN (SELECT id FROM g)",
+      "sqlserver": "WITH g AS (SELECT id FROM orders WHERE status = 'cancelled') DELETE FROM orders WHERE id IN (SELECT id FROM g)"
      },
      "preview": {
       "all": "SELECT id, status FROM orders WHERE status = 'cancelled'"
@@ -34009,7 +34141,8 @@
    "examples": [
     {
      "sql": {
-      "all": "CREATE TABLE big_orders AS SELECT id, amount FROM orders WHERE amount > 20000"
+      "all": "CREATE TABLE big_orders AS SELECT id, amount FROM orders WHERE amount > 20000",
+      "sqlserver": "SELECT id, amount INTO big_orders FROM orders WHERE amount > 20000"
      },
      "changed": "ok"
     }
@@ -34084,7 +34217,8 @@
     {
      "sql": {
       "mysql": "CREATE TEMPORARY TABLE scratch (id INT, note VARCHAR(20));\nINSERT INTO scratch VALUES (1, 'a'), (2, 'b');\nSELECT COUNT(*) AS n FROM scratch;\nDROP TEMPORARY TABLE scratch",
-      "postgresql": "CREATE TEMPORARY TABLE scratch (id INT, note VARCHAR(20));\nINSERT INTO scratch VALUES (1, 'a'), (2, 'b');\nSELECT COUNT(*) AS n FROM scratch;\nDROP TABLE scratch"
+      "postgresql": "CREATE TEMPORARY TABLE scratch (id INT, note VARCHAR(20));\nINSERT INTO scratch VALUES (1, 'a'), (2, 'b');\nSELECT COUNT(*) AS n FROM scratch;\nDROP TABLE scratch",
+      "sqlserver": "CREATE TABLE #scratch (id INT, note VARCHAR(20));\nINSERT INTO #scratch VALUES (1, 'a'), (2, 'b');\nSELECT COUNT(*) AS n FROM #scratch;\nDROP TABLE #scratch"
      },
      "columns": [
       "n"
@@ -34166,7 +34300,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT CASE WHEN amount >= 20000 THEN 'big' ELSE 'small' END AS size, COUNT(*) AS n FROM orders GROUP BY size ORDER BY 1"
+      "all": "SELECT CASE WHEN amount >= 20000 THEN 'big' ELSE 'small' END AS size, COUNT(*) AS n FROM orders GROUP BY size ORDER BY 1",
+      "sqlserver": "SELECT CASE WHEN amount >= 20000 THEN 'big' ELSE 'small' END AS size, COUNT(*) AS n FROM orders GROUP BY CASE WHEN amount >= 20000 THEN 'big' ELSE 'small' END ORDER BY 1"
      },
      "columns": [
       "size",
@@ -40919,7 +41054,8 @@
     {
      "sql": {
       "mysql": "START TRANSACTION;\nUPDATE products SET stock = 50 WHERE id = 4;\nSAVEPOINT before_toys;\nUPDATE products SET stock = 0 WHERE id = 5;\nROLLBACK TO SAVEPOINT before_toys;\nCOMMIT;\nSELECT id, stock FROM products WHERE id IN (4, 5) ORDER BY id",
-      "postgresql": "BEGIN;\nUPDATE products SET stock = 50 WHERE id = 4;\nSAVEPOINT before_toys;\nUPDATE products SET stock = 0 WHERE id = 5;\nROLLBACK TO SAVEPOINT before_toys;\nCOMMIT;\nSELECT id, stock FROM products WHERE id IN (4, 5) ORDER BY id"
+      "postgresql": "BEGIN;\nUPDATE products SET stock = 50 WHERE id = 4;\nSAVEPOINT before_toys;\nUPDATE products SET stock = 0 WHERE id = 5;\nROLLBACK TO SAVEPOINT before_toys;\nCOMMIT;\nSELECT id, stock FROM products WHERE id IN (4, 5) ORDER BY id",
+      "sqlserver": "BEGIN TRANSACTION;\nUPDATE products SET stock = 50 WHERE id = 4;\nSAVE TRANSACTION before_toys;\nUPDATE products SET stock = 0 WHERE id = 5;\nROLLBACK TRANSACTION before_toys;\nCOMMIT;\nSELECT id, stock FROM products WHERE id IN (4, 5) ORDER BY id"
      },
      "columns": [
       "id",
@@ -41317,7 +41453,8 @@
     {
      "sql": {
       "mysql": "SELECT 'age(datfrozenxid)' AS watch",
-      "postgresql": "SELECT 'age(datfrozenxid)' AS watch"
+      "postgresql": "SELECT 'age(datfrozenxid)' AS watch",
+      "sqlserver": "SELECT 'age(datfrozenxid)' AS watch"
      },
      "columns": [
       "watch"
@@ -41684,7 +41821,8 @@
    "examples": [
     {
      "sql": {
-      "all": "SELECT id FROM orders ORDER BY id DESC LIMIT 2"
+      "all": "SELECT id FROM orders ORDER BY id DESC LIMIT 2",
+      "sqlserver": "SELECT TOP (2) id FROM orders ORDER BY id DESC"
      },
      "columns": [
       "id"
@@ -41889,7 +42027,8 @@
     {
      "sql": {
       "mysql": "CREATE INDEX lab_ix_email ON lab_customers (email) ALGORITHM=INPLACE LOCK=NONE",
-      "postgresql": "CREATE INDEX lab_ix_email ON lab_customers (email)"
+      "postgresql": "CREATE INDEX lab_ix_email ON lab_customers (email)",
+      "sqlserver": "CREATE INDEX lab_ix_email ON lab_customers (email) WITH (ONLINE = ON)"
      },
      "changed": "ok"
     }
@@ -41977,7 +42116,8 @@
     {
      "sql": {
       "mysql": "SELECT 'ROW' AS mysql_default_binlog_format",
-      "postgresql": "SELECT 'ROW' AS mysql_default_binlog_format"
+      "postgresql": "SELECT 'ROW' AS mysql_default_binlog_format",
+      "sqlserver": "SELECT 'ROW' AS mysql_default_binlog_format"
      },
      "columns": [
       "mysql_default_binlog_format"
@@ -42452,7 +42592,8 @@
     {
      "sql": {
       "mysql": "SELECT id FROM employees WHERE commission <=> NULL ORDER BY id",
-      "postgresql": "SELECT id FROM employees WHERE commission IS NOT DISTINCT FROM NULL ORDER BY id"
+      "postgresql": "SELECT id FROM employees WHERE commission IS NOT DISTINCT FROM NULL ORDER BY id",
+      "sqlserver": "SELECT id FROM employees WHERE commission IS NOT DISTINCT FROM NULL ORDER BY id"
      },
      "columns": [
       "id"
@@ -42551,7 +42692,8 @@
     {
      "sql": {
       "mysql": "SELECT JSON_UNQUOTE(JSON_EXTRACT('{\"city\": \"Pune\"}', '$.city')) AS city",
-      "postgresql": "SELECT '{\"city\": \"Pune\"}'::jsonb->>'city' AS city"
+      "postgresql": "SELECT '{\"city\": \"Pune\"}'::jsonb->>'city' AS city",
+      "sqlserver": "SELECT JSON_VALUE('{\"city\": \"Pune\"}', '$.city') AS city"
      },
      "columns": [
       "city"
@@ -42642,7 +42784,8 @@
     {
      "sql": {
       "mysql": "SELECT id, name FROM departments WHERE id = 4",
-      "postgresql": "SELECT id, name FROM departments WHERE id = 4"
+      "postgresql": "SELECT id, name FROM departments WHERE id = 4",
+      "sqlserver": "UPDATE departments SET location = 'Mumbai' OUTPUT inserted.id, inserted.name WHERE id = 4"
      },
      "columns": [
       "id",
@@ -42740,7 +42883,8 @@
     {
      "sql": {
       "mysql": "SELECT DATABASE() IS NOT NULL AS has_db",
-      "postgresql": "SELECT current_database() IS NOT NULL AS has_db"
+      "postgresql": "SELECT current_database() IS NOT NULL AS has_db",
+      "sqlserver": "SELECT CASE WHEN DB_NAME() IS NOT NULL THEN 1 ELSE 0 END AS has_db"
      },
      "columns": [
       "has_db"
@@ -43266,7 +43410,8 @@
    "examples": [
     {
      "sql": {
-      "all": "WITH d AS (SELECT id, amount - LAG(amount) OVER (ORDER BY id) AS change_amt FROM orders) SELECT id, SUM(change_amt) OVER (ORDER BY id) AS running_change FROM d ORDER BY id LIMIT 3"
+      "all": "WITH d AS (SELECT id, amount - LAG(amount) OVER (ORDER BY id) AS change_amt FROM orders) SELECT id, SUM(change_amt) OVER (ORDER BY id) AS running_change FROM d ORDER BY id LIMIT 3",
+      "sqlserver": "WITH d AS (SELECT id, amount - LAG(amount) OVER (ORDER BY id) AS change_amt FROM orders) SELECT TOP (3) id, SUM(change_amt) OVER (ORDER BY id) AS running_change FROM d ORDER BY id"
      },
      "columns": [
       "id",
@@ -43359,7 +43504,8 @@
     {
      "sql": {
       "postgresql": "SELECT '{\"b\": 1, \"a\": 2, \"a\": 3}'::jsonb ->> 'a' AS a_value",
-      "mysql": "SELECT JSON_UNQUOTE(JSON_EXTRACT('{\"b\": 1, \"a\": 3}', '$.a')) AS a_value"
+      "mysql": "SELECT JSON_UNQUOTE(JSON_EXTRACT('{\"b\": 1, \"a\": 3}', '$.a')) AS a_value",
+      "sqlserver": "SELECT JSON_VALUE('{\"b\": 1, \"a\": 3}', '$.a') AS a_value"
      },
      "columns": [
       "a_value"
@@ -43448,7 +43594,8 @@
     {
      "sql": {
       "mysql": "SELECT CASE WHEN @@port = 3306 THEN 'default port' ELSE 'changed' END AS port_setting",
-      "postgresql": "SELECT CASE WHEN current_setting('port') = '5432' THEN 'default port' ELSE 'changed' END AS port_setting"
+      "postgresql": "SELECT CASE WHEN current_setting('port') = '5432' THEN 'default port' ELSE 'changed' END AS port_setting",
+      "sqlserver": "SELECT CASE WHEN CAST(CONNECTIONPROPERTY('local_tcp_port') AS INT) = 1433 THEN 'default port' ELSE 'changed' END AS port_setting"
      },
      "columns": [
       "port_setting"

@@ -363,23 +363,28 @@ LABELS = {
            "First look at what will change (preview)", "change": "Then the change (run it inside a transaction; keep a backup)",
            "notes": "general SQL guidance, not lab-tested on", "related": "Related", "unknown":
            "I don't have a checked answer for that concept yet, so I won't guess. I've noted the question so DBaba learns it.",
-           "near": "Closest things I can explain now:", "for": "for", "lab": "run on MariaDB and PostgreSQL", "lab_sqlite": "run on SQLite"},
+           "near": "Closest things I can explain now:", "for": "for", "lab": "run on MariaDB and PostgreSQL", "lab_sqlite": "run on SQLite",
+           "lab_sqlserver": "run on SQL Server 2022"},
     "hinglish": {"example": "Example", "result": "Result", "mistake": "Aam galti", "engines": "Database ka farak", "preview":
                  "Pehle dekho kya badlega (preview)", "change": "Phir badlaav (transaction mein chalao; backup rakho)",
                  "notes": "general SQL samajh, lab mein test nahi hua:", "related": "Ye bhi dekho", "unknown":
                  "Is concept ka jaancha hua jawab abhi mere paas nahi hai, isliye andaza nahi lagaunga. Sawaal note kar liya hai taaki DBaba ise seekhe.",
-                 "near": "Abhi ye samjha sakta hoon:", "for": "", "lab": "MariaDB aur PostgreSQL pe chalaya", "lab_sqlite": "SQLite pe chalaya"},
+                 "near": "Abhi ye samjha sakta hoon:", "for": "", "lab": "MariaDB aur PostgreSQL pe chalaya", "lab_sqlite": "SQLite pe chalaya",
+                 "lab_sqlserver": "SQL Server 2022 pe chalaya"},
     "hindi": {"example": "उदाहरण", "result": "नतीजा", "mistake": "आम गलती", "engines": "डेटाबेस का फ़र्क", "preview":
               "पहले देखिए क्या बदलेगा (preview)", "change": "फिर बदलाव (transaction में चलाइए; backup रखिए)",
               "notes": "सामान्य SQL समझ, लैब में जाँचा नहीं गया:", "related": "यह भी देखें", "unknown":
               "इस concept का जाँचा हुआ जवाब अभी मेरे पास नहीं है, इसलिए अंदाज़ा नहीं लगाऊँगा। सवाल नोट कर लिया है ताकि DBaba इसे सीखे।",
-              "near": "अभी ये समझा सकता हूँ:", "for": "", "lab": "MariaDB और PostgreSQL पर चलाया", "lab_sqlite": "SQLite पर चलाया"},
+              "near": "अभी ये समझा सकता हूँ:", "for": "", "lab": "MariaDB और PostgreSQL पर चलाया", "lab_sqlite": "SQLite पर चलाया",
+              "lab_sqlserver": "SQL Server 2022 पर चलाया"},
 }
 
 
 def _sql_for(ex: dict, engine: str | None) -> list[tuple[str, str]]:
     """[(label, sql)] of the example for the named engine, or each engine's version when they differ."""
     sql = ex.get("sql") or {}
+    if engine == "sqlserver" and "sqlserver" in sql:  # SQL Server's own T-SQL version (run on SQL Server in the lab)
+        return [("", sql["sqlserver"])]
     if "all" in sql:
         return [("", sql["all"])]
     if set(sql) == {"sqlite"}:                        # a SQLite concept's example (E1): written in SQLite's own words
@@ -387,7 +392,20 @@ def _sql_for(ex: dict, engine: str | None) -> list[tuple[str, str]]:
     fam = {"mysql": "mysql", "mariadb": "mysql", "postgresql": "postgresql"}.get(engine or "")
     if fam and fam in sql:
         return [("", sql[fam])]
-    return [({"mysql": "MySQL / MariaDB", "postgresql": "PostgreSQL"}.get(k, k), v) for k, v in sql.items()]
+    return [({"mysql": "MySQL / MariaDB", "postgresql": "PostgreSQL"}.get(k, k), v) for k, v in sql.items() if k != "sqlserver"]
+
+
+def _rows(ex: dict, engine: str | None):
+    """The stored rows of an example: SQL Server's own where it rightly answers differently and the person asked about it."""
+    if engine == "sqlserver" and ex.get("sqlserver_result") is not None:
+        return ex["sqlserver_result"]
+    return ex.get("result")
+
+
+def _ran(ex: dict, engine: str | None, L: dict) -> str:
+    if set(ex.get("sql") or {}) == {"sqlite"}:
+        return L["lab_sqlite"]
+    return L["lab_sqlserver"] if engine == "sqlserver" else L["lab"]
 
 
 def _result(rows: list, cols: list) -> str:
@@ -424,12 +442,12 @@ def answer(m: dict, text: str) -> tuple[str, list[str]]:
             out.append("")
             out.append(f"{L['change']}:")
         else:
-            ran = L["lab_sqlite"] if set(ex.get("sql") or {}) == {"sqlite"} else L["lab"]
+            ran = _ran(ex, eng, L)
             out.append(f"{L['example']}{(' — ' + head) if head else ''} ({ran}):")
         for lab, q in _sql_for(ex, eng):
             out.append((f"-- {lab}\n" if lab else "") + q)
-        if ex.get("result") is not None:
-            out.append(f"{L['result']}:\n{_result(ex['result'], ex.get('columns') or [])}")
+        if _rows(ex, eng) is not None:
+            out.append(f"{L['result']}:\n{_result(_rows(ex, eng), ex.get('columns') or [])}")
         elif isinstance(ex.get("changed"), int) and ex.get("preview"):
             out.append({"en": f"Rows changed: {ex['changed']}", "hinglish": f"Badli rows: {ex['changed']}",
                         "hindi": f"बदली rows: {ex['changed']}"}[lang])
@@ -475,8 +493,8 @@ def card(m: dict, text: str) -> dict | None:
         if ex.get("preview"):
             item["preview"] = {"sql": [{"label": lab, "query": q} for lab, q in _sql_for({"sql": ex["preview"]}, eng)],
                                "columns": ex.get("preview_columns") or [], "rows": ex.get("preview_result") or []}
-        if ex.get("result") is not None:
-            item["columns"], item["rows"] = ex.get("columns") or [], ex["result"]
+        if _rows(ex, eng) is not None:
+            item["columns"], item["rows"] = ex.get("columns") or [], _rows(ex, eng)
         elif isinstance(ex.get("changed"), int):
             item["changed"] = ex["changed"]
         exs.append(item)
@@ -490,4 +508,5 @@ def card(m: dict, text: str) -> dict | None:
     return {"id": c["id"], "lang": lang, "title": c["title"].get(lang) or c["title"]["en"], "answer": c["answer"][lang],
             "mistake": c["mistake"][lang], "examples": exs, "engines": diffs,
             "labels": {**{k: L[k] for k in ("example", "result", "mistake", "engines", "preview", "change", "lab")},
+                       **({"lab": L["lab_sqlserver"]} if eng == "sqlserver" else {}),
                        **({"lab": L["lab_sqlite"]} if exs and all(set(e.get("sql") or {}) == {"sqlite"} for e in c.get("examples", [])) else {})}}

@@ -215,6 +215,12 @@ def _type(m: str, i: int):
     return base, args, extra, i + k
 
 
+# `key NVARCHAR(50) NOT NULL`: a column whose name is the word key or index, followed by a data type (sizes are numbers or MAX)
+COL_NAMED_KEY_RE = re.compile(r"\s*(?:key|index)\s+(?:int|integer|bigint|smallint|tinyint|n?varchar|n?char|n?text|date|datetime2?|"
+                              r"datetimeoffset|time|timestamp|decimal|numeric|bit|float|real|money|uniqueidentifier|varbinary|binary|"
+                              r"json|boolean|bool|serial|bigserial|uuid)\b(?!\s*\((?!\s*(?:\d|max\b)))", re.I)
+
+
 def read_design(sql: str) -> dict:
     """Every CREATE TABLE in the script with its columns, keys, links and options (positions are in the original text), plus
     the CREATE INDEX / ALTER TABLE statements that add keys later."""
@@ -236,6 +242,8 @@ def read_design(sql: str) -> dict:
             item = m[s:e]
             t["items"].append((s, e))
             cm2 = CONSTRAINT_RE.match(item)
+            if cm2 and COL_NAMED_KEY_RE.match(item):
+                cm2 = None                                   # a column named key/index (`key NVARCHAR(50)`), not an index
             if cm2:
                 kind = re.sub(r"\s+", " ", cm2.group(2).lower()).strip()
                 par = item.find("(")
@@ -334,7 +342,12 @@ def _led(t: dict, design: dict, col: str) -> bool:
 def schema(sql: str, intent: str, F) -> list:
     """[(Finding, [edits])] for a script that makes tables."""
     try:
-        return _schema(sql, intent, F)
+        found = _schema(sql, intent, F)
+        if _own_words():                              # SQL Server's own table facts (E2 night 3) in place of MySQL/PostgreSQL's
+            from app.products.dbaba import sqlmssql
+
+            found = sqlmssql.design(sql, read_design(sql), F, found)
+        return found
     except Exception:  # noqa: BLE001 - a design shape this reader doesn't know: say nothing rather than something wrong
         return []
 

@@ -27,7 +27,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.0"
+VERSION = "1.1"
 CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "goal_connector.json")
 MAX_EXPORT_ROWS = 100_000
 MAX_EXPORT_BYTES = 20 * 1024 * 1024
@@ -541,12 +541,14 @@ class Driver:
             m.pop("fingerprint", None)
         return {"original": orig, "candidates": cands, "tables": tables}
 
-    def checks(self, queries):
-        """Run a playbook's read-only checks. Each one on its own: one failing check doesn't stop the rest."""
+    def checks(self, queries, rows=50):
+        """Run a playbook's read-only checks. Each one on its own: one failing check doesn't stop the rest.
+        rows: how many rows each may return (50, or up to 5000 for the full audit's catalog lists)."""
         out = []
+        cap = max(1, min(int(rows or 50), 5000))
         for sql in list(queries)[:10]:
             try:
-                cols, rows = self.rows(safe_sql(sql), limit=50)
+                cols, rows = self.rows(safe_sql(sql), limit=cap)
                 hidden = secret_columns(cols)
                 out.append({"columns": cols, "rows": [mask_row([clean(v) for v in r], hidden) for r in rows]})
             except Exception as exc:  # noqa: BLE001
@@ -987,7 +989,7 @@ def handle(db, job, export_path=None, writer=None):
     if kind == "plan":
         return db.plan_change(payload.get("sql", ""))
     if kind == "checks":
-        return {"results": db.checks(payload.get("queries") or [])}
+        return {"results": db.checks(payload.get("queries") or [], payload.get("rows") or 50)}
     if kind == "optimize":
         return db.optimize(payload.get("sql", ""), payload.get("rewrites") or [], payload.get("index_tables") or [])
     if kind in ("change", "undo"):

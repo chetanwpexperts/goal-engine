@@ -28,7 +28,7 @@ from app.engine.mind import packs
 
 
 EXPORT_DIR = Path(__file__).resolve().parents[3] / "data" / "exports"
-JOB_KINDS = ("schema", "query", "export", "explain", "health", "live", "plan", "change", "undo", "checks", "optimize")
+JOB_KINDS = ("schema", "query", "export", "explain", "health", "live", "plan", "change", "undo", "checks", "optimize", "audit")
 PLAN_TTL = timedelta(minutes=10)      # Apply must follow a fresh preview
 UNDO_TTL = timedelta(days=7)
 MAX_OPEN_JOBS = 4            # per user at once: keeps our server and theirs light
@@ -152,7 +152,8 @@ def normalize_sql(sql: str) -> str:
 
 
 def default_summary(kind: str, payload: dict) -> str:
-    return {"schema": "Read the table list", "health": "Health check", "live": "Live view"}.get(kind) or \
+    return {"schema": "Read the table list", "health": "Health check", "live": "Live view",
+            "audit": "Full audit (read-only)"}.get(kind) or \
         f"{ {'query': 'Query', 'export': 'Excel', 'explain': 'EXPLAIN'}.get(kind, kind) } · {normalize_sql(payload.get('sql', ''))}"
 
 
@@ -198,6 +199,14 @@ def queue(db: Session, connector: Connector, kind: str, payload: dict | None = N
             return same                    # one live view at a time, however often the screen asks
     if len([j for j in open_jobs if j.created_at > utcnow() - JOB_TTL]) >= MAX_OPEN_JOBS and kind != "schema":
         raise DatabaseError("A few jobs are still running on this database. Try again in a moment")
+    if kind == "audit" and connector.kind != "direct":     # a connector: our server replays the report over its checks
+        from app.products.dbaba import audit
+
+        job = ConnectorJob(connector_id=connector.id, agent_id=agent_id, kind=kind, payload=dumps({"cache": {}, "waiting": []}),
+                           status="running", summary=default_summary(kind, payload))
+        db.add(job)
+        db.commit()
+        return audit.advance(db, job)
     job = ConnectorJob(connector_id=connector.id, agent_id=agent_id, kind=kind, payload=dumps(payload), status="queued",
                        summary=(summary or default_summary(kind, payload))[:300])
     db.add(job)
@@ -393,8 +402,8 @@ def wants_database(goal: Goal | None, text: str) -> bool:
             # the reader wasn't sure it's about a slow query ('how can I connect my database' scores a coin flip),
             # nothing slow or failing was said, and it's about the database itself, not a query: the database agent
             return True
-        return bool(re.search(r"\b(health|size|tables|connections|kitna bada|poora database)\b", text or "", re.I)) and \
-            not QUERY_TALK.search(text or "")
+        return bool(re.search(r"\b(health|size|tables|connections|kitna bada|poora database)\b", text or "", re.I) or
+                    (AUDIT_TALK.search(text or "") and DB_WORDS.search(text or ""))) and not QUERY_TALK.search(text or "")
     return goal.intent == "db_automation" or bool(DB_WORDS.search(text or ""))
 
 
@@ -465,10 +474,39 @@ def later_parts(text: str) -> list[str]:
     return out
 
 
+# a whole-database check: everything wrong, not one query (an audit is read-only; fixes wait for approval)
+AUDIT_TALK = re.compile(r"\b(audit\w*|health ?check|check ?up|what(?:'?s| is| are)? (?:wrong|the problems?|the issues?)|"
+                        r"kya (?:problem|dikkat|gadbad|galat|issue)\w*|gadbad|problems?|issues?|security|secure|safe|"
+                        r"vulnerab\w*|review|everything|sab ?kuch|poora (?:database )?check|"
+                        r"(?:check|scan|inspect|examine)\s+(?:karo|kar do|(?:my|our|the|mera|meri|hamara|hamari|this|whole)\s+"
+                        r"(?:\w+\s+){0,2}?(?:database|db|server|instance|setup|mysql|mariadb|postgres\w*))|"
+                        r"database (?:check|jaanch|jaach))\b", re.I)
+
+
+MSSQL_NAMED = re.compile(r"\b(sql ?server|mssql|ms ?sql|t-?sql|azure sql)\b", re.I)   # the connector reads MySQL / MariaDB / PostgreSQL
+HOW_TO = re.compile(r"^\W*(how (?:to|do i|do you|do we|can i|can we)|kaise|what(?:'s| is) the (?:command|query|syntax|way))\b|"
+                    r"\b(?:is it|is that|would it be) (?:safe|secure|ok|okay|fine|good|better|possible) to\b", re.I)
+WHOLE_DB = re.compile(r"\b(database|databases|db|dbs|server|instance|setup|mysql|mariadb|postgres\w*|schema)\b", re.I)
+
+
+def whole_audit(text: str) -> bool:
+    """The whole database checked, not one query, table or pasted error: 'audit our MySQL database', 'mera database
+    check karo, kya problem hai', 'what is wrong with my mariadb server'."""
+    from app.products.shared.core import query_in
+
+    t = text or ""
+    if HOW_TO.search(t):              # "how to check the current user in mysql", "is it safe to drop an index": a question
+        return False
+    return bool(AUDIT_TALK.search(t) and WHOLE_DB.search(t) and not re.search(r"\btables?\b", t, re.I)
+                and not query_in(t) and not SQL_TEXT.search(t))
+
+
 def detect_mode(text: str) -> str:
     t = (text or "").lower()
     if re.search(r"\b(report)\b", t) and re.search(r"\b(roz|daily|har din|weekly|har hafte|monthly|every|subah|schedule|email)\b", t):
         return "report"
+    if AUDIT_TALK.search(t) and not HOW_TO.search(t) and not re.search(r"\b(excel|csv|export|download|sheet|nikaal|nikal)\b", t):
+        return "audit"
     if re.search(r"\b(excel|csv|export|download|sheet|nikaal|nikal)\b", t):
         return "export"
     if re.search(r"\b(slow|health|size|speed|heavy|load|performance|index)\b", t):
@@ -490,6 +528,8 @@ MODE_TEXT = {
     "export": ("Database se data Excel/CSV mein nikaalo", "Get data from your database into Excel/CSV"),
     "report": ("Database ki report schedule pe email karo", "Email a database report on a schedule"),
     "health": ("Database ki health aur slow queries check karo", "Check database health and slow queries"),
+    "audit": ("Poore database ka audit (sirf padhna): security, speed, indexes, backups, settings",
+              "Audit the whole database (read-only): security, speed, indexes, backups, settings"),
     "backup": ("Database backup (agla level, jald aa raha)", "Database backups (next level, coming soon)"),
     "write": ("Data badalna (agla level, har badlaav approval ke saath)", "Changing data (next level, every change approved)"),
 }
@@ -506,6 +546,11 @@ def blocks(mode: str, hi: bool) -> list[dict]:
         steps += [{"kind": "think", "text": "Report ki query chuno aur preview dekho" if hi else "Choose the report query and preview it"},
                   {"kind": "when", "text": "Aapke chune samay pe chalega" if hi else "Runs on the schedule you choose"},
                   {"kind": "do", "text": "CSV report aapko email karunga" if hi else "Email you the CSV report"}]
+    elif mode == "audit":
+        steps += [{"kind": "check", "text": "Abhi ki problems, security, slow queries, indexes, tables, settings aur backups check karunga"
+                   if hi else "Check problems right now, security, slow queries, indexes, tables, settings and backups"},
+                  {"kind": "do", "text": "Har problem ki wajah aur uska fix dunga; koi fix aapki approval ke bina nahi chalega" if hi
+                   else "Give the reason and the fix for each problem; no fix runs without your approval"}]
     elif mode == "health":
         steps += [{"kind": "check", "text": "Sabse badi tables, slow queries, connections aur indexes check karunga" if hi
                    else "Check the biggest tables, slow queries, connections and indexes"},
@@ -975,9 +1020,10 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
             goal.missing_info, goal.pending = "[]", None
             db.commit()
             return out, [], "concept"
-    if sqlwrite.is_request(text):         # 'write a query to ...': the query, built from the words (night S1)
+    whole = whole_audit(text)             # 'audit our database, tell me what is wrong': the full read-only report
+    if sqlwrite.is_request(text) and not whole:   # 'write a query to ...': the query, built from the words (night S1)
         return _write_turn(db, goal, text, turn.hi)
-    m = concept_question(text)
+    m = None if whole else concept_question(text)
     if m is not None:                     # a basic question gets its answer, never 'paste a query' / 'connect your database'
         return _concept_turn(db, goal, text, turn.hi, m)
     from app.products.dbaba.dbknow import brain as dbbrain
@@ -1000,6 +1046,8 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
     described = bool(reasoning.complaints(text)) and not _query_in(text)   # 'cannot connect', 'connect nahi ho raha'
     if described and not reasoning.evidence(text) and not reasoning.report(reasoning.diagnose(text), turn.hi):
         described = False                 # the core has no likely causes for it: the usual reply below
+    if whole:
+        described = False                 # 'what is wrong' about the whole database: the audit finds out, no guessing
     from app.products.dbaba import sqllock
 
     if reasoning.evidence(text) or described or sqllock.read_deadlock(text):   # an error / EXPLAIN / lock report, or a problem in words
@@ -1048,6 +1096,12 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
         reply = (f"Samjha: {seen}. " if turn.hi else f"Understood: {seen}. ") + (
             ("Database juda hua hai, card mein check shuru karo." if has else "Bas batao database kahan hai; judte hi main khud check karke wajah aur fix dhoondhunga.") if turn.hi
             else ("Your database is connected; start the check on the card." if has else "Just tell me where your database is; once it's connected I'll check it myself and find the cause and the fix."))
+    if MSSQL_NAMED.search(text or "") and mode in ("audit", "health", "explore", "export", "report"):
+        what = (MODE_TEXT[mode][0 if turn.hi else 1]).split(" (")[0]
+        reply = (f"{what}: SQL Server ke liye abhi nahi. Database judna aaj MySQL, MariaDB aur PostgreSQL ke liye hai. SQL Server "
+                 "ki query, error ya execution plan paste karo, woh main abhi check kar deta hoon." if turn.hi else
+                 f"{what}: not yet for SQL Server. Connecting a database works for MySQL, MariaDB and PostgreSQL today. "
+                 "Paste a SQL Server query, error or execution plan and I'll check that now.")
     return reply, [], "agent_plan"
 
 

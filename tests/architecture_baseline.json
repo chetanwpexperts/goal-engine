@@ -38,7 +38,7 @@
     "app/products/dbaba/local/dbconn.py:reason",
     "app/products/dbaba/local/dbconn.py:via",
     "app/products/dbaba/local/jobs.py:settings",
-    "app/products/dbaba/local/report.py:scan",
+    "app/products/dbaba/local/report.py:scan_conn",
     "app/products/dbaba/local/server.py:make_app.change_database.apply",
     "app/products/dbaba/local/server.py:make_app.state",
     "app/products/dbaba/sqlpuzzle.py:_aggs",

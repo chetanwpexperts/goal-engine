@@ -261,6 +261,15 @@ def run_job(job_id: int) -> None:
             try:
                 if job.kind in ("change", "undo"):
                     data = _write_job(db, connector, job)
+                elif job.kind == "audit":                 # the whole read-only report, on our side
+                    from app.products.dbaba import audit
+
+                    details = decrypt(connector.secret or "")
+                    conn = _open(details)
+                    try:
+                        data = audit.direct(conn, connector, details)
+                    finally:
+                        _close(conn)
                 else:
                     conn = _open(decrypt(connector.secret or ""))
                     try:

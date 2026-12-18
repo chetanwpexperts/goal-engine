@@ -125,7 +125,8 @@ def _gather_pg(conn) -> dict:
     g["vars"] = _try(lambda: {k: (v, u) for k, v, u in r(
         "SELECT name, setting, unit FROM pg_settings WHERE name IN ('shared_buffers', 'max_connections', 'autovacuum', "
         "'listen_addresses', 'ssl', 'password_encryption', 'archive_mode', 'wal_level', 'work_mem', 'server_version')")[1]})
-    g["started"] = _try(lambda: r("SELECT now() - COALESCE(stats_reset, pg_postmaster_start_time()), deadlocks FROM pg_stat_database "
+    g["started"] = _try(lambda: r("SELECT EXTRACT(EPOCH FROM now() - COALESCE(stats_reset, pg_postmaster_start_time()))::bigint, deadlocks "
+                                  "FROM pg_stat_database "
                                   "WHERE datname = current_database()")[1][0])
     g["indexes"] = _try(lambda: [list(x) for x in r(
         "SELECT c.relname, i.relname, k.n, a.attname, NOT x.indisunique FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid "
@@ -187,8 +188,21 @@ def structure(conn, engine: str, tables) -> str:
                 out.append(f"CREATE TABLE {t} (\n{body}\n);")
                 for (idef,) in conn.rows("SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = %s", (t,))[1]:
                     out.append(idef + ";")
-            else:
-                out.append(conn.rows(f"SHOW CREATE TABLE `{t}`")[1][0][1] + ";")
+            else:                              # information_schema, not SHOW CREATE, so a connector's read-only check takes it
+                cols = conn.rows("SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = "
+                                 "DATABASE() AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", (t,))[1]
+                if not cols:
+                    continue
+                keys = {}
+                for name, uniq, col in conn.rows("SELECT INDEX_NAME, NON_UNIQUE, COLUMN_NAME FROM information_schema.STATISTICS WHERE "
+                                                 "TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s ORDER BY INDEX_NAME, SEQ_IN_INDEX",
+                                                 (t,))[1]:
+                    keys.setdefault(name, [int(uniq or 0), []])[1].append(f"`{col}`")
+                lines = [f"  `{c}` {ty}{' NOT NULL' if nl == 'NO' else ''}" for c, ty, nl in cols]
+                for name, (uniq, kc) in keys.items():
+                    kind = "PRIMARY KEY" if name == "PRIMARY" else ("KEY" if uniq else "UNIQUE KEY") + f" `{name}`"
+                    lines.append(f"  {kind} ({','.join(kc)})")
+                out.append(f"CREATE TABLE `{t}` (\n" + ",\n".join(lines) + "\n);")
         except Exception:  # noqa: BLE001
             continue
     return "\n\n".join(out)
@@ -321,7 +335,8 @@ def judge(g: dict, engine: str, db: dict, ram: int | None = None, slow_checks=No
     if my and not _err(g.get("status")) and g.get("status"):
         up_days = int(g["status"].get("Uptime", 0)) / 86400
     elif not my and not _err(g.get("started")) and g.get("started") and g["started"][0] is not None:
-        up_days = g["started"][0].total_seconds() / 86400
+        up = g["started"][0]                    # seconds (a connector sends numbers, not intervals)
+        up_days = (up.total_seconds() if hasattr(up, "total_seconds") else float(up)) / 86400
     flagged = set(_dups)
     if use and not _err(use) and up_days is not None:
         unused = [(t, ix) for t, ix, n in use if int(n or 0) == 0 and ix != "PRIMARY"
@@ -434,7 +449,7 @@ def judge(g: dict, engine: str, db: dict, ram: int | None = None, slow_checks=No
                                            "password_encryption = md5.", "Use scram-sha-256: md5 is the old, weaker method.",
                                            "ALTER SYSTEM SET password_encryption = 'scram-sha-256';  -- then set each password again"))
 
-    if not _local(db):
+    if not _local(db) or db.get("via") == "connector":
         items["settings"].append(_remote_note(db))
 
     # ---- backups
@@ -489,6 +504,10 @@ def _local(db: dict) -> bool:
 
 
 def _remote_note(db: dict) -> dict:
+    if db.get("via") == "connector":
+        return _item("memory_unseen", "info", "Memory settings not compared with the server's memory",
+                     "The connector doesn't send how much memory the server has, so the buffer settings weren't compared with it.",
+                     "Run DBaba's own app on the database server to have the memory advice checked too.")
     via = "through SSH" if db.get("ssh") else "over the network"
     return _item("memory_unseen", "info", "Memory settings not compared with the server's memory",
                  f"DBaba reaches this database {via} from another computer, so it can't see how much memory the server has.",

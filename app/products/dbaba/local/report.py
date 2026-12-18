@@ -30,6 +30,11 @@ def _item(iid, severity, title, what, why, sql=None):
             "fix": {"sql": sql, "needs_approval": True} if sql else None}
 
 
+def _unread(iid, title, exc):
+    return _item(iid, "info", title, f"DBaba couldn't read this: {str(exc)[:200]}.",
+                 "Not checked is not the same as fine: it is listed so nothing is assumed.")
+
+
 def _connections(conn, engine):
     if engine == "postgresql":
         used = int(conn.rows("SELECT count(*) FROM pg_stat_activity")[1][0][0])
@@ -64,6 +69,23 @@ def scan(db: dict, thresholds: dict | None = None) -> dict:
                                   "Nothing else can be checked until DBaba can connect."))
         return _finish(now, engine, items, version="")
     try:
+        items, version = scan_conn(conn, engine, db, thresholds, ram=checks_memory())
+    finally:
+        dbconn.close(conn)
+    return _finish(now, engine, items, version=version)
+
+
+def checks_memory():
+    from app.products.dbaba.local import checks
+
+    return checks.memory()
+
+
+def scan_conn(conn, engine: str, db: dict, thresholds: dict | None = None, ram: int | None = None):
+    """Every check on an open connection (the local app's, Goal Engine's server-side one, or a connector's replay);
+    returns (items by section, server version)."""
+    items: dict[str, list] = {k: [] for k, _ in SECTIONS}
+    for _ in (1,):                              # (one pass; kept as a block so the checks read top to bottom)
         version = conn.version()
         used, limit = _connections(conn, engine)
         if limit:
@@ -73,13 +95,30 @@ def scan(db: dict, thresholds: dict | None = None) -> dict:
                 items["now"].append(_item("connections", sev, f"{used} of {limit} connections in use",
                                           f"The server allows {limit} connections at once and {used} are open.",
                                           "When the limit is reached, new visitors and jobs are refused ('Too many connections')."))
-        for qid, user, secs, text in _long_running(conn, engine):
+        try:
+            running = _long_running(conn, engine)
+        except Exception as exc:  # noqa: BLE001 - not every user may see other sessions
+            if getattr(exc, "replay_miss", False):
+                raise
+            running = []
+            items["now"].append(_item("running_unread", "info", "Long-running queries not checked",
+                                      f"This user can't read the running sessions ({str(exc)[:160]}).",
+                                      "MySQL / MariaDB: GRANT PROCESS ON *.* TO the DBaba user. PostgreSQL: GRANT pg_monitor."))
+        for qid, user, secs, text in running:
             kill = f"SELECT pg_cancel_backend({int(qid)});" if engine == "postgresql" else f"KILL QUERY {int(qid)};"
             items["now"].append(_item(f"long_{qid}", "warning", f"A query has run for {int(secs)} s",
                                       f"User {user} is running: {dbconn.gc.shape(text)[:200]}",
                                       "A long query can hold locks that make other queries wait.", kill))
-        schema = conn.schema()["tables"]
-        if engine == "postgresql":           # the connector's PostgreSQL schema has no key flags: ask pg_constraint
+        try:
+            schema = conn.schema()["tables"]
+        except Exception as exc:  # noqa: BLE001 - e.g. an older connector reads only part of a long table list
+            if getattr(exc, "replay_miss", False):
+                raise
+            schema = []
+            items["tables"].append(_unread("tables_unread", "Tables not checked", exc))
+        if not schema:
+            nopk = set()
+        elif engine == "postgresql":           # the connector's PostgreSQL schema has no key flags: ask pg_constraint
             nopk = {r[0] for r in conn.rows(
                 "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' "
                 "AND n.nspname = current_schema() AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid "
@@ -95,7 +134,12 @@ def scan(db: dict, thresholds: dict | None = None) -> dict:
                                                  f"{t['name']} ({t['rows']:,} rows) has no column that names each row uniquely.",
                                                  "Without one, duplicate rows creep in, replication and some tools slow down, "
                                                  "and one row can't be changed or deleted safely.", add))
-        health = conn.health()
+        try:
+            health = conn.health() if schema else {}
+        except Exception as exc:  # noqa: BLE001
+            if getattr(exc, "replay_miss", False):
+                raise
+            health = {}
         for k, c in enumerate(health.get("checks", [])):
             if c.get("level") == "warn" and "primary key" not in c["text"]:
                 if "slow quer" in c["text"]:          # the server's own count: background for the slow-query section
@@ -112,18 +156,16 @@ def scan(db: dict, thresholds: dict | None = None) -> dict:
                                            f"The user '{db.get('user')}' has rights to change or delete rows.",
                                            "DBaba only reads, so a read-only user (SELECT only) means a mistake or a stolen "
                                            "password can't change anything."))
-        _deep(conn, engine, db, items, thresholds)
+        _deep(conn, engine, db, items, thresholds, ram)
         old = _support(engine, version)
         if old:
             items["security"].append(old)
         items["server"].append(_item("version", "info", f"{'PostgreSQL' if engine == 'postgresql' else 'MariaDB' if 'mariadb' in version.lower() else 'MySQL'} {version.split('-')[0].split(' ')[0]}",
                                      f"Server version {version}; {len(schema)} tables in {db.get('name')}.", "For reference."))
-    finally:
-        dbconn.close(conn)
-    return _finish(now, engine, items, version=version)
+    return items, version
 
 
-def _deep(conn, engine, db, items, thresholds=None):
+def _deep(conn, engine, db, items, thresholds=None, ram=None):
     """S5: the full checks (app/local/checks.py); a failure here never hides the rest of the report."""
     from app.products.dbaba.local import checks
 
@@ -135,8 +177,10 @@ def _deep(conn, engine, db, items, thresholds=None):
             if not checks.user_query(text) or len(slow_checks) >= ((thresholds or {}).get("slow_top") or checks.SLOW_TOP):
                 continue
             slow_checks[text] = _check_query(conn, engine, text)
-        found = checks.judge(g, engine, db, checks.memory(), slow_checks, **(thresholds or {}))
+        found = checks.judge(g, engine, db, ram, slow_checks, **(thresholds or {}))
     except Exception as exc:  # noqa: BLE001
+        if getattr(exc, "replay_miss", False):
+            raise                                   # a connector's replay: the next round reads it
         items["server"].append(_item("deep_failed", "info", "Some checks couldn't run",
                                      f"{type(exc).__name__}: {str(exc)[:200]}", "The rest of the report is still right."))
         return

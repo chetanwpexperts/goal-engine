@@ -612,9 +612,9 @@
     return `${n.toFixed(i ? 1 : 0)} ${u[i]}`;
   }
 
-  async function runJob(cid, body, onWait) {
+  async function runJob(cid, body, onWait, tries) {
     const job = await api(`/api/connectors/${cid}/jobs`, { method: "POST", body: JSON.stringify(body) });
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < (tries || 90); i++) {
       await sleep(i < 4 ? 800 : 1500);
       const j = await api(`/api/connector-jobs/${job.id}`);
       if (j.status === "done") return j;
@@ -681,6 +681,31 @@
       wrap.append(el("p", "cap", T(hi, "Sabse badi tables", "Biggest tables")));
       wrap.append(grid({ columns: [T(hi, "Table", "Table"), T(hi, "Rows", "Rows"), T(hi, "Size", "Size")],
                          rows: r.biggest.map((t) => [t.name, t.rows, fmtBytes(t.bytes)]) }));
+    }
+    return wrap;
+  }
+
+  // The full read-only audit: score, then each section worst first; a fix is shown, never run (needs approval)
+  function auditView(r, hi) {
+    const wrap = el("div", "result");
+    const sev = { critical: T(hi, "Gambhir", "Critical"), warning: T(hi, "Dhyan do", "Warning"), info: T(hi, "Jaankari", "Info") };
+    wrap.append(el("p", "result-head", T(hi, `Score ${r.score}/100 · ${r.version}`, `Score ${r.score}/100 · ${r.version}`)));
+    if (!r.sections || !r.sections.length) wrap.append(el("p", "fine", T(hi, "Koi problem nahi mili.", "No problems found.")));
+    for (const sec of r.sections || []) {
+      wrap.append(el("p", "cap", sec.title));
+      const ul = el("ul", "found");
+      for (const it of sec.items) {
+        const li = el("li", it.severity === "critical" ? "s3" : it.severity === "warning" ? "s2" : "s1");
+        li.append(el("div", "t", `${sev[it.severity] || ""} · ${it.title}`));
+        if (it.what && it.what !== it.title) li.append(el("div", "f", it.what));
+        if (it.why) li.append(el("div", "e", it.why));
+        if (it.fix && it.fix.sql) {
+          li.append(el("pre", "sql", it.fix.sql));
+          li.append(el("div", "e", T(hi, "Ye fix khud nahi chalega: aap dekh kar approve karo.", "This fix doesn't run by itself: you look at it and approve it.")));
+        }
+        ul.append(li);
+      }
+      wrap.append(ul);
     }
     return wrap;
   }
@@ -1826,10 +1851,15 @@
       say(T(hi, "Database check kar raha hoon…", "Checking the database…"));
       try { out.replaceChildren(healthView((await runJob(c.id, { kind: "health" })).result, hi)); } catch (err) { fail(err); }
     });
-    acts.append(hb);
+    const ab = el("button", a.mode === "audit" ? "btn solid" : "btn", T(hi, "Poora audit", "Full audit")); ab.type = "button";
+    ab.addEventListener("click", async () => {
+      say(T(hi, "Poora database padh raha hoon (sirf padhna)…", "Reading the whole database (read-only)…"));
+      try { out.replaceChildren(auditView((await runJob(c.id, { kind: "audit" }, null, 400)).result, hi)); } catch (err) { fail(err); }
+    });
+    if (a.mode === "audit") acts.append(ab, hb); else acts.append(hb, ab);
     if (a.mode !== "explore" && a.mode !== "export") acts.append(el("span"));
     pane.append(acts);
-    if (a.mode === "health" || a.mode === "report") pane.append(sql);
+    if (a.mode === "health" || a.mode === "audit" || a.mode === "report") pane.append(sql);
     pane.append(keep(`changes:${a.id}:${c.id}:${c.allow_changes ? 1 : 0}`, () => changesBox(c, a, hi)));
 
     if (a.mode === "report" && c.tables.length) {

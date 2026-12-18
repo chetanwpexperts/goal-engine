@@ -108,8 +108,72 @@ def run_server(kind: str, script: str) -> dict:
         b.conn.close()
 
 
+MSSQL_DB = "txn_lab"
+
+
+def _mssql():
+    import pymssql
+
+    return pymssql.connect(server="127.0.0.1", port=int(os.environ.get("TEST_MSSQL_PORT", "0") or 0), user="sa",
+                           password=os.environ.get("TEST_MSSQL_PASSWORD", "Ge-Test-2026!"), autocommit=True, login_timeout=5)
+
+
+def run_mssql(script: str) -> dict:
+    """SQL Server 2022 the way sqlcmd runs a script one statement at a time (autocommit, XACT_ABORT OFF, an error reported
+    and the next statement run). What is SAVED is read under SNAPSHOT isolation, so the read sees the last committed row
+    without waiting on the open transaction's locks."""
+    a, b = _mssql(), _mssql()
+    ca, cb = a.cursor(), b.cursor()
+    try:
+        ca.execute(f"IF DB_ID('{MSSQL_DB}') IS NULL CREATE DATABASE {MSSQL_DB}")
+        ca.execute(f"ALTER DATABASE {MSSQL_DB} SET ALLOW_SNAPSHOT_ISOLATION ON")
+        for c in (ca, cb):
+            c.execute(f"USE {MSSQL_DB}")
+        for t in ("lab_tx2", "lab_log", "lab_tx"):
+            ca.execute(f"DROP TABLE IF EXISTS {t}")
+        for s_ in SETUP:
+            ca.execute(s_)
+        errors = []
+        for stmt in split_script(script):
+            try:
+                ca.execute(stmt)
+                while ca.nextset():
+                    pass
+            except Exception as exc:  # noqa: BLE001 - the error is the lab's result
+                msg = exc.args[1] if len(exc.args) > 1 else exc.args[0] if exc.args else exc
+                if isinstance(msg, bytes):
+                    msg = msg.decode("utf-8", "replace")
+                msg = re.split(r"DB-Lib error message", str(msg))[0]
+                errors.append(_clean(msg.replace("\n", " ")))
+        ca.execute("SELECT @@TRANCOUNT")
+        is_open = ca.fetchone()[0] > 0
+        cb.execute("SET TRANSACTION ISOLATION LEVEL SNAPSHOT")
+
+        def read(q):
+            cb.execute(q)
+            return cb.fetchall()
+
+        try:
+            v, log = _saved(read), _log(read)
+        except Exception:  # noqa: BLE001 - a table changed by the open transaction can't be read in a snapshot
+            v, log = "locked", "locked"
+        cb.execute("IF @@TRANCOUNT > 0 COMMIT")
+        return {"v": v, "errors": errors, "warnings": [], "open": is_open, "log": log}
+    finally:
+        try:
+            ca.execute("IF @@TRANCOUNT > 0 ROLLBACK")
+            for t in ("lab_tx2", "lab_log", "lab_tx"):
+                ca.execute(f"DROP TABLE IF EXISTS {t}")
+        except Exception:  # noqa: BLE001
+            pass
+        a.close()
+        b.close()
+
+
 def run(engine: str, script: str) -> dict:
-    """engine: 'sqlite', 'mariadb' or 'postgresql'."""
+    """engine: 'sqlite', 'mariadb', 'postgresql' or 'sqlserver'."""
     if engine == "sqlite":
         return run_sqlite(script)
+    if engine == "sqlserver":
+        return run_mssql(script)
     return run_server("mysql" if engine == "mariadb" else "postgres", script)

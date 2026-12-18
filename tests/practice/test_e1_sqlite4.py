@@ -30,12 +30,12 @@ from app.products.dbaba.dbknow import engines as E
 from app.products.dbaba.dbknow import reasoning as R
 from tests.practice import txnlab as L
 
-ENGINE_FILE = {"sqlite": "sqlite", "mariadb": "mysql", "postgresql": "postgresql"}
+ENGINE_FILE = {"sqlite": "sqlite", "mariadb": "mysql", "postgresql": "postgresql", "sqlserver": "sqlserver"}
 
 
 def _servers() -> set:
     out = {"sqlite"}
-    for eng in ("mariadb", "postgresql"):
+    for eng in ("mariadb", "postgresql", "sqlserver"):
         try:
             L.run(eng, "SELECT 1")
             out.add(eng)

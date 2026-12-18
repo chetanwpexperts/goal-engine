@@ -2,7 +2,7 @@
   "name": "SQL Server",
   "notes_only": true,
   "family": "relational",
-  "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Night 3 lab-tested its table designs ('schema_rules', tests/practice/test_e2_sqlserver3.py). Transactions are still general SQL reasoning plus the notes below until night 4.",
+  "about": "E2 (SQL Server): night 1 lab-tested its error messages on SQL Server 2022 (Developer edition, a test copy; tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Night 2 lab-tested the other databases' words it refuses ('refuses') and the rewrites of MySQL/PostgreSQL queries into T-SQL ('port'), each run there (tests/practice/test_e2_sqlserver2.py). Night 3 lab-tested its table designs ('schema_rules', tests/practice/test_e2_sqlserver3.py). Night 4 lab-tested its transactions ('txn_rules', tests/practice/test_e2_sqlserver4.py).",
   "named": [
     "\\bsql\\s?server\\b",
     "\\bms\\s?sql\\b",
@@ -581,8 +581,8 @@
     ]
   },
   "proven_parts": {
-    "en": "its error messages (numbers, wording and fixes), the MySQL/PostgreSQL words it refuses (with rewrites) and its table designs (sizes, keys, reserved names, cascades, links, Unicode, dates), run on SQL Server 2022",
-    "hi": "iske error messages, MySQL/PostgreSQL ke shabd jo ye nahi maanta (rewrites ke saath) aur table designs, sab SQL Server 2022 pe chalaye"
+    "en": "its error messages (numbers, wording and fixes), the MySQL/PostgreSQL words it refuses (with rewrites), its table designs (sizes, keys, reserved names, cascades, links, Unicode, dates) and its transactions (BEGIN/COMMIT, savepoints, XACT_ABORT, isolation), run on SQL Server 2022",
+    "hi": "iske error messages, MySQL/PostgreSQL ke shabd jo ye nahi maanta (rewrites ke saath), table designs aur transactions, sab SQL Server 2022 pe chalaye"
   },
   "port": {
     "about": "What SQL Server refuses from other databases' SQL and how to say it in T-SQL; its DATEADD units and FORMAT codes. Every entry was run on SQL Server 2022 (Developer edition, lab: tests/practice/test_e2_sqlserver2.py).",
@@ -3141,6 +3141,238 @@
           "err",
           1702,
           "CREATE TABLE failed because column 'c1024' in table 't' exceeds the maximum of 1024 columns."
+        ]
+      ]
+    },
+    "proven": [
+      "sqlserver"
+    ]
+  },
+  "txn_rules": {
+    "about": "How SQL Server reads a transaction script (E2 night 4, app/products/dbaba/sqltxn.py), lab-run on SQL Server 2022 the way sqlcmd runs one statement at a time (autocommit, XACT_ABORT OFF, the defaults) by tests/practice/txnlab.py, run again by tests/practice/test_e1_sqlite4.py. A line wrapped in EXEC(N'...') is the script sent as one batch, the way an app or SSMS sends it.",
+    "nested_begin": {
+      "kind": "check",
+      "says": "SQL Server only counts a second BEGIN TRANSACTION (@@TRANCOUNT goes to 2): the inner COMMIT saves nothing, it just lowers the count, and one ROLLBACK undoes both parts (lab). With only one COMMIT the transaction stays open and nothing is saved (lab).",
+      "says_hi": "SQL Server doosre BEGIN TRANSACTION ko sirf ginta hai (@@TRANCOUNT 2): andar ka COMMIT kuch save nahi karta, aur ek ROLLBACK dono hisse wapas le leta hai.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 11 WHERE id = 1;\nBEGIN TRANSACTION;\nINSERT INTO lab_log VALUES (1, 'a');\nCOMMIT;\nROLLBACK;",
+          {
+            "v": 10,
+            "log": 0,
+            "errors": [],
+            "open": false
+          }
+        ],
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 11 WHERE id = 1;\nBEGIN TRANSACTION;\nINSERT INTO lab_log VALUES (1, 'a');\nCOMMIT;",
+          {
+            "v": 10,
+            "log": 0,
+            "errors": [],
+            "open": true
+          }
+        ]
+      ]
+    },
+    "end_without_begin": {
+      "kind": "error",
+      "error": "Msg 3902 / 3903 The COMMIT (ROLLBACK) TRANSACTION request has no corresponding BEGIN TRANSACTION",
+      "says": "Msg 3902 'The COMMIT TRANSACTION request has no corresponding BEGIN TRANSACTION' (3903 for ROLLBACK): with no BEGIN TRANSACTION each statement was already saved on its own, so the ROLLBACK undoes nothing (lab).",
+      "says_hi": "BEGIN TRANSACTION ke bina Msg 3902/3903: har statement pehle hi save ho chuka, ROLLBACK kuch wapas nahi karta.",
+      "lab": [
+        [
+          "UPDATE lab_tx SET v = 11 WHERE id = 1;\nCOMMIT;",
+          {
+            "v": 11,
+            "errors": [
+              "The COMMIT TRANSACTION request has no corresponding BEGIN TRANSACTION."
+            ],
+            "open": false
+          }
+        ],
+        [
+          "UPDATE lab_tx SET v = 11 WHERE id = 1;\nROLLBACK;",
+          {
+            "v": 11,
+            "errors": [
+              "The ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION."
+            ],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "ddl_commits": {
+      "kind": "none",
+      "says": "CREATE / ALTER / DROP TABLE are part of the transaction: ROLLBACK undoes them too (lab).",
+      "says_hi": "CREATE / ALTER / DROP TABLE transaction ka hissa hain: ROLLBACK unhe bhi wapas leta hai.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 12 WHERE id = 1;\nCREATE TABLE lab_tx2 (a INT);\nROLLBACK;\nSELECT * FROM lab_tx2;",
+          {
+            "v": 10,
+            "errors": [
+              "Invalid object name 'lab_tx2'."
+            ],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "outside_only": {
+      "kind": "error",
+      "error": "Msg 226 CREATE DATABASE statement not allowed within multi-statement transaction",
+      "says": "CREATE / ALTER / DROP DATABASE, BACKUP and RESTORE refuse to run inside a transaction (Msg 226 'statement not allowed within multi-statement transaction'). The transaction stays open, so its COMMIT still saves the rest (lab). Run it before BEGIN TRANSACTION or after COMMIT.",
+      "says_hi": "CREATE/ALTER/DROP DATABASE, BACKUP, RESTORE transaction ke andar mana hain (Msg 226); transaction khuli rehti hai aur COMMIT baaki save karta hai. Ise transaction ke bahar chalao.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 24 WHERE id = 1;\nCREATE DATABASE lab_db_x;\nCOMMIT;",
+          {
+            "v": 24,
+            "errors": [
+              "CREATE DATABASE statement not allowed within multi-statement transaction."
+            ],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "savepoint_missing": {
+      "kind": "error",
+      "error": "Msg 6401 Cannot roll back <name>. No transaction or savepoint of that name was found",
+      "says": "Msg 6401 'Cannot roll back name. No transaction or savepoint of that name was found'. The transaction goes on, so a later COMMIT saves everything, including what you meant to undo (lab). A name given to an inner BEGIN TRANSACTION isn't a savepoint either (lab).",
+      "says_hi": "Msg 6401: is naam ka savepoint nahi mila; transaction chalti rehti hai aur COMMIT sab save kar deta hai.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 14 WHERE id = 1;\nROLLBACK TRANSACTION b;\nCOMMIT;",
+          {
+            "v": 14,
+            "errors": [
+              "Cannot roll back b. No transaction or savepoint of that name was found."
+            ],
+            "open": false
+          }
+        ],
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 13 WHERE id = 1;\nSAVE TRANSACTION a;\nINSERT INTO lab_log VALUES (1, 'x');\nROLLBACK TRANSACTION a;\nCOMMIT;",
+          {
+            "v": 13,
+            "log": 0,
+            "errors": [],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "savepoint_outside": {
+      "kind": "error",
+      "error": "Msg 628 Cannot issue SAVE TRANSACTION when there is no active transaction",
+      "says": "Msg 628 'Cannot issue SAVE TRANSACTION when there is no active transaction', so the change after it was saved for good and the ROLLBACK TRANSACTION name that follows fails too (lab).",
+      "says_hi": "Transaction ke bina SAVE TRANSACTION mana hai (Msg 628), isliye beech ka badlav pakka save ho gaya.",
+      "lab": [
+        [
+          "SAVE TRANSACTION a;\nUPDATE lab_tx SET v = 15 WHERE id = 1;\nROLLBACK TRANSACTION a;",
+          {
+            "v": 15,
+            "errors": [
+              "Cannot issue SAVE TRANSACTION when there is no active transaction.",
+              "The ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION."
+            ],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "left_open": {
+      "kind": "check",
+      "says": "The transaction stays open, holding its locks: under the default READ COMMITTED, other sessions reading those rows wait behind it. Closing the connection rolls it back (lab: nothing was saved).",
+      "says_hi": "Transaction khuli rehti hai aur locks pakde rehti hai: doosre sessions in rows ko padhne ke liye ruk jaate hain. Connection band hone par rollback.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 19 WHERE id = 1;",
+          {
+            "v": 10,
+            "errors": [],
+            "open": true
+          }
+        ],
+        [
+          "SET IMPLICIT_TRANSACTIONS ON;\nUPDATE lab_tx SET v = 27 WHERE id = 1;",
+          {
+            "v": 10,
+            "errors": [],
+            "open": true
+          }
+        ]
+      ]
+    },
+    "set_txn_late": {
+      "kind": "error",
+      "error": "Msg 3951 Transaction failed ... the transaction did not start in snapshot isolation",
+      "says": "Other isolation levels can change mid-transaction, but SNAPSHOT can't: Msg 3951, and the error rolls the whole transaction back, so its COMMIT then fails with Msg 3902 (lab). Set it before BEGIN TRANSACTION (the database also needs ALLOW_SNAPSHOT_ISOLATION ON).",
+      "says_hi": "Transaction ke beech SNAPSHOT isolation mana hai (Msg 3951) aur poori transaction rollback ho jaati hai. Ise BEGIN TRANSACTION se pehle likho.",
+      "lab": [
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 23 WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SNAPSHOT;\nINSERT INTO lab_log VALUES (1, 'after');\nCOMMIT;",
+          {
+            "v": 10,
+            "open": false
+          }
+        ],
+        [
+          "BEGIN TRANSACTION;\nUPDATE lab_tx SET v = 23 WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nCOMMIT;",
+          {
+            "v": 23,
+            "errors": [],
+            "open": false
+          }
+        ]
+      ]
+    },
+    "error_continues": {
+      "kind": "wrong",
+      "says": "By default (XACT_ABORT OFF) an error such as a duplicate key fails only that statement: the transaction goes on and COMMIT saves the changes that worked, so it isn't all or nothing (lab, sent as one batch too). SET XACT_ABORT ON first makes any error roll the whole transaction back (lab); for your own error handling wrap it in BEGIN TRY ... END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH.",
+      "says_hi": "Default (XACT_ABORT OFF) mein error sirf us statement ko fail karta hai; transaction chalti rehti hai aur COMMIT baaki badlav save kar deta hai. Pehle SET XACT_ABORT ON likho, ya BEGIN TRY ... BEGIN CATCH ... ROLLBACK use karo.",
+      "lab": [
+        [
+          "EXEC(N'BEGIN TRANSACTION; UPDATE lab_tx SET v = 20 WHERE id = 1; INSERT INTO lab_tx VALUES (1, 99); INSERT INTO lab_log VALUES (1, ''after''); COMMIT;')",
+          {
+            "v": 20,
+            "log": 1,
+            "open": false
+          }
+        ],
+        [
+          "EXEC(N'SET XACT_ABORT ON; BEGIN TRANSACTION; UPDATE lab_tx SET v = 20 WHERE id = 1; INSERT INTO lab_tx VALUES (1, 99); INSERT INTO lab_log VALUES (1, ''after''); COMMIT;')",
+          {
+            "v": 10,
+            "log": 0,
+            "open": false
+          }
+        ],
+        [
+          "EXEC(N'SET XACT_ABORT ON; BEGIN TRY BEGIN TRANSACTION; UPDATE lab_tx SET v = 20 WHERE id = 1; INSERT INTO lab_tx VALUES (1, 99); INSERT INTO lab_log VALUES (1, ''after''); COMMIT; END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH')",
+          {
+            "v": 10,
+            "log": 0,
+            "open": false
+          }
+        ]
+      ]
+    },
+    "no_txn_writes": {
+      "kind": "check",
+      "says": "With no BEGIN TRANSACTION each change is saved on its own as it runs: if a later one fails, the earlier ones stay (lab). Put them in BEGIN TRANSACTION ... COMMIT with SET XACT_ABORT ON for all or nothing.",
+      "says_hi": "BEGIN TRANSACTION ke bina har badlav alag save hota hai; baad wala fail ho to pehle wale reh jaate hain.",
+      "lab": [
+        [
+          "UPDATE lab_tx SET v = 22 WHERE id = 1;\nINSERT INTO lab_log VALUES (1, 'a');\nINSERT INTO lab_log VALUES (1, 'b');",
+          {
+            "v": 22,
+            "log": 1,
+            "open": false
+          }
         ]
       ]
     },

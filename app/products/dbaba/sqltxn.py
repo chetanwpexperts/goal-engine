@@ -31,7 +31,8 @@ import re
 
 from app.products.dbaba.dbknow import engines as E
 
-CONTROL = ("begin", "commit", "rollback", "rollback_to", "savepoint", "release", "set_txn", "autocommit", "lock", "unlock", "setting")
+CONTROL = ("begin", "commit", "rollback", "rollback_to", "savepoint", "release", "set_txn", "autocommit", "lock", "unlock", "setting",
+           "xact_abort")
 NAME = r"[`\"]?([A-Za-z_][\w$]*)[`\"]?"
 
 
@@ -50,11 +51,21 @@ def classify(stmt: str) -> tuple[str, dict]:
             (low.startswith("begin") or re.match(r"^start\s+transaction\b", low)):
         return "begin", {"mode": m.group(1) or ("start" if low.startswith("start") else "deferred"), "word": m.group(2) or "",
                          "rest": m.group(3).strip()}
-    m = re.match(rf"^rollback(?:\s+(?:transaction|tran|work))?\s+to\s+(?:savepoint\s+)?{NAME}$", s, re.I)
+    m = re.match(rf"^rollback(?:\s+(?:transaction|tran|work))?\s+to\s+(?:savepoint\s+)?{NAME}$", s, re.I) or \
+        re.match(rf"^rollback\s+(?:transaction|tran)\s+(?!to\b){NAME}$", s, re.I)          # SQL Server: ROLLBACK TRANSACTION name
     if m:
         return "rollback_to", {"name": m.group(1)}
-    if re.match(r"^(?:commit|end)(?:\s+(?:transaction|tran|work))?$", low):
+    if re.match(r"^(?:commit|end)(?:\s+(?:transaction|tran|work))?$", low) or re.match(rf"^commit\s+(?:transaction|tran)\s+{NAME}$", s, re.I):
         return "commit", {}
+    m = re.match(rf"^save\s+(?:transaction|tran)\s+{NAME}$", s, re.I)                        # SQL Server: SAVE TRANSACTION name
+    if m:
+        return "savepoint", {"name": m.group(1)}
+    m = re.match(r"^set\s+xact_abort\s+(on|off)$", low)
+    if m:
+        return "xact_abort", {"on": m.group(1) == "on"}
+    m = re.match(r"^set\s+implicit_transactions\s+(on|off)$", low)
+    if m:
+        return "autocommit", {"on": m.group(1) == "off"}
     if re.match(r"^rollback(?:\s+(?:transaction|tran|work))?$", low) or low == "abort":
         return "rollback", {}
     m = re.match(rf"^savepoint\s+{NAME}$", s, re.I)
@@ -141,7 +152,7 @@ def _fams() -> list[str]:
     eng = CHOSEN.get()
     if eng in ("mysql", "mariadb"):
         return ["mysql"]
-    if eng in ("postgresql", "sqlite"):
+    if eng in ("postgresql", "sqlite", "sqlserver"):
         return [eng]
     if eng in (None, E.NOT_SURE):
         return ["mysql", "postgresql"]
@@ -153,7 +164,7 @@ def _rule(fam: str, rid: str) -> dict | None:
     return r if r and r.get("kind") != "none" else None
 
 
-LABEL = {"mysql": "MySQL/MariaDB", "postgresql": "PostgreSQL", "sqlite": "SQLite"}
+LABEL = {"mysql": "MySQL/MariaDB", "postgresql": "PostgreSQL", "sqlite": "SQLite", "sqlserver": "SQL Server"}
 ORDER = {"error": 0, "wrong": 1, "check": 2}
 GENERAL = {   # true on every database (general reasoning): said this way for a database without its own lab-proven rules
     "left_open": ("The transaction is never ended: it stays open, holding what it locked, until a COMMIT or ROLLBACK (or the "
@@ -190,7 +201,15 @@ def check(sql: str, intent: str, F) -> dict:
     fams = _fams()
     fam = fams[0] if len(fams) == 1 else None
     found: list[tuple] = []           # (Finding, ops)
-    words = {"begin": "START TRANSACTION" if fam == "mysql" else "BEGIN"}
+    ms = fam == "sqlserver"
+    words = {"begin": "START TRANSACTION" if fam == "mysql" else "BEGIN TRANSACTION" if ms else "BEGIN",
+             "save": "SAVE TRANSACTION" if ms else "SAVEPOINT", "back": "ROLLBACK TRANSACTION" if ms else "ROLLBACK TO SAVEPOINT"}
+    if ms:
+        for x in st:
+            if x["kind"] == "commit" and re.match(r"^\s*end\s*;?\s*$", x["text"], re.I):
+                x["kind"] = "other"                    # T-SQL: END closes a BEGIN ... END block, not a transaction
+        if re.search(r"\bbegin\s+try\b", _mask(sql), re.I):
+            return _tsql_block(st, intent, F)            # TRY / CATCH: the block decides what an error does
 
     def add(rid, ev, title_en, title_hi, ops, extra_en="", extra_hi=""):
         en, hi = _says(rid, fams, False), _says(rid, fams, True)
@@ -207,6 +226,8 @@ def check(sql: str, intent: str, F) -> dict:
     loose: list[int] = []             # changes made with no transaction open (since the last end)
     last_end = -1
     upgrade_said = False
+    xact_on = False
+    xact_said = False
     rollback_to_last = False
     auto_off = False
 
@@ -242,17 +263,26 @@ def check(sql: str, intent: str, F) -> dict:
             if state["open"]:
                 later = [j for j in closes if j > i]
                 name = f"step{sum(1 for f, _o in found if f.topic == 'transaction' and 'second BEGIN' in f.title_en) + 1}"
-                ops = [("replace", i, f"SAVEPOINT {name}")] if len(later) >= 2 else [("delete", i)]
+                ops = [("replace", i, f"{words['save']} {name}")] if len(later) >= 2 else [("delete", i)]
                 if len(later) >= 2:
                     j = later[0]
-                    ops.append(("replace", j, f"RELEASE SAVEPOINT {name}" if st[j]["kind"] == "commit" else f"ROLLBACK TO SAVEPOINT {name}"))
+                    if ms:
+                        ops.append(("delete", j) if st[j]["kind"] == "commit" else ("replace", j, f"{words['back']} {name}"))
+                    else:
+                        ops.append(("replace", j, f"RELEASE SAVEPOINT {name}" if st[j]["kind"] == "commit" else f"ROLLBACK TO SAVEPOINT {name}"))
                     state["inner"] = (j, name)
                 add("nested_begin", x["text"], "A second BEGIN while a transaction is already open",
                     "Transaction khuli rehte doosra BEGIN", ops,
-                    "For an inner part that can be undone on its own, use SAVEPOINT name ... RELEASE name (or ROLLBACK TO name).",
-                    "Andar ke hisse ko alag se wapas lene ke liye SAVEPOINT naam ... RELEASE naam (ya ROLLBACK TO naam).")
+                    "For an inner part that can be undone on its own, use SAVE TRANSACTION name (and ROLLBACK TRANSACTION name to undo it)."
+                    if ms else "For an inner part that can be undone on its own, use SAVEPOINT name ... RELEASE name (or ROLLBACK TO name).",
+                    "Andar ke hisse ko alag se wapas lene ke liye SAVE TRANSACTION naam (wapas: ROLLBACK TRANSACTION naam)."
+                    if ms else "Andar ke hisse ko alag se wapas lene ke liye SAVEPOINT naam ... RELEASE naam (ya ROLLBACK TO naam).")
                 continue
             open_(i, x["mode"])
+            state["name"] = (x.get("rest") or "").split()[0].lower() if (x.get("rest") or "").split() else None
+            continue
+        if k == "xact_abort":
+            xact_on = x["on"]
             continue
         if k == "autocommit":
             auto_off = not x["on"]
@@ -272,7 +302,7 @@ def check(sql: str, intent: str, F) -> dict:
                         "Bina transaction ke ROLLBACK: pehle ke badlav save ho chuke", [("insert", first, words["begin"])],
                         "To be able to undo them, start a transaction before the first change.",
                         "Unhe wapas lene layak banane ke liye pehle badlav se pehle transaction shuru karo.")
-                elif fam and _rule(fam, "end_without_begin") and (fam == "sqlite" or loose):
+                elif fam and _rule(fam, "end_without_begin") and (fam in ("sqlite", "sqlserver") or loose):
                     ops = [("insert", loose[0], words["begin"])] if loose else [("delete", i)]
                     add("end_without_begin", x["text"], f"{'COMMIT' if k == 'commit' else 'ROLLBACK'} with no transaction open",
                         f"Bina transaction ke {'COMMIT' if k == 'commit' else 'ROLLBACK'}", ops)
@@ -290,7 +320,7 @@ def check(sql: str, intent: str, F) -> dict:
                     state["via_savepoint"] = True
                     state["savepoints"].append(x["name"].lower())
                 elif fams:
-                    rid = "savepoint_outside" if fam == "postgresql" or fam is None else "savepoint_missing"
+                    rid = "savepoint_outside" if fam in ("postgresql", "sqlserver") or fam is None else "savepoint_missing"
                     add(rid, x["text"], "SAVEPOINT with no transaction open", "Bina transaction ke SAVEPOINT",
                         [("insert", i, words["begin"])],
                         "Start the transaction first; the savepoint lives inside it." if rid == "savepoint_missing" else "",
@@ -300,6 +330,9 @@ def check(sql: str, intent: str, F) -> dict:
                 continue
             state["savepoints"].append(x["name"].lower())
             continue
+        if k == "rollback_to" and ms and state["open"] and x["name"].lower() == state.get("name"):
+            close(i)                                     # ROLLBACK TRANSACTION <the outer transaction's own name>: the whole of it
+            continue
         if k in ("release", "rollback_to"):
             name = x["name"].lower()
             if name not in state["savepoints"]:
@@ -307,8 +340,8 @@ def check(sql: str, intent: str, F) -> dict:
                 ops = [("replace", i, re.sub(rf"\b{re.escape(x['name'])}\b(?=[`\"]?\s*;?\s*$)", near[0], x["text"]))] if near else []
                 rid = "savepoint_missing"
                 add(rid, x["text"], f"No savepoint named {x['name']} exists here", f"{x['name']} naam ka savepoint yahan hai hi nahi", ops,
-                    (f"Did you mean {near[0]}?" if near else "Make it first with SAVEPOINT " + x["name"] + " inside the transaction."),
-                    (f"Kya matlab {near[0]} tha?" if near else "Pehle transaction ke andar SAVEPOINT " + x["name"] + " banao."))
+                    (f"Did you mean {near[0]}?" if near else f"Make it first with {words['save']} " + x["name"] + " inside the transaction."),
+                    (f"Kya matlab {near[0]} tha?" if near else f"Pehle transaction ke andar {words['save']} " + x["name"] + " banao."))
                 continue
             k_at = state["savepoints"].index(name)
             if k == "release":
@@ -321,6 +354,11 @@ def check(sql: str, intent: str, F) -> dict:
             continue
         if k == "set_txn":
             if x["scope"] in ("session", "global"):
+                continue
+            if ms:
+                if state["open"] and (state["reads"] or state["writes"]) and re.search(r"\bsnapshot\b", x["text"], re.I):
+                    add("set_txn_late", x["text"], "SET TRANSACTION ISOLATION LEVEL SNAPSHOT after the transaction already started",
+                        "Transaction shuru hone ke baad SNAPSHOT isolation", [("delete", i), ("insert", state["begin"], x["text"])])
                 continue
             if fam == "mysql" or "mysql" in fams:
                 if state["open"]:
@@ -342,9 +380,12 @@ def check(sql: str, intent: str, F) -> dict:
             close(i)
             continue
         only_outside = k == "vacuum" or (k == "pragma" and x["name"] == "journal_mode" and x["sets"]) or \
-            (k == "ddl" and re.match(r"^\s*(?:create\s+(?:unique\s+)?index\s+concurrently|(?:create|drop)\s+database)\b", x["text"], re.I))
+            (k == "ddl" and re.match(r"^\s*(?:create\s+(?:unique\s+)?index\s+concurrently|(?:create|drop)\s+database)\b", x["text"], re.I)) or \
+            (ms and re.match(r"^\s*(?:(?:create|alter|drop)\s+database|backup|restore)\b", x["text"], re.I))
+        if ms and only_outside and k != "ddl":
+            k = "ddl"
         if only_outside and state["open"] and _says("outside_only", fams, False) and \
-                (k != "ddl" or "postgresql" in fams) and (k != "pragma" or "sqlite" in fams):
+                (k != "ddl" or "postgresql" in fams or ms) and (k != "pragma" or "sqlite" in fams):
             nxt = next((j for j in range(i + 1, len(st)) if st[j]["kind"] in ("commit", "rollback")), None)
             if k == "pragma":
                 ops = [("delete", i), ("insert", state["begin"], x["text"])]      # set the mode first, then the transaction
@@ -352,7 +393,9 @@ def check(sql: str, intent: str, F) -> dict:
                 ops = [("delete", i), ("insert_after", nxt, x["text"])]            # after the transaction ends
             else:
                 ops = [("delete", i), ("append", None, x["text"])]
-            verb = " ".join(x["text"].split()[:1 if k == "vacuum" else 3 if k == "ddl" else 2]).upper().rstrip(";")
+            verb = " ".join(x["text"].split()[:1 if k == "vacuum" or (ms and re.match(r"\s*(backup|restore)\b", x["text"], re.I))
+                                                else 3 if k == "ddl" else 2]).upper().rstrip(";")
+            verb = re.sub(r"^((?:CREATE|ALTER|DROP) DATABASE)\b.*", r"\1", verb)
             add("outside_only", x["text"], f"{verb} can't run inside a transaction", f"{verb} transaction ke andar nahi chalta", ops)
             continue
         if k in ("vacuum", "pragma"):
@@ -397,12 +440,21 @@ def check(sql: str, intent: str, F) -> dict:
                         "BEGIN pehle padhta hai, baad mein likhta hai: beech mein koi aur likhe to write fail", [op])
                 state["writes"].append(i)
                 state["first"] = state["first"] or "write"
+                if ms and not xact_on and not xact_said and len(state["writes"]) == 2 and \
+                        not any(y["kind"] == "savepoint" for y in st):     # savepoints: the script undoes a part itself
+                    xact_said = True
+                    b = state["begin"]
+                    add("error_continues", st[b]["text"] + " ... " + x["text"],
+                        "An error inside this transaction doesn't undo it: COMMIT still saves the changes that worked",
+                        "Is transaction mein error aane par bhi COMMIT baaki badlav save kar deta hai", [("insert", b, "SET XACT_ABORT ON")])
             else:
                 loose.append(i)
             continue
     if state["open"] and (state["writes"] or rollback_to_last) and not auto_off:
         what = "ROLLBACK TO keeps the transaction open" if rollback_to_last else "The transaction is never ended (no COMMIT or ROLLBACK)"
         what_hi = "ROLLBACK TO transaction ko khula rakhta hai" if rollback_to_last else "Transaction kabhi khatam nahi hoti (na COMMIT, na ROLLBACK)"
+        if ms:
+            what, what_hi = what.replace("ROLLBACK TO", "ROLLBACK TRANSACTION <savepoint>"), what_hi.replace("ROLLBACK TO", "ROLLBACK TRANSACTION <savepoint>")
         add("left_open", st[-1]["text"] if rollback_to_last else st[state["begin"]]["text"], what, what_hi, [("append", None, "COMMIT")],
             ("ROLLBACK TO undoes back to the savepoint but does not end the transaction: end it with COMMIT (keeps what came before "
              "the savepoint) or ROLLBACK (undoes everything)." if rollback_to_last else
@@ -430,6 +482,16 @@ def check(sql: str, intent: str, F) -> dict:
     fixed = _apply(st, ops) if ops else None
     fs_all.sort(key=lambda f: ORDER[f.kind])
     return {"findings": [f.as_dict() for f in fs_all], "corrected": fixed if fixed and fixed != _join(x.get("lead", "") + x["text"] for x in st) else None, "guesses": []}
+
+
+def _tsql_block(st: list[dict], intent: str, F) -> dict:
+    """A T-SQL script with BEGIN TRY ... END CATCH: the CATCH block handles the error, so only each statement is checked."""
+    inner_f, inner_ops = _inner(st, intent)
+    ops = [o for f, oo in inner_ops if f.kind in ("error", "wrong") for o in oo]
+    fixed = _apply(st, ops) if ops else None
+    inner_f.sort(key=lambda f: ORDER[f.kind])
+    return {"findings": [f.as_dict() for f in inner_f],
+            "corrected": fixed if fixed and fixed != _join(x.get("lead", "") + x["text"] for x in st) else None, "guesses": []}
 
 
 def _inner(st: list[dict], intent: str) -> tuple[list, list]:

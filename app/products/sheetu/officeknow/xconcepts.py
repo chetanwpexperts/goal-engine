@@ -128,6 +128,12 @@ def _scores(text: str) -> list[tuple[float, dict]]:
             best[i] = s
     out = []
     keyed = {c["id"] for c in concepts() if any(rx.search(text) for rx in c["_keys"])}
+    if len({col for col, _ in _criteria(text)}) >= 2:
+        # 'sum K when column J is Delivered and column E is Online': two conditions, so SUMIFS (or COUNTIFS for a count)
+        keyed |= {c["id"] for c in concepts() if c["id"] in ("sumifs", "countifs") and c["_need"][0].search(text)}
+    part = _name_part(text)
+    if part:
+        keyed.add(part)                                   # 'names like Anita Kumari Verma, I want Anita': the first name
     error_named = any(c.get("kind") == "error" and c["id"] in keyed for c in concepts())
     for i, c in enumerate(concepts()):
         sc = float(best[i])
@@ -151,6 +157,24 @@ def _scores(text: str) -> list[tuple[float, dict]]:
     return out
 
 
+NAME_SEQ = re.compile(r"\b((?-i:[A-Z][a-z]+)(?:\s+(?-i:[A-Z][a-z]+)){1,3})\b")
+
+
+def _name_part(text: str) -> str | None:
+    """An example full name and the part wanted from it: 'like Anita Kumari Verma, I just want Anita' -> first_name."""
+    for m in NAME_SEQ.finditer(text or ""):
+        words = m.group(1).split()
+        rest = text[m.end():]
+        if not re.search(r"\b(want|need|get|keep|only|just|chahiye|sirf)\b", rest, re.I):
+            continue
+        for w in re.findall(r"\b(?-i:[A-Z][a-z]+)\b", rest):
+            if w == words[0] and w != words[-1]:
+                return "first_name"
+            if w == words[-1]:
+                return "last_name"
+    return None
+
+
 def candidates(text: str) -> list[tuple[float, dict]]:
     out = [(s, c) for s, c in _scores(text or "") if s >= ACCEPT]
     ids = {c["id"]: s for s, c in out}
@@ -166,10 +190,20 @@ def match(text: str) -> dict | None:
     return found[0][1] if found else None
 
 
+def xl_signal(text: str) -> bool:
+    """Excel named, or the person's own cells (B2) or column letters (column C, in F): a spreadsheet, not a table."""
+    t = text or ""
+    if XL_STRONG.search(t):
+        return True
+    if any(m.group(1).isupper() and m.group(1).upper() not in NOT_CELL for m in CELL_RE.finditer(t)):
+        return True
+    return any(next(g for g in m.groups() if g).isupper() for m in COL_RE.finditer(t)) or bool(BARE_COL.search(t))
+
+
 def is_sheet_question(text: str) -> bool:
     """A spreadsheet question, not a database one: a sheet word, and no SQL word unless Excel is named outright."""
     t = text or ""
-    if not SHEET_RE.search(t):
+    if not SHEET_RE.search(t) and not BARE_COL.search(t):
         return False
     if DB_ERROR.search(t) and not XL_STRONG.search(t):
         return False                                  # 'ERROR 1040 (HY000): Too many connections': a database error
@@ -180,13 +214,13 @@ def is_sheet_question(text: str) -> bool:
 
 
 # ---------------------------------------------------------------- the person's own cells, columns and values
-COL_RE = re.compile(r"(?:\b(?:column|col|coloumn|colum)\s*[-:]?\s*((?-i:[A-Z]{1,2})|[a-z](?![\w]))(?![\w])"
+COL_RE = re.compile(r"(?:\b(?:column|coloumn|colum|col)\b\s*[-:]?\s*((?-i:[A-Z]{1,2})|[a-z](?![\w]))(?![\w])"
                     r"|\b((?-i:[A-Z]{1,2})|[b-z])\s+(?:column|col)\b|कॉलम\s*([A-Za-z]{1,2})\b|\b([A-Za-z]{1,2})\s*कॉलम)", re.I)
 CELL_RE = re.compile(r"(?<![A-Za-z0-9!$])\$?([A-Za-z]{1,2})\$?([1-9][0-9]{0,5})(?![A-Za-z0-9])")
 CRIT_WORD = re.compile(r"\b(where|if|whose|when|for which|jahan|jaha|jinka|jinki|jisme|jismein|agar)\b|जहाँ|जिनका|अगर", re.I)
 VALUE_AFTER = re.compile(
-    r"^\s*(?:is|=|==|equals?(?: to)?|says?|shows?|has|have|contains?|mein|me|में|has the value|value is|ka value|ki value)\s+"
-    r"(?:\"([^\"]+)\"|'([^']+)'|([^\s,.?\"']+(?:\s+(?!and\b|aur\b|then\b|to\b|ka\b|ki\b|ke\b|hai\b|ho\b|है\b|or\b|kitni\b|kitne\b|baar\b|wale\b|wali\b|times\b|appears\b|only\b)[A-Za-z][^\s,.?\"']*)?))",
+    r"^\s*(?:(?:is|are)\s+(?:marked|labell?ed|tagged|set to)(?:\s+as)?|marked(?:\s+as)?|is|=|==|equals?(?: to)?|says?|shows?|has|have|contains?|mein|me|में|has the value|value is|ka value|ki value)\s+"
+    r"(?:(?:sirf|only|just|jo|wahi)\s+)?(?:\"([^\"]+)\"|'([^']+)'|([^\s,.?\"']+(?:\s+(?!and\b|aur\b|then\b|to\b|ka\b|ki\b|ke\b|hai\b|ho\b|है\b|or\b|kitni\b|kitne\b|baar\b|wale\b|wali\b|times\b|appears\b|only\b)[A-Za-z][^\s,.?\"']*)?))",
     re.I)
 NUM_RE = re.compile(r"(\d+(?:\.\d+)?)")
 SHEET_NAME_RE = re.compile(r"\b(sheet\s?\d+)\b|\bfrom\s+(?:the\s+)?['\"]?([A-Za-z][\w ]{0,20}?)['\"]?\s+sheet\b|\b(?!(?:do|dono|dusri|doosri|dusre|doosre|ek|is|us|kisi|wo|woh|ye|yeh|other|another|this|that|same|har)\s)([A-Za-z][\w]{0,20})\s+sheet\s+se\b",
@@ -194,11 +228,17 @@ SHEET_NAME_RE = re.compile(r"\b(sheet\s?\d+)\b|\bfrom\s+(?:the\s+)?['\"]?([A-Za-
 NOT_CELL = {"ID", "PDF", "MS", "OK", "AM", "PM"}
 
 
+# 'regions are in A and amounts in F': a capital letter alone after 'in' is a column
+BARE_COL = re.compile(r"\b(?:in|from)\s+((?-i:[A-HJ-Z]))(?![\w'])(?=\s+(?:and|aur|&)\b|\s*[,.?;:)]|\s*$)")
+
+
 def _cols(text: str) -> list[tuple[int, str]]:
     out = []
     for m in COL_RE.finditer(text):
         out.append((m.start(), next(g for g in m.groups() if g).upper()))
-    return out
+    seen = {p for p, _ in out}
+    out += [(m.start(), m.group(1)) for m in BARE_COL.finditer(text) if m.start() not in seen]
+    return sorted(out)
 
 
 def _cells(text: str) -> list[str]:
@@ -220,6 +260,8 @@ def _value_after(text: str, pos: int) -> str | None:
     v = next(g for g in m.groups() if g)
     v = re.sub(r"\s+(hai|he|ho|है)$", "", v.strip(), flags=re.I)
     v = re.sub(r"^(jo|jis|jisme|jahan|wo|woh|जो|जिसमें)\s+", "", v, flags=re.I)      # 'column C mein jo Paid hai
+    if re.match(r"(kitne|kitni|kitna|kaise|kya|how|what|which|कितने|कितनी|क्या)\b", v, re.I):
+        return None                                    # 'column D me kitne log 60 se upar': a question, not a value
     return v or None
 
 
@@ -228,11 +270,21 @@ HEADER_VALUE = re.compile(r"\b(?:where|if|whose|jahan|jaha)\s+(?:the\s+)?([A-Za-
 LOOSE_VALUE = re.compile(r"\"([^\"]+)\"|'([^']{2,})'|\btimes\s+(\S+)\s+(?:appears|occurs|comes|is there)|\btimes\s+(?:does|do|did|is|has)\s+(\S+)\s+(?:appear|occur|come|show)|(?:kitni|kitne)\s+baar\s+(\S+)\s+(?:likha|aaya|aata|aa)|(\S+)\s+(?:kitni|kitne)\s+baar(?!\s+\S+\s+(?:likha|aaya|aata|aa)\b)"
                          r"|(\S+)\s+(?:wale|wali|wala|वाली|वाले|वाला)(?!\S)|\bonly\s+(?:for\s+)?((?-i:[A-Z])[\w-]+)|\bsirf\s+((?-i:[A-Z])[\w-]+)"
                          r"|कितनी\s+बार\s+(\S+)\s+(?:लिखा|आया)|(\S+)\s+कितनी\s+बार(?!\s+\S+\s+(?:लिखा|आया))"
-                         r"|\bfor\s+((?-i:[A-Z])[\w-]+)(?=\s*[?.!,]|\s*$)|\bthe\s+((?-i:[A-Z])[\w-]+)\s+(?:entries|rows|cells|values|ones)\b", re.I)
+                         r"|\b(?:for|in|of)\s+the\s+((?-i:[A-Z])[\w-]+)\s+(?:region|city|department|dept|branch|zone|team|area|state|store|category|product)\b"
+                         r"|\b(?:for|to|by)\s+((?-i:[A-Z])[\w-]+(?:\s+(?-i:[A-Z])[\w-]+){0,2})(?=\s*[?.!,]|\s*$)|\bthe\s+((?-i:[A-Z])[\w-]+)\s+(?:entries|rows|cells|values|ones)\b", re.I)
 # 'column A has salesperson names': what a column holds, not a condition on it
 DESC_RE = re.compile(r"\b(?:column|col)\s+((?-i:[A-Z]{1,2}))\s+(?:has|have|holds|contains|is|mein|me)\s+(?:the\s+)?((?:[a-z]+\s+){0,2}"
                      r"(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|quantity|quantities|qty|items?|"
-                     r"products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|costs?|departments?|categories|category))\b")
+                     r"products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\b")
+DESC_IN = re.compile(r"\b((?:[a-z]+\s+){0,2}(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|"
+                     r"quantity|quantities|qty|items?|products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|"
+                     r"costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\s+(?:are\s+|is\s+)?in\s+(?:column|col)\s+((?-i:[A-Z]{1,2}))\b")
+# 'regions are in A and amounts in F': the same, with the column letter alone
+DESC_BARE = re.compile(r"\b((?:[a-z]+\s+){0,2}(?:names?|amounts?|dates?|values?|numbers?|sales|prices?|marks|salary|salaries|totals?|"
+                       r"quantity|quantities|qty|items?|products?|cities|city|regions?|status|codes?|ids?|emails?|phones?|scores?|revenue|"
+                       r"costs?|departments?|categories|category|branch(?:es)?|zones?|teams?|stores?|states?|areas?))\s+(?:are\s+|is\s+)?in\s+((?-i:[A-Z]{1,2}))(?![\w'])")
+TOTAL_CELL = re.compile(r"\b(?:total|grand total|kul|sum)\s+(?:is\s+|are\s+)?(?:in|at|mein|me)\s+\$?([A-Za-z]{1,2})\$?([1-9]\d{0,5})\b|कुल\s+\$?([A-Za-z]{1,2})\$?([1-9]\d{0,5})", re.I)
+MONTHS_N = re.compile(r"\b(\d{1,3})\s*(months?|mahine|mahina|महीने|महीना|years?|saal|साल)\b", re.I)
 AMOUNT_WORDS = re.compile(r"\b(amounts?|sales|prices?|marks|salary|salaries|totals?|quantity|quantities|qty|revenue|costs?|scores?|values?|numbers?)$",
                           re.I)
 CMP_RE = re.compile(r"(>=|<=|<>|>|<|=)\s*(-?\d+(?:\.\d+)?)")
@@ -292,7 +344,11 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
     t = text or ""
     if kind in ("crit", "crit2"):
         desc = {m.group(1): m.group(2) for m in DESC_RE.finditer(t)}
-        crit = [(col, v) for col, v in _criteria(t) if desc.get(col) != v and not desc.get(col, "").startswith(v)]
+        desc.update({m.group(2): m.group(1) for m in DESC_IN.finditer(t)})
+        desc.update({m.group(2): m.group(1) for m in DESC_BARE.finditer(t) if m.group(2) not in desc})
+        crit = [(col, v) for col, v in _criteria(t) if desc.get(col) != v and not desc.get(col, "").startswith(v)
+                and not (desc.get(col) and v.lower().startswith(desc[col].lower()))]    # 'column B has sales for ...'
+
         cols = [col for _, col in _cols(t)]
         if desc and "val_col" in fill:
             amount = [col for col, h in desc.items() if AMOUNT_WORDS.search(h)]
@@ -359,7 +415,7 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
             if 2 <= int(got["col"]) <= 26:
                 got["last"] = chr(64 + int(got["col"]))      # the table has to reach the column it returns
     elif kind == "if":
-        cells = _cells(t)
+        cells = _cells(t) or [col + "2" for _, col in _cols(t)][:1]     # 'if column E is more than 40': E2, copied down
         if cells:
             got["c1"] = cells[0]
         m = re.search(r"(>=|<=|<>|>|<|=|\bequals?(?: to)?\b|\bis equal to\b)\s*(-?\d+(?:\.\d+)?)", t, re.I)
@@ -388,6 +444,18 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
         m = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent|pratishat|प्रतिशत)", t, re.I)
         if m:
             got["rate"] = m.group(1)
+    elif kind == "loan" and len(_cells(t)) >= 2:
+        # 'loan amount in B1, yearly interest in B2 and months in B3': the formula points at those cells
+        prev, roles = 0, {}
+        for m in CELL_RE.finditer(t):
+            seg = t[prev:m.start()][-40:]
+            prev = m.end()
+            near = [(mm.end(), role) for role, rx in LOAN_ROLES if role not in roles
+                    for mm in re.finditer(rx, seg, re.I)]
+            if near:
+                roles[max(near)[1]] = m.group(1).upper() + m.group(2)
+        if {"principal", "rate"} <= roles.keys() and ("months" in roles or "years" in roles):
+            got["_loan_cells"] = roles
     elif kind == "loan":
         amt = re.search(r"(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|lakhs|crore|cr|k)?\b(?!\s*(?:%|percent|years?|yrs?|saal|months?))", t, re.I)
         rate = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", t, re.I)
@@ -405,12 +473,27 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
     elif kind == "cells":
         cells = _cells(t)
         cols = [col for _, col in _cols(t)]
-        if not cells and cols:
-            cells = [col + "2" for col in cols]
-        if cells:
-            got["c1"] = cells[0]
-        if len(cells) > 1 and "c2" in fill:
-            got["c2"] = cells[1]
+        tot = TOTAL_CELL.search(t) if "c2" in fill else None
+        if tot:
+            # 'sales in B and total in B20': each row's cell over the one total cell, fixed with $ so it copies down
+            tc, tr = [g for g in tot.groups() if g][:2]
+            tc = tc.upper()
+            got["c2"] = f"${tc}${tr}"
+            part = [col for col in cols if f"{col}{tr}" != f"{tc}{tr}" or col != tc] or [tc]
+            rest = [x for x in cells if x != tc + tr]
+            got["c1"] = rest[0] if rest else part[0] + "2"
+        else:
+            if not cells and cols:
+                cells = [col + "2" for col in cols]
+            if cells:
+                got["c1"] = cells[0]
+            if len(cells) > 1 and "c2" in fill:
+                got["c2"] = cells[1]
+        if "n" in fill:
+            mn = MONTHS_N.search(t)
+            if mn:
+                k = int(mn.group(1))
+                got["n"] = str(k * 12 if re.match(r"y|s|स", mn.group(2), re.I) else k)
     elif kind == "cols":
         rng = RANGE_RE.search(t)
         cols = [col for _, col in _cols(t)] or [re.sub(r"\d+", "", x) for x in _cells(t)]
@@ -419,9 +502,22 @@ def slots(c: dict, text: str) -> tuple[dict, bool]:
             got["_rows"] = (rng.group(2), rng.group(4))
         elif cols:
             got["c1"] = cols[0]
-    out = {**fill, **got}
-    used_defaults = any(k not in got for k in fill)
+    out = {**fill, **got, "_got": set(got)}
+    used_defaults = any(k not in got for k in fill if k != "n") and not got.get("_loan_cells")
+    if "c1" in out:
+        out["c1col"] = re.sub(r"[$\d]", "", out["c1"])
     return out, used_defaults
+
+
+LOAN_ROLES = [("rate", r"\b(interest|rate|byaj)\b|ब्याज|दर"), ("months", r"\b(months?|tenure|mahine|installments?)\b|महीने"),
+              ("years", r"\b(years?|saal)\b|साल"), ("principal", r"\b(amount|loan|principal|rakam)\b|राशि|लोन")]
+LOAN_CELLS = {
+    "en": "={f}\n\nThe rate in {rate} is yearly, so it's divided by 12. {n} is the number of months. The loan amount has a minus so "
+          "the EMI shows positive. Total paid: =EMI cell*{n}.",
+    "hinglish": "={f}\n\n{rate} wala rate saal ka hai, isliye 12 se divide. {n} mahino ki ginti hai. Loan amount ke aage minus, taaki EMI "
+                "positive dikhe. Kul bhugtan: =EMI cell*{n}.",
+    "hindi": "={f}\n\n{rate} में दर सालाना है, इसलिए 12 से भाग। {n} महीनों की संख्या है। लोन राशि के आगे माइनस, ताकि EMI धनात्मक दिखे। "
+             "कुल भुगतान: =EMI cell*{n}।"}
 
 
 HEADER_NOTE = {"en": "Put your {h} column's letter in place of {col}.", "hinglish": "{col} ki jagah apne {h} column ka letter likho.",
@@ -457,6 +553,11 @@ def answer(text: str, hi: bool = False, c: dict | None = None) -> tuple[str, dic
         return None
     lang = lang_of(text, hi)
     vals, defaults = slots(c, text)
+    one = {"sumifs": "sumif", "countifs": "countif"}.get(c["id"])
+    if one and "crit_val" in vals["_got"] and "crit2_val" not in vals["_got"]:
+        # one condition found ('sales for the North region'): SUMIFS with a made-up second one would be wrong
+        c = next((x for x in concepts() if x["id"] == one), c)
+        vals, defaults = slots(c, text)
     vals["f"] = _rows(_fmt(c["formula"], vals), vals)
     sep = SEP_RE.search(text or "") if c["id"] == "join_text" else None
     if sep:
@@ -469,6 +570,12 @@ def answer(text: str, hi: bool = False, c: dict | None = None) -> tuple[str, dic
     if c.get("alt"):
         vals["alt"] = _rows(_fmt(c["alt"], vals), vals)
     body = _fmt(c["answer"].get(lang) or c["answer"]["en"], vals)
+    if vals.get("_loan_cells"):
+        r = vals["_loan_cells"]
+        n = r["months"] if "months" in r else f"{r['years']}*12"
+        vals["f"] = f"PMT({r['rate']}/12,{n},-{r['principal']})"
+        body = LOAN_CELLS[lang].format(f=vals["f"], rate=r["rate"], n=n)
+        vals["f"] = "=" + vals["f"]
     if vals.get("_sep"):                                   # 'with a dash': say what the "-" does, not the space
         mark, word = vals["_sep"]
         body = body.replace('The " " puts a space between them.', f'The "{mark}" goes between them.')

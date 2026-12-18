@@ -1401,8 +1401,9 @@
    "layer": "transactions",
    "family": "any",
    "engines": [
+    "postgresql",
     "sqlite",
-    "postgresql"
+    "sqlserver"
    ],
    "explains": {
     "query_error": 1.0,
@@ -1567,6 +1568,315 @@
    "short_en": "A read-then-write transaction lost the race for the write lock",
    "short_hi": "Padh-kar-likhne wali transaction write lock ki race haar gayi",
    "shown_by": "read_upgrade_busy"
+  },
+  "subquery_many_rows": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver",
+    "mysql",
+    "mariadb",
+    "postgresql"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "A subquery used as one value returned more than one row",
+   "title_hi": "Ek value ki jagah lagi subquery ne ek se zyada rows di",
+   "why_en": "A subquery after =, <, > or inside the SELECT list must give exactly one value. Here it found several rows for at least one outer row (often a missing WHERE that ties it to the outer row, or a customer with two orders).",
+   "why_hi": "=, <, > ke baad ya SELECT list mein lagi subquery ko sirf ek value deni chahiye. Yahan kam se kam ek outer row ke liye usne kai rows di (aksar outer row se jodne wali WHERE chhooti hai, ya ek customer ke do orders).",
+   "confirm_en": "Run the subquery alone for one outer value: it returns more than one row. Add the missing condition, or use IN / EXISTS, or an aggregate (MAX, SUM) or TOP (1) with ORDER BY.",
+   "confirm_hi": "Subquery ko ek outer value ke liye akele chalao: ek se zyada rows aayengi. Chhooti condition lagao, ya IN / EXISTS, ya MAX/SUM, ya ORDER BY ke saath TOP (1).",
+   "prevent_en": "Decide which single row you mean (latest, largest, the total) and write that rule into the subquery.",
+   "prevent_hi": "Pehle tay karo kaunsi ek row chahiye (latest, sabse badi, total) aur wahi rule subquery mein likho.",
+   "needs": [],
+   "short_en": "A one-value subquery returned many rows",
+   "short_hi": "Ek-value subquery ne kai rows di"
+  },
+  "subquery_many_columns": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver",
+    "mysql",
+    "mariadb",
+    "postgresql"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "A subquery after IN (or used as one value) selects more than one column",
+   "title_hi": "IN ke baad (ya ek value ki jagah) lagi subquery ek se zyada columns chun rahi hai",
+   "why_en": "x IN (SELECT ...) and a subquery used as a value compare against one column, so the subquery may select only that column.",
+   "why_hi": "x IN (SELECT ...) aur value ki jagah lagi subquery ek hi column se milati hai, isliye subquery sirf wahi column chune.",
+   "confirm_en": "Keep only the column being compared in the subquery's SELECT; the command runs.",
+   "confirm_hi": "Subquery ke SELECT mein sirf wo column rakho jisse milaana hai; command chalegi.",
+   "prevent_en": "For a match on several columns use EXISTS with the conditions inside it.",
+   "prevent_hi": "Kai columns pe milaan ke liye EXISTS use karo, conditions uske andar.",
+   "needs": [],
+   "short_en": "A subquery selects too many columns",
+   "short_hi": "Subquery zyada columns chun rahi hai"
+  },
+  "divide_by_zero": {
+   "layer": "schema",
+   "family": "relational",
+   "engines": [
+    "sqlserver",
+    "postgresql"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "A division by zero stopped the query",
+   "title_hi": "Zero se bhaag dene se query ruk gayi",
+   "why_en": "SQL Server and PostgreSQL stop the whole statement when any row divides by 0 (MySQL and MariaDB give NULL instead). Some row has 0 in the divisor: a count, a quantity or a total that can be zero.",
+   "why_hi": "SQL Server aur PostgreSQL kisi bhi row mein 0 se bhaag hone pe poora statement rok dete hain (MySQL/MariaDB NULL dete hain). Kisi row mein divisor 0 hai: count, quantity ya total jo zero ho sakta hai.",
+   "confirm_en": "Wrap the divisor in NULLIF(divisor, 0): those rows give NULL and the query runs.",
+   "confirm_hi": "Divisor ko NULLIF(divisor, 0) mein lapeto: un rows mein NULL aayega aur query chalegi.",
+   "prevent_en": "Write every division as x / NULLIF(y, 0), and decide what a zero should show (NULL, 0 or a note).",
+   "prevent_hi": "Har division x / NULLIF(y, 0) likho, aur tay karo zero pe kya dikhe (NULL, 0 ya note).",
+   "needs": [],
+   "short_en": "Division by zero",
+   "short_hi": "Zero se division"
+  },
+  "recursion_limit": {
+   "layer": "resources",
+   "family": "relational",
+   "engines": [
+    "sqlserver",
+    "mysql"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.05,
+   "title_en": "The recursive query went deeper than the database allows",
+   "title_hi": "Recursive query database ki had se zyada gehri chali gayi",
+   "why_en": "A recursive WITH stops after a set number of rounds (SQL Server 100, MySQL 1000). Either the loop never ends (no stopping condition, or a cycle in the data like a manager of their own manager), or the data really is that deep.",
+   "why_hi": "Recursive WITH ek tay ginti ke rounds ke baad ruk jaata hai (SQL Server 100, MySQL 1000). Ya to loop khatam hi nahi hota (rokne ki condition nahi, ya data mein chakkar), ya data sach mein itna gehra hai.",
+   "confirm_en": "Check the stopping condition and look for a cycle; if the depth is real, raise the limit for this query.",
+   "confirm_hi": "Rokne ki condition aur data mein chakkar check karo; asli gehrai ho to is query ki limit badhao.",
+   "prevent_en": "Always give the recursive part a stopping condition (WHERE level < n) and keep a path to catch cycles.",
+   "prevent_hi": "Recursive hisse mein hamesha rokne ki condition (WHERE level < n) rakho aur chakkar pakadne ke liye path rakho.",
+   "needs": [],
+   "short_en": "Recursion went too deep",
+   "short_hi": "Recursion bahut gehri gayi"
+  },
+  "identity_value": {
+   "layer": "schema",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "An IDENTITY column was given a value of its own",
+   "title_hi": "IDENTITY column ko apni value di gayi",
+   "why_en": "SQL Server fills an IDENTITY column itself. Inserting a value into it (or an INSERT without a column list that includes it) is refused unless IDENTITY_INSERT is ON for that table, and an UPDATE can never change it.",
+   "why_hi": "SQL Server IDENTITY column khud bharta hai. Usme value daalna (ya bina column list ka INSERT jo use shaamil kare) tab tak mana hai jab tak table ke liye IDENTITY_INSERT ON na ho, aur UPDATE use kabhi nahi badal sakta.",
+   "confirm_en": "Leave the id out of the column list and let SQL Server number the row; the insert runs.",
+   "confirm_hi": "Column list se id hatao aur SQL Server ko number dene do; insert chalega.",
+   "prevent_en": "Always list the columns in an INSERT; copy rows with their ids only inside SET IDENTITY_INSERT t ON / OFF.",
+   "prevent_hi": "INSERT mein hamesha columns likho; ids ke saath copy sirf SET IDENTITY_INSERT t ON / OFF ke beech.",
+   "needs": [],
+   "short_en": "A value was given for an IDENTITY column",
+   "short_hi": "IDENTITY column ko value di gayi"
+  },
+  "undeclared_variable": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "The variable {token} is used but not declared in this batch",
+   "title_hi": "Variable {token} use hua par is batch mein declare nahi hua",
+   "why_en": "A T-SQL variable lives only in the batch that DECLAREs it. A missing DECLARE, a typo, or a GO between the DECLARE and its use (GO starts a new batch) makes it unknown.",
+   "why_hi": "T-SQL variable sirf us batch mein rehta hai jisme DECLARE hua. DECLARE na hona, spelling galat, ya DECLARE aur use ke beech GO (GO naya batch shuru karta hai) use anjaan bana deta hai.",
+   "confirm_en": "DECLARE it (with its type) in the same batch, after the last GO; the batch runs.",
+   "confirm_hi": "Usi batch mein (type ke saath) DECLARE karo, aakhri GO ke baad; batch chalega.",
+   "prevent_en": "Keep a script's DECLAREs at the top of the batch that uses them, and don't put GO inside a block that shares variables.",
+   "prevent_hi": "DECLARE us batch ke upar rakho jo unhe use karta hai, aur variables share karne wale hisse mein GO mat daalo.",
+   "needs": [
+    "token"
+   ],
+   "short_en": "A variable was not declared",
+   "short_hi": "Variable declare nahi hua"
+  },
+  "order_by_in_subquery": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "ORDER BY is not allowed inside a view, subquery or CTE here",
+   "title_hi": "Yahan view, subquery ya CTE ke andar ORDER BY allowed nahi",
+   "why_en": "A view, derived table, subquery or CTE is a set of rows with no order, so SQL Server refuses an ORDER BY there unless TOP, OFFSET or FOR XML uses it to pick rows. Sorting belongs to the outer query.",
+   "why_hi": "View, derived table, subquery ya CTE bina order ki rows ka set hai, isliye SQL Server wahan ORDER BY mana karta hai jab tak TOP, OFFSET ya FOR XML use rows chunne ke liye na le. Sort bahar wali query mein hota hai.",
+   "confirm_en": "Move the ORDER BY to the outermost SELECT; the command runs and the rows come back sorted.",
+   "confirm_hi": "ORDER BY ko sabse bahar wali SELECT mein le jao; command chalegi aur rows sorted aayengi.",
+   "prevent_en": "Sort only in the final SELECT; never rely on TOP (100) PERCENT ... ORDER BY in a view to keep an order.",
+   "prevent_hi": "Sirf aakhri SELECT mein sort karo; view mein TOP (100) PERCENT ... ORDER BY pe order ke liye bharosa mat karo.",
+   "needs": [],
+   "short_en": "ORDER BY inside a subquery or view",
+   "short_hi": "Subquery ya view ke andar ORDER BY"
+  },
+  "window_misplaced": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "A window function is used where it can't be",
+   "title_hi": "Window function aisi jagah lagi jahan nahi lag sakti",
+   "why_en": "Window functions (ROW_NUMBER, RANK, SUM ... OVER) are worked out after WHERE, GROUP BY and HAVING, so they can only appear in SELECT and ORDER BY, and one can't sit inside another or inside an aggregate.",
+   "why_hi": "Window functions (ROW_NUMBER, RANK, SUM ... OVER) WHERE, GROUP BY aur HAVING ke baad bante hain, isliye sirf SELECT aur ORDER BY mein aa sakte hain, aur ek doosre ke ya aggregate ke andar nahi.",
+   "confirm_en": "Compute the window function in a CTE or derived table, then filter or total it in the outer query; the command runs.",
+   "confirm_hi": "Window function ko CTE ya derived table mein banao, phir bahar wali query mein filter ya total karo; command chalegi.",
+   "prevent_en": "Number or rank rows in a CTE first, then use the result like a normal column.",
+   "prevent_hi": "Pehle CTE mein rows ko number ya rank do, phir result ko normal column ki tarah use karo.",
+   "needs": [],
+   "short_en": "A window function in the wrong place",
+   "short_hi": "Window function galat jagah"
+  },
+  "add_column_needs_default": {
+   "layer": "schema",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "A NOT NULL column can't be added to a table with rows without a DEFAULT",
+   "title_hi": "Rows wali table mein bina DEFAULT ke NOT NULL column nahi jud sakta",
+   "why_en": "The existing rows would get NULL in the new column, which NOT NULL forbids, so SQL Server refuses unless the column has a DEFAULT (or is IDENTITY), or the table is empty.",
+   "why_hi": "Purani rows ko naye column mein NULL milta, jo NOT NULL mana karta hai, isliye SQL Server mana karta hai jab tak column ka DEFAULT (ya IDENTITY) na ho, ya table khaali na ho.",
+   "confirm_en": "Add it with a DEFAULT: every existing row gets that value and the ALTER runs.",
+   "confirm_hi": "DEFAULT ke saath jodo: har purani row ko wo value milegi aur ALTER chalega.",
+   "prevent_en": "Give every new NOT NULL column a DEFAULT, or add it as NULL, fill it, then make it NOT NULL.",
+   "prevent_hi": "Har naye NOT NULL column ka DEFAULT do, ya NULL ke saath jodo, bharo, phir NOT NULL karo.",
+   "needs": [],
+   "short_en": "New NOT NULL column without a DEFAULT",
+   "short_hi": "Bina DEFAULT ka naya NOT NULL column"
+  },
+  "column_in_use": {
+   "layer": "schema",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "Column {column} can't be dropped or changed while {object} uses it",
+   "title_hi": "Column {column} drop ya change nahi ho sakta jab tak {object} use use kar raha hai",
+   "why_en": "An index, a constraint (DEFAULT, CHECK, UNIQUE, foreign key) or a schema-bound view depends on the column, so SQL Server refuses to drop or change it until that object is dropped first.",
+   "why_hi": "Ek index, constraint (DEFAULT, CHECK, UNIQUE, foreign key) ya schema-bound view column pe tika hai, isliye SQL Server use tab tak drop ya change nahi karta jab tak wo object pehle drop na ho.",
+   "confirm_en": "Drop the index or constraint named in the message first, then drop or change the column; the ALTER runs.",
+   "confirm_hi": "Message mein bataya index ya constraint pehle drop karo, phir column drop ya change karo; ALTER chalega.",
+   "prevent_en": "Name your constraints yourself so they are easy to find and drop, and list a column's dependents before dropping it.",
+   "prevent_hi": "Constraints ke naam khud rakho taaki dhoondhna aur drop karna aasan ho, aur column drop karne se pehle uske dependents dekho.",
+   "needs": [],
+   "short_en": "Something still uses the column",
+   "short_hi": "Column abhi kahin use ho raha hai"
+  },
+  "union_column_count": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "The queries joined by UNION, INTERSECT or EXCEPT return different numbers of columns",
+   "title_hi": "UNION, INTERSECT ya EXCEPT se judi queries alag-alag number ke columns de rahi hain",
+   "why_en": "UNION, INTERSECT and EXCEPT stack rows from each SELECT under the same columns, so every SELECT must give the same number of columns, in the same order, with types that fit together.",
+   "why_hi": "UNION, INTERSECT aur EXCEPT har SELECT ki rows ko ek hi columns ke neeche rakhte hain, isliye har SELECT ko utne hi columns, usi order mein, milte-julte types ke saath dene chahiye.",
+   "confirm_en": "Count the columns of each SELECT; add the missing one (or NULL AS <name>) so they match, and the command runs.",
+   "confirm_hi": "Har SELECT ke columns gino; jo kam hai wo (ya NULL AS <name>) jodo taaki barabar ho, command chalegi.",
+   "prevent_en": "Write the column list of each SELECT one under the other so a missing column shows at once.",
+   "prevent_hi": "Har SELECT ki column list ek ke neeche ek likho taaki chhoota column turant dikhe.",
+   "needs": [],
+   "short_en": "UNION parts have different column counts",
+   "short_hi": "UNION ke hisson mein columns alag"
+  },
+  "order_by_needed": {
+   "layer": "parser",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "This clause needs an ORDER BY that fits it",
+   "title_hi": "Is clause ko ek sahi ORDER BY chahiye",
+   "why_en": "TOP ... WITH TIES, OFFSET ... FETCH and ties all depend on a sort order, so SQL Server wants an ORDER BY with them. With SELECT DISTINCT, the ORDER BY columns must also be in the SELECT list, because after DISTINCT only those columns are left to sort by.",
+   "why_hi": "TOP ... WITH TIES, OFFSET ... FETCH sab sort order pe tike hain, isliye SQL Server inke saath ORDER BY maangta hai. SELECT DISTINCT ke saath ORDER BY ke columns SELECT list mein bhi hone chahiye, kyunki DISTINCT ke baad sirf wahi columns sort ke liye bachte hain.",
+   "confirm_en": "Add the ORDER BY (or put its columns in the SELECT list when DISTINCT is used); the query runs.",
+   "confirm_hi": "ORDER BY jodo (ya DISTINCT ke saath uske columns SELECT list mein daalo); query chalegi.",
+   "prevent_en": "Whenever rows are picked by position (TOP, OFFSET, ties), write the ORDER BY that decides which ones.",
+   "prevent_hi": "Jab bhi rows position se chuni jaayein (TOP, OFFSET, ties), wo ORDER BY likho jo tay kare kaunsi.",
+   "needs": [],
+   "short_en": "A missing or wrong ORDER BY",
+   "short_hi": "ORDER BY chhoota ya galat"
+  },
+  "unknown_collation": {
+   "layer": "schema",
+   "family": "relational",
+   "engines": [
+    "sqlserver"
+   ],
+   "explains": {
+    "query_error": 1.0,
+    "wont_run": 0.6
+   },
+   "prior": 0.08,
+   "title_en": "The collation name is not one SQL Server knows",
+   "title_hi": "Ye collation naam SQL Server nahi jaanta",
+   "why_en": "A COLLATE clause must name a collation the server has, such as Latin1_General_CI_AS or SQL_Latin1_General_CP1_CI_AS; a typo or a MySQL name like utf8mb4_general_ci is refused.",
+   "why_hi": "COLLATE mein server ka koi collation hona chahiye, jaise Latin1_General_CI_AS ya SQL_Latin1_General_CP1_CI_AS; spelling galat ya MySQL wala naam jaise utf8mb4_general_ci mana hota hai.",
+   "confirm_en": "Pick a name from sys.fn_helpcollations(); the command runs with it.",
+   "confirm_hi": "sys.fn_helpcollations() se naam chuno; command usse chalegi.",
+   "prevent_en": "Use the database's default collation unless a column truly needs another, and copy the name from the server's list.",
+   "prevent_hi": "Database ka default collation rakho jab tak column ko sach mein doosra na chahiye, aur naam server ki list se copy karo.",
+   "needs": [],
+   "short_en": "An unknown collation name",
+   "short_hi": "Anjaan collation naam"
   }
  }
 }

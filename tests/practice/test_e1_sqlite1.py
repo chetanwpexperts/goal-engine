@@ -459,10 +459,10 @@ def test_rule_a_detection_from_sqlite_words_and_errors():
 def test_the_notes_line_says_what_is_lab_tested():
     """Nights 1-3 said which parts were lab-tested; from night 4 SQLite is lab-proven as a whole and has no notes line."""
     assert E.notes_line("sqlite", "en", "SELECT 1") == "" and not E.notes_only("sqlite")
-    assert "no lab-tested SQL Server knowledge" in E.notes_line("sqlserver", "en", "SELECT 1")    # still notes only
+    assert "its error messages" in E.notes_line("sqlserver", "en", "SELECT 1")    # E2 night 1: only its error messages so far
     assert E.syntax_family("sqlite") == "sqlite" and E.family("sqlite") is None
     assert E.syntax_family("sqlserver") is None and E.syntax_family("mariadb") == "mysql"
-    assert "sqlite" in R.engines() and "sqlserver" not in R.engines()
+    assert "sqlite" in R.engines() and "sqlserver" in R.engines()   # SQL Server's own messages since E2 night 1
 
 
 def test_translate_to_sqlite_is_rewritten_and_labelled():

@@ -2,7 +2,7 @@
   "name": "SQL Server",
   "notes_only": true,
   "family": "relational",
-  "about": "No lab-tested knowledge yet: DBaba recognises SQL Server from its syntax or error format and answers with general SQL reasoning plus the notes below. These are notes from the official docs, not lab-proven rules.",
+  "about": "E2 (SQL Server), night 1: its error messages are lab-tested on SQL Server 2022 (Developer edition, a test copy): every message in 'messages' was made by a real statement there (tests/practice/test_e2_sqlserver1.py), with the T-SQL fixes in 'fix'. Query rules, table designs and transactions are still general SQL reasoning plus the notes below (from the official docs) until nights 2-4.",
   "named": [
     "\\bsql\\s?server\\b",
     "\\bms\\s?sql\\b",
@@ -23,10 +23,11 @@
   ],
   "weak_marks": [],
   "error_marks": [
-    "\\bMsg \\d{3,5}, Level \\d+, State \\d+",
-    "\\bSqlException\\b",
     "\\[SQL Server\\]",
-    "\\bInvalid object name '"
+    "\\bInvalid column name '",
+    "\\bInvalid object name '",
+    "\\bMsg \\d{3,5}, Level \\d+, State \\d+",
+    "\\bSqlException\\b"
   ],
   "notes": {
     "limit": "SQL Server has no LIMIT: use SELECT TOP (n) ... ORDER BY ..., or ORDER BY ... OFFSET n ROWS FETCH NEXT m ROWS ONLY (2012+).",
@@ -68,5 +69,517 @@
     "boolean": "\\b(true|false|boolean)\\b",
     "dual": "\\bdual\\b",
     "concat": "\\bconcat\\s*\\(|\\|\\|"
+  },
+  "words": [
+    "sql server",
+    "sqlserver",
+    "mssql",
+    "ms sql",
+    "t-sql",
+    "tsql",
+    "ssms",
+    "sqlcmd",
+    "azure sql",
+    "sqlexception",
+    "pymssql",
+    "pyodbc",
+    "sqlsrv"
+  ],
+  "own_formats": true,
+  "code_patterns": [
+    "\\bMsg\\s+(\\d{3,5}),\\s*Level\\b",
+    "\\((\\d{3,5})\\)\\s*\\(SQLExecDirectW\\)",
+    "^\\((\\d{3,5}),\\s*b?['\\\"]",
+    "\\bNumber\\s*[:=]\\s*(\\d{3,5})\\b",
+    "\\berror\\s+(\\d{3,5})\\b(?=.*\\bsql\\s?server\\b)"
+  ],
+  "style": [
+    "\\bMsg \\d{3,5}, Level \\d+, State \\d+",
+    "\\[Microsoft\\]\\[(?:ODBC|SQL Server Native)[^\\]]*\\]\\[SQL Server\\]",
+    "\\(SQLExecDirectW\\)",
+    "\\bSqlException\\b",
+    "\\bDB-Lib error message\\b",
+    "\\bpymssql\\b",
+    "\\bInvalid (?:column|object) name '"
+  ],
+  "codes": {
+    "207": "unknown_column",
+    "4104": "unknown_column",
+    "208": "unknown_table",
+    "3701": "unknown_table",
+    "2714": "table_exists",
+    "515": "not_null",
+    "2627": "duplicate_key",
+    "2601": "duplicate_key",
+    "2628": "value_too_long",
+    "8152": "value_too_long",
+    "245": "bad_value_type",
+    "241": "bad_value_type",
+    "8114": "bad_value_type",
+    "402": "bad_value_type",
+    "220": "out_of_range",
+    "8115": "out_of_range",
+    "535": "out_of_range",
+    "8134": "divide_by_zero",
+    "8120": "group_by_strict",
+    "8121": "group_by_strict",
+    "209": "ambiguous_column",
+    "102": "syntax_error",
+    "156": "syntax_error",
+    "319": "syntax_error",
+    "195": "unknown_function",
+    "4121": "unknown_function",
+    "147": "aggregate_misuse",
+    "4108": "window_misplaced",
+    "4109": "window_misplaced",
+    "213": "value_count_mismatch",
+    "109": "value_count_mismatch",
+    "110": "value_count_mismatch",
+    "512": "subquery_many_rows",
+    "116": "subquery_many_columns",
+    "530": "recursion_limit",
+    "544": "identity_value",
+    "8101": "identity_value",
+    "8102": "identity_value",
+    "137": "undeclared_variable",
+    "1033": "order_by_in_subquery",
+    "1205": "deadlock",
+    "1222": "lock_wait",
+    "3960": "serialization_failure",
+    "3902": "txn_not_active",
+    "3903": "txn_not_active",
+    "6401": "savepoint_missing",
+    "911": "unknown_database",
+    "4060": "unknown_database",
+    "18456": "access_denied",
+    "229": "permission_denied",
+    "262": "permission_denied",
+    "4901": "add_column_needs_default",
+    "5074": "column_in_use",
+    "4922": "column_in_use",
+    "1105": "disk_full",
+    "9002": "disk_full",
+    "701": "out_of_memory",
+    "20009": "server_unreachable",
+    "205": "union_column_count",
+    "1062": "order_by_needed",
+    "145": "order_by_needed",
+    "448": "unknown_collation"
+  },
+  "messages": [
+    {
+      "cause": "unknown_column",
+      "re": "Invalid column name '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "unknown_column",
+      "re": "The multi-part identifier \\\"(?P<prefix>[^\\\".]+)\\.(?P<column>[^\\\"]+)\\\" could not be bound"
+    },
+    {
+      "cause": "unknown_table",
+      "re": "Invalid object name '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)'"
+    },
+    {
+      "cause": "unknown_table",
+      "re": "Cannot drop the (?:table|view|procedure|function) '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)', because it does not exist"
+    },
+    {
+      "cause": "table_exists",
+      "re": "There is already an object named '(?P<table>[^']+)' in the database"
+    },
+    {
+      "cause": "not_null",
+      "re": "Cannot insert the value NULL into column '(?P<column>[^']+)', table '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)'; column does not allow nulls"
+    },
+    {
+      "cause": "duplicate_key",
+      "re": "Violation of (?:PRIMARY KEY|UNIQUE KEY) constraint '(?P<key>[^']+)'\\. Cannot insert duplicate key in object '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)'(?:\\. The duplicate key value is \\((?P<value>[^)]*)\\))?"
+    },
+    {
+      "cause": "duplicate_key",
+      "re": "Cannot insert duplicate key row in object '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)' with unique index '(?P<key>[^']+)'(?:\\. The duplicate key value is \\((?P<value>[^)]*)\\))?"
+    },
+    {
+      "cause": "value_too_long",
+      "re": "String or binary data would be truncated in table '(?:[^'.\\s]+\\.)*(?P<table>[^'.]+)', column '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "value_too_long",
+      "re": "String or binary data would be truncated"
+    },
+    {
+      "cause": "bad_value_type",
+      "re": "Conversion failed when converting the (?P<got>[\\w ]+?) value '(?P<value>[^']*)' to data type (?P<want>\\w+)"
+    },
+    {
+      "cause": "bad_value_type",
+      "re": "Conversion failed when converting (?P<want>date and/or time) from character string"
+    },
+    {
+      "cause": "bad_value_type",
+      "re": "Error converting data type (?P<got>\\w+) to (?P<want>\\w+)"
+    },
+    {
+      "cause": "bad_value_type",
+      "re": "The data types (?P<got>\\w+) and (?P<want>\\w+) are incompatible in the (?P<token>[\\w ]+?) operator"
+    },
+    {
+      "cause": "out_of_range",
+      "re": "Arithmetic overflow error (?:for data type (?P<want>\\w+), value = (?P<value>[^.\\s]+)|converting (?P<got>\\w+) to data type (?P<want2>\\w+))"
+    },
+    {
+      "cause": "out_of_range",
+      "re": "The datediff function resulted in an overflow"
+    },
+    {
+      "cause": "divide_by_zero",
+      "re": "Divide by zero error encountered"
+    },
+    {
+      "cause": "group_by_strict",
+      "re": "Column '(?P<column>[^']+)' is invalid in the (?:select list|HAVING clause) because it is not contained in either an aggregate function or the GROUP BY clause"
+    },
+    {
+      "cause": "ambiguous_column",
+      "re": "Ambiguous column name '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "syntax_error",
+      "re": "Incorrect syntax near the keyword '(?P<token>[^']+)'"
+    },
+    {
+      "cause": "syntax_error",
+      "re": "Incorrect syntax near '(?P<token>[^']*)'"
+    },
+    {
+      "cause": "unknown_function",
+      "re": "'(?P<token>[^']+)' is not a recognized built-in function name"
+    },
+    {
+      "cause": "unknown_function",
+      "re": "Cannot find either column \\\"[^\\\"]+\\\" or the user-defined function or aggregate \\\"(?P<token>[^\\\"]+)\\\""
+    },
+    {
+      "cause": "aggregate_misuse",
+      "re": "An aggregate may not appear in the WHERE clause"
+    },
+    {
+      "cause": "window_misplaced",
+      "re": "Windowed functions (?:can only appear in the SELECT or ORDER BY clauses|cannot be used in the context of another windowed function or aggregate)"
+    },
+    {
+      "cause": "value_count_mismatch",
+      "re": "Column name or number of supplied values does not match table definition"
+    },
+    {
+      "cause": "value_count_mismatch",
+      "re": "There are (?:more|fewer) columns in the INSERT statement than values specified in the VALUES clause"
+    },
+    {
+      "cause": "subquery_many_rows",
+      "re": "Subquery returned more than 1 value"
+    },
+    {
+      "cause": "subquery_many_columns",
+      "re": "Only one expression can be specified in the select list when the subquery is not introduced with EXISTS"
+    },
+    {
+      "cause": "recursion_limit",
+      "re": "The maximum recursion (?P<limit>\\d+) has been exhausted before statement completion"
+    },
+    {
+      "cause": "identity_value",
+      "re": "Cannot insert explicit value for identity column in table '(?P<table>[^']+)' when IDENTITY_INSERT is set to OFF"
+    },
+    {
+      "cause": "identity_value",
+      "re": "An explicit value for the identity column in table '(?P<table>[^']+)' can only be specified when a column list is used and IDENTITY_INSERT is ON"
+    },
+    {
+      "cause": "identity_value",
+      "re": "Cannot update identity column '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "undeclared_variable",
+      "re": "Must declare the (?:scalar|table) variable \\\"(?P<token>@[^\\\"]+)\\\""
+    },
+    {
+      "cause": "order_by_in_subquery",
+      "re": "The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions"
+    },
+    {
+      "cause": "fk_missing_parent",
+      "re": "The (?:INSERT|UPDATE|MERGE) statement conflicted with the FOREIGN KEY constraint \\\"(?P<constraint>[^\\\"]+)\\\"\\. The conflict occurred in database \\\"(?P<db>[^\\\"]+)\\\", table \\\"(?:[^\".\\s]+\\.)*(?P<parent>[^\\\".]+)\\\", column '(?P<parent_column>[^']+)'"
+    },
+    {
+      "cause": "fk_has_children",
+      "re": "The (?:DELETE|UPDATE|MERGE) statement conflicted with the REFERENCE constraint \\\"(?P<constraint>[^\\\"]+)\\\"\\. The conflict occurred in database \\\"(?P<db>[^\\\"]+)\\\", table \\\"(?:[^\".\\s]+\\.)*(?P<child>[^\\\".]+)\\\", column '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "check_violation",
+      "re": "The (?:INSERT|UPDATE|MERGE) statement conflicted with the CHECK constraint \\\"(?P<constraint>[^\\\"]+)\\\"(?:\\. The conflict occurred in database \\\"[^\\\"]+\\\", table \\\"(?:[^\".\\s]+\\.)*(?P<table>[^\\\".]+)\\\", column '(?P<column>[^']+)')?"
+    },
+    {
+      "cause": "deadlock",
+      "re": "was deadlocked on (?:lock |communication buffer )?resources with another process and has been chosen as the deadlock victim"
+    },
+    {
+      "cause": "lock_wait",
+      "re": "Lock request time out period exceeded"
+    },
+    {
+      "cause": "serialization_failure",
+      "re": "Snapshot isolation transaction aborted due to update conflict"
+    },
+    {
+      "cause": "txn_not_active",
+      "re": "The (?P<what>COMMIT|ROLLBACK) TRANSACTION request has no corresponding BEGIN TRANSACTION"
+    },
+    {
+      "cause": "savepoint_missing",
+      "re": "Cannot roll back (?P<savepoint>[^.\\s]+)\\. No transaction or savepoint of that name was found"
+    },
+    {
+      "cause": "unknown_database",
+      "re": "Database '(?P<db>[^']+)' does not exist"
+    },
+    {
+      "cause": "unknown_database",
+      "re": "Cannot open database \\\"(?P<db>[^\\\"]+)\\\" requested by the login"
+    },
+    {
+      "cause": "access_denied",
+      "re": "Login failed for user '(?P<user>[^']*)'"
+    },
+    {
+      "cause": "permission_denied",
+      "re": "The (?P<token>\\w+) permission was denied on the object '(?P<table>[^']+)'"
+    },
+    {
+      "cause": "permission_denied",
+      "re": "(?P<token>CREATE \\w+) permission denied in database '(?P<db>[^']+)'"
+    },
+    {
+      "cause": "add_column_needs_default",
+      "re": "ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified"
+    },
+    {
+      "cause": "column_in_use",
+      "re": "The (?P<object>(?:index|object|statistics) '[^']+') is dependent on column '(?P<column>[^']+)'"
+    },
+    {
+      "cause": "column_in_use",
+      "re": "ALTER TABLE (?:DROP|ALTER) COLUMN (?P<column>\\S+) failed because one or more objects access this column"
+    },
+    {
+      "cause": "disk_full",
+      "re": "Could not allocate space for object '(?P<table>[^']+)'.*?because the '(?P<filegroup>[^']+)' filegroup is full"
+    },
+    {
+      "cause": "disk_full",
+      "re": "The transaction log for database '(?P<db>[^']+)' is full due to '(?P<reason>[^']+)'"
+    },
+    {
+      "cause": "out_of_memory",
+      "re": "There is insufficient system memory in resource pool"
+    },
+    {
+      "cause": "too_many_connections",
+      "re": "maximum number of '?\\d+'? user connections has already been reached"
+    },
+    {
+      "cause": "server_unreachable",
+      "re": "A network-related or instance-specific error occurred while establishing a connection to SQL Server"
+    },
+    {
+      "cause": "server_unreachable",
+      "re": "(?:TDS|Adaptive) server is unavailable or does not exist(?: \\((?P<host>[^)]+)\\))?"
+    },
+    {
+      "cause": "server_unreachable",
+      "re": "TCP Provider: No connection could be made because the target machine actively refused it"
+    },
+    {
+      "cause": "connection_lost",
+      "re": "TCP Provider: An existing connection was forcibly closed by the remote host|Communication link failure"
+    },
+    {
+      "cause": "statement_timeout",
+      "re": "Execution Timeout Expired|Query timeout expired"
+    },
+    {
+      "cause": "ssl_required",
+      "re": "SSL Provider: The certificate chain was issued by an authority that is not trusted"
+    },
+    {
+      "cause": "union_column_count",
+      "re": "All queries combined using a UNION, INTERSECT or EXCEPT operator must have an equal number of expressions in their target lists"
+    },
+    {
+      "cause": "order_by_needed",
+      "re": "The TOP N WITH TIES clause is not allowed without a corresponding ORDER BY clause"
+    },
+    {
+      "cause": "order_by_needed",
+      "re": "ORDER BY items must appear in the select list if SELECT DISTINCT is specified"
+    },
+    {
+      "cause": "unknown_collation",
+      "re": "Invalid collation '(?P<value>[^']+)'"
+    }
+  ],
+  "fix": {
+    "unknown_column": [
+      "SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('{table_hint}') ORDER BY column_id;  -- or: EXEC sp_help '{table_hint}';",
+      "-- then use the real column name; an alias made in SELECT can't be used in WHERE (repeat the expression or use a CTE),\n-- and every alias.column must name a table that is in FROM / JOIN."
+    ],
+    "unknown_table": [
+      "SELECT SCHEMA_NAME(schema_id) AS schema_name, name FROM sys.tables WHERE name LIKE '%{table_hint}%';",
+      "-- Check you are in the right database (SELECT DB_NAME();) and schema: write dbo.{table_hint} or USE <database>;"
+    ],
+    "table_exists": [
+      "DROP TABLE IF EXISTS {table};  -- only if the old one can go\n-- or create it only when missing:\nIF OBJECT_ID('{table}') IS NULL CREATE TABLE {table} (...);"
+    ],
+    "not_null": [
+      "-- Give {column} a value in the INSERT / UPDATE, or a default:\nALTER TABLE {table} ADD CONSTRAINT DF_{table}_{column} DEFAULT <value> FOR {column};"
+    ],
+    "duplicate_key": [
+      "-- See the row that already has this value:\nSELECT * FROM {table} WHERE <key column> = '{value}';",
+      "-- Insert or update in one go:\nMERGE {table} WITH (HOLDLOCK) AS t\nUSING (SELECT <values>) AS s (<columns>) ON t.<key column> = s.<key column>\nWHEN MATCHED THEN UPDATE SET <column> = s.<column>\nWHEN NOT MATCHED THEN INSERT (<columns>) VALUES (s.<columns>);"
+    ],
+    "value_too_long": [
+      "SELECT MAX(LEN({column})) AS longest FROM {table};",
+      "ALTER TABLE {table} ALTER COLUMN {column} NVARCHAR(255) NULL;  -- repeat NULL / NOT NULL as it is now"
+    ],
+    "bad_value_type": [
+      "-- Find the values that won't convert:\nSELECT <column> FROM <table> WHERE TRY_CAST(<column> AS {want}) IS NULL AND <column> IS NOT NULL;",
+      "-- Dates: write them as 'YYYY-MM-DD' (or use CONVERT(date, '31/12/2024', 103) for day/month/year)."
+    ],
+    "out_of_range": [
+      "-- Use a bigger type, e.g. BIGINT or DECIMAL(18,2):\nALTER TABLE <table> ALTER COLUMN <column> BIGINT;",
+      "-- DATEDIFF in seconds over many years overflows INT: use DATEDIFF_BIG(second, a, b) or a bigger unit."
+    ],
+    "divide_by_zero": [
+      "SELECT total / NULLIF(qty, 0) AS per_item FROM ...;  -- NULL where qty is 0"
+    ],
+    "group_by_strict": [
+      "-- Group by every selected plain column, or summarise it:\nSELECT customer_id, MAX(customer_name) AS customer_name, SUM(total) AS total\nFROM orders GROUP BY customer_id;"
+    ],
+    "ambiguous_column": [
+      "SELECT o.{column}, c.name\nFROM orders AS o JOIN customers AS c ON c.id = o.customer_id;  -- alias.{column}"
+    ],
+    "syntax_error": [
+      "-- Look just before \"{token}\": a missing comma, an unclosed ' or (, or words from another database.\n-- SQL Server has no LIMIT (use TOP (n) or OFFSET n ROWS FETCH NEXT m ROWS ONLY), no backticks (use [name]),\n-- no || for text (use + or CONCAT), no ON DUPLICATE KEY (use MERGE).\n-- Before WITH, end the previous statement with a semicolon: ;WITH t AS (...)"
+    ],
+    "unknown_function": [
+      "-- SQL Server's names: NOW() -> GETDATE(), IFNULL(a, b) -> ISNULL(a, b) or COALESCE(a, b),\n-- GROUP_CONCAT -> STRING_AGG, LENGTH -> LEN, DATE_ADD -> DATEADD, SUBSTR -> SUBSTRING.\n-- A function of your own needs its schema: dbo.{token}(...)."
+    ],
+    "aggregate_misuse": [
+      "SELECT customer_id, SUM(amount) AS total FROM orders\nGROUP BY customer_id HAVING SUM(amount) > 1000;"
+    ],
+    "window_misplaced": [
+      "WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) AS rn FROM orders\n)\nSELECT * FROM ranked WHERE rn = 1;"
+    ],
+    "value_count_mismatch": [
+      "-- Name the columns and give one value for each:\nINSERT INTO <table> (col1, col2, col3) VALUES (v1, v2, v3);"
+    ],
+    "subquery_many_rows": [
+      "-- Pick one row on purpose:\nSELECT c.id, (SELECT TOP (1) o.amount FROM orders o WHERE o.customer_id = c.id ORDER BY o.order_date DESC) AS last_amount FROM customers c;",
+      "-- Or test membership instead of equality: WHERE x IN (SELECT ...) / WHERE EXISTS (SELECT 1 ...)"
+    ],
+    "subquery_many_columns": [
+      "SELECT * FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE city = 'Mohali');",
+      "-- matching on two columns:\nSELECT * FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.x = a.x AND b.y = a.y);"
+    ],
+    "recursion_limit": [
+      "WITH r AS (...)\nSELECT * FROM r\nOPTION (MAXRECURSION 1000);  -- 0 means no limit: only once the stopping condition is right"
+    ],
+    "identity_value": [
+      "-- Let SQL Server number the row: leave the id out of the column list\nINSERT INTO {table} (<other columns>) VALUES (...);",
+      "-- Copying rows with their ids:\nSET IDENTITY_INSERT {table} ON;\nINSERT INTO {table} (id, <other columns>) SELECT id, <other columns> FROM <source>;\nSET IDENTITY_INSERT {table} OFF;"
+    ],
+    "undeclared_variable": [
+      "DECLARE {token} INT = 1;  -- in the same batch (after the last GO) as the statement that uses it"
+    ],
+    "order_by_in_subquery": [
+      "SELECT * FROM (SELECT id, amount FROM orders) AS x\nORDER BY x.amount DESC;  -- the ORDER BY outside"
+    ],
+    "fk_missing_parent": [
+      "-- Check the parent exists:\nSELECT * FROM {parent} WHERE {parent_column} = <the value you saved>;",
+      "-- Insert the parent row first, or save the child with an existing {parent}.{parent_column}."
+    ],
+    "fk_has_children": [
+      "-- See the rows that still point at it:\nSELECT * FROM {child} WHERE {column} = <the id you are deleting>;",
+      "-- Delete or move those rows first, or (only if that is the rule you want) ON DELETE CASCADE / SET NULL on the foreign key."
+    ],
+    "check_violation": [
+      "SELECT name, definition FROM sys.check_constraints WHERE name = '{constraint}';  -- the rule the value broke"
+    ],
+    "deadlock": [
+      "-- Retry the transaction (error 1205 means it was rolled back), and touch tables in the same order everywhere;\n-- keep transactions short and add indexes for the WHERE of UPDATE / DELETE."
+    ],
+    "lock_wait": [
+      "SELECT session_id, blocking_session_id, wait_type, wait_time, command\nFROM sys.dm_exec_requests WHERE blocking_session_id <> 0;  -- who blocks whom"
+    ],
+    "serialization_failure": [
+      "-- Roll back and run the transaction again; under SNAPSHOT, another session changed the row first."
+    ],
+    "txn_not_active": [
+      "SELECT @@TRANCOUNT;  -- 0 means none is open\nBEGIN TRANSACTION;\n-- ... changes ...\nCOMMIT TRANSACTION;"
+    ],
+    "savepoint_missing": [
+      "BEGIN TRANSACTION;\nSAVE TRANSACTION {savepoint};\n-- ...\nROLLBACK TRANSACTION {savepoint};\nCOMMIT TRANSACTION;"
+    ],
+    "unknown_database": [
+      "SELECT name FROM sys.databases ORDER BY name;"
+    ],
+    "access_denied": [
+      "-- Check the login name and password, and that SQL Server authentication (mixed mode) is on for SQL logins;\n-- the server's error log gives the exact reason (State number) for 18456."
+    ],
+    "permission_denied": [
+      "-- As an admin (only if this user should have it):\nGRANT SELECT ON dbo.{table} TO <user>;"
+    ],
+    "add_column_needs_default": [
+      "ALTER TABLE <table> ADD <column> INT NOT NULL CONSTRAINT DF_<table>_<column> DEFAULT 0;"
+    ],
+    "column_in_use": [
+      "-- See what depends on it, drop that first, then the column:\nSELECT i.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id\nWHERE ic.object_id = OBJECT_ID('<table>') AND COL_NAME(ic.object_id, ic.column_id) = '{column}';\nDROP INDEX <index> ON <table>;"
+    ],
+    "disk_full": [
+      "SELECT name, log_reuse_wait_desc FROM sys.databases;  -- LOG_BACKUP: take a log backup (or use SIMPLE recovery if you don't need point-in-time restore)",
+      "-- A full data file: add space or a file to the filegroup, or turn on autogrow."
+    ],
+    "out_of_memory": [
+      "SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)';"
+    ],
+    "too_many_connections": [
+      "SELECT COUNT(*) AS sessions FROM sys.dm_exec_sessions WHERE is_user_process = 1;  -- close connections in code (using / with blocks)"
+    ],
+    "server_unreachable": [
+      "-- Check the server name and port (default 1433), that SQL Server is running and accepts TCP/IP, and the firewall;\n-- a named instance also needs the SQL Server Browser service (UDP 1434)."
+    ],
+    "connection_lost": [
+      "-- Reconnect and retry; check the server's error log, network timeouts and any proxy between app and server."
+    ],
+    "statement_timeout": [
+      "-- Find what it waits on or why it is slow (the actual execution plan), add the missing index;\n-- the timeout itself is the client's CommandTimeout (default 30 seconds)."
+    ],
+    "ssl_required": [
+      "-- ODBC Driver 18 encrypts by default: install a trusted certificate on the server, or for a test server only add\n-- TrustServerCertificate=yes to the connection string."
+    ],
+    "union_column_count": [
+      "SELECT id, name, NULL AS email FROM customers\nUNION ALL\nSELECT id, name, email FROM leads;  -- same number of columns on each side"
+    ],
+    "order_by_needed": [
+      "SELECT TOP (3) WITH TIES id, amount FROM orders ORDER BY amount DESC;",
+      "SELECT DISTINCT status, created_at FROM orders ORDER BY created_at;  -- with DISTINCT, sort only by selected columns"
+    ],
+    "unknown_collation": [
+      "SELECT name FROM sys.fn_helpcollations() WHERE name LIKE 'Latin1_General%CI_AS%';"
+    ]
+  },
+  "proven_parts": {
+    "en": "its error messages (numbers, wording and fixes, run on SQL Server 2022)",
+    "hi": "iske error messages (numbers, wording aur fixes, SQL Server 2022 pe chalaye)"
   }
 }

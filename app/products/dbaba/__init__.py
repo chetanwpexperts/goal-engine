@@ -12,3 +12,12 @@ def _sql_request(text: str) -> bool:
 
 
 bridge.provide("dbaba.sql_request", _sql_request)
+
+
+def _expert_question(text: str) -> bool:
+    from app.products.dbaba import sqlexpert
+
+    return sqlexpert.match(text) is not None
+
+
+bridge.provide("dbaba.expert_question", _expert_question)

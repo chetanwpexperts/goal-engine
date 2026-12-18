@@ -45,7 +45,10 @@ EMERGENCY_RE = re.compile(r"(accident ho gaya|heart attack|aag lag gayi|house on
 # "I didn't understand" / "you gave the same answer again": go one simple step at a time.
 CONFUSED_RE = re.compile(r"(samajh nahi|samjh nahi|samaj nahi|samjha nahi|nahi samajh|nahi samjha|samajh mein nahi|"
                          r"didn.?t understand|did not understand|don.?t understand|not clear|confus|"
-                         r"phir se (vahi|wahi)|(vahi|wahi|same) (answer|aansar|jawab|baat)|same thing again|\brepeat\b(?!\s+(read|until|loop))(?!able))")
+                         r"phir se (vahi|wahi)|(vahi|wahi|same) (answer|aansar|jawab|baat)|same thing again)")
+# a bare 'repeat' is a confused 'say it again' only in a short message ('repeat please'); in a long question it is a word
+# of the question ('removed members may repeat phones')
+REPEAT_RE = re.compile(r"\brepeat\b(?!\s+(read|until|loop))(?!able)")
 
 SKIP_RE = re.compile(r"(pata nahi|nahi pata|maloom nahi|don.?t know|dont know|not sure|\bskip\b|aap decide|you decide|"
                      r"kuch bhi|koi bhi|anything|nahi bata sakta)")
@@ -307,7 +310,7 @@ class Brain:
             return Turn(reply, "safety", None, intent="safety", confidence=1.0)
 
         # 0a. Confused or "same answer again": one simple step, with the others as buttons.
-        if CONFUSED_RE.search(normalize(text)):
+        if CONFUSED_RE.search(normalize(text)) or (len(text or "") <= 80 and REPEAT_RE.search(normalize(text))):
             steps = STEP_CHOICES.get(focus.intent, []) if focus is not None else []
             if steps:
                 first = BY_KEY[steps[0]]

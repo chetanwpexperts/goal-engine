@@ -70,6 +70,15 @@ def user_query(text) -> bool:
     return bool(WORK.match(t)) and not SYSTEM.search(t)
 
 
+def slow_work(slow, slow_ms=None, slow_total_ms=None, slow_top=None) -> list:
+    """The statements the report looks into: the app's own queries that pass the slow limits, heaviest first. The report
+    runs the query checker on exactly these, so a slow query is never listed without its checker's answer."""
+    lo = SLOW_MS if slow_ms is None else slow_ms
+    lo_total = SLOW_TOTAL_MS if slow_total_ms is None else slow_total_ms
+    return [s for s in slow or [] if user_query(s[0]) and (float(s[3] or 0) >= lo or float(s[2] or 0) >= lo_total)
+            ][:slow_top or SLOW_TOP]
+
+
 # ================================================================ gather
 def gather(conn, engine: str) -> dict:
     return _gather_pg(conn) if engine == "postgresql" else _gather_my(conn)
@@ -95,7 +104,7 @@ def _gather_my(conn) -> dict:
         g["slow"] = _try(lambda: [list(x) for x in r(
             "SELECT DIGEST_TEXT, COUNT_STAR, SUM_TIMER_WAIT / 1e9, AVG_TIMER_WAIT / 1e9, SUM_ROWS_EXAMINED, SUM_ROWS_SENT, "
             "SUM_NO_INDEX_USED FROM performance_schema.events_statements_summary_by_digest WHERE SCHEMA_NAME = DATABASE() "
-            "AND DIGEST_TEXT IS NOT NULL ORDER BY SUM_TIMER_WAIT DESC LIMIT 60")[1]])
+            "AND DIGEST_TEXT IS NOT NULL ORDER BY SUM_TIMER_WAIT DESC LIMIT 100")[1]])
         g["index_use"] = _try(lambda: [list(x) for x in r(
             "SELECT OBJECT_NAME, INDEX_NAME, COUNT_STAR FROM performance_schema.table_io_waits_summary_by_index_usage "
             "WHERE OBJECT_SCHEMA = DATABASE() AND INDEX_NAME IS NOT NULL")[1]])
@@ -150,7 +159,7 @@ def _gather_pg(conn) -> dict:
     if has_pss:
         g["slow"] = _try(lambda: [list(x) for x in r(
             "SELECT s.query, s.calls, s.total_exec_time, s.mean_exec_time, NULL, s.rows, NULL FROM pg_stat_statements s "
-            "JOIN pg_database d ON d.oid = s.dbid WHERE d.datname = current_database() ORDER BY s.total_exec_time DESC LIMIT 60")[1]])
+            "JOIN pg_database d ON d.oid = s.dbid WHERE d.datname = current_database() ORDER BY s.total_exec_time DESC LIMIT 100")[1]])
     else:
         g["slow"] = None
     g["lock_waits"] = _try(lambda: [list(x) for x in r(
@@ -272,7 +281,7 @@ def judge(g: dict, engine: str, db: dict, ram: int | None = None, slow_checks=No
                                    "MySQL / MariaDB: GRANT SELECT ON performance_schema.* to the DBaba user. PostgreSQL: GRANT pg_read_all_stats."))
     else:
         lo, lo_total = SLOW_MS if slow_ms is None else slow_ms, SLOW_TOTAL_MS if slow_total_ms is None else slow_total_ms
-        work = [s for s in slow if user_query(s[0]) and (float(s[3] or 0) >= lo or float(s[2] or 0) >= lo_total)][:slow_top or SLOW_TOP]
+        work = slow_work(slow, lo, lo_total, slow_top)
         if not work:
             items["slow"].append(_item("slow_none", "info", "No slow queries",
                                        f"No query of this database takes {lo:g} ms a run on average or {lo_total / 1000:g} s in all.",

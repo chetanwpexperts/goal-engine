@@ -208,6 +208,11 @@ def lab():
             e = Engine(cfg).open()
         except Exception:  # noqa: BLE001
             continue
+        if cfg["type"] == "mysql":
+            try:      # the slow list is ranked by total time: other tests' statements would push the lab's ones out of it
+                e.run("TRUNCATE TABLE performance_schema.events_statements_summary_by_digest")
+            except Exception:  # noqa: BLE001 - a user without the right keeps the shared statistics
+                pass
         s5lab.build(e)
         engines[cfg["type"]] = e
     yield engines

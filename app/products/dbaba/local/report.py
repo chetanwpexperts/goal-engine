@@ -172,11 +172,13 @@ def _deep(conn, engine, db, items, thresholds=None, ram=None):
     try:
         g = checks.gather(conn, engine)
         slow_checks = {}
-        for row in (g.get("slow") or [])[:60] if isinstance(g.get("slow"), list) else []:
+        th = thresholds or {}
+        work = checks.slow_work(g.get("slow"), th.get("slow_ms"), th.get("slow_total_ms"), th.get("slow_top")) \
+            if isinstance(g.get("slow"), list) else []
+        for row in work:                            # the same statements the report lists, so each one has its check
             text = str(row[0] or "")
-            if not checks.user_query(text) or len(slow_checks) >= ((thresholds or {}).get("slow_top") or checks.SLOW_TOP):
-                continue
-            slow_checks[text] = _check_query(conn, engine, text)
+            if text not in slow_checks:
+                slow_checks[text] = _check_query(conn, engine, text)
         found = checks.judge(g, engine, db, ram, slow_checks, **(thresholds or {}))
     except Exception as exc:  # noqa: BLE001
         if getattr(exc, "replay_miss", False):

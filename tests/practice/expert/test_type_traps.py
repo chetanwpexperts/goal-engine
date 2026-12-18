@@ -7,20 +7,20 @@ import pytest
 from app.products.dbaba import sqlcorrect
 from tests.practice.expert.test_expert_lab import TS, lab  # noqa: F401  (the my / pg / ms fixture)
 
-BAD = """SELECT s.staff_no, s.team, COUNT(v.visit_no) AS visits
+BAD = """SELECT s.id, s.team, COUNT(v.visit_no) AS visits
 FROM xl_staff s
-JOIN xl_visits v ON v.staff_no = s.staff_no
+JOIN xl_visits v ON v.staff_id = s.id
 WHERE s.badge_code = 731
   AND s.seen_at BETWEEN '2026-03-01' AND '2026-03-31'
-GROUP BY s.staff_no"""
+GROUP BY s.id"""
 
 ENGINE = {"mysql": "mysql", "mariadb": "mariadb", "postgresql": "postgresql", "sqlserver": "sqlserver"}
 
 
 def _setup(lab, key=True):
     ts = TS[lab.label]
-    lab.table("xl_visits", "visit_no INT PRIMARY KEY, staff_no INT")
-    lab.table("xl_staff", ("staff_no INT PRIMARY KEY" if key else "staff_no INT") +
+    lab.table("xl_visits", "visit_no INT PRIMARY KEY, staff_id INT")
+    lab.table("xl_staff", ("id INT PRIMARY KEY" if key else "id INT") +
               f", team VARCHAR(10), badge_code VARCHAR(10), seen_at {ts}, joined DATE")
     e = lab.e
     e.run("INSERT INTO xl_staff VALUES (1, 'ops', '00731', '2026-03-31 18:20:00', '2026-03-31'),"
@@ -51,14 +51,14 @@ def test_the_corrected_query_gives_the_right_rows_everywhere(lab):
     _setup(lab)
     res = sqlcorrect.check(BAD, engine=ENGINE[lab.label])
     q = res["corrected"]
-    assert "s.badge_code = '731'" in q and "s.seen_at < '2026-04-01'" in q and "GROUP BY s.staff_no, s.team" in q
+    assert "s.badge_code = '731'" in q and "s.seen_at < '2026-04-01'" in q and "GROUP BY s.id, s.team" in q
     # badge exactly 731 (not 00731), any time in March including the evening of the 31st
     assert _rows(lab, q.rstrip().rstrip(";")) == [(2, "ops", 1), (3, "web", 3)]
 
 
 def test_what_the_answer_says_about_the_number_happens(lab):
     _setup(lab)
-    q = "SELECT staff_no FROM xl_staff WHERE badge_code = 731 ORDER BY staff_no"
+    q = "SELECT id FROM xl_staff WHERE badge_code = 731 ORDER BY id"
     if lab.label in ("mysql", "mariadb"):
         assert _rows(lab, q) == [(1,), (2,), (3,)]                # '00731' matches the number too
     elif lab.label == "postgresql":
@@ -66,14 +66,14 @@ def test_what_the_answer_says_about_the_number_happens(lab):
     else:
         assert _err(lab, q) == 245                               # 'A12' can't be turned into a number
     # quoted, it is right on a text column and on a number column alike
-    assert _rows(lab, "SELECT staff_no FROM xl_staff WHERE badge_code = '731' ORDER BY staff_no") == [(2,), (3,)]
-    assert _rows(lab, "SELECT staff_no FROM xl_staff WHERE staff_no = '3'") == [(3,)]
+    assert _rows(lab, "SELECT id FROM xl_staff WHERE badge_code = '731' ORDER BY id") == [(2,), (3,)]
+    assert _rows(lab, "SELECT id FROM xl_staff WHERE id = '3'") == [(3,)]
 
 
 def test_what_the_answer_says_about_the_last_day_happens(lab):
     _setup(lab)
-    old = "SELECT staff_no FROM xl_staff WHERE seen_at BETWEEN '2026-03-01' AND '2026-03-31'"
-    new = "SELECT staff_no FROM xl_staff WHERE seen_at >= '2026-03-01' AND seen_at < '2026-04-01'"
+    old = "SELECT id FROM xl_staff WHERE seen_at BETWEEN '2026-03-01' AND '2026-03-31'"
+    new = "SELECT id FROM xl_staff WHERE seen_at >= '2026-03-01' AND seen_at < '2026-04-01'"
     assert _rows(lab, old) == [(3,), (4,)]                       # the evening of the 31st is lost
     assert _rows(lab, new) == [(1,), (2,), (3,), (4,)]
     # on a plain DATE column both forms give the same rows
@@ -83,8 +83,8 @@ def test_what_the_answer_says_about_the_last_day_happens(lab):
 @pytest.mark.parametrize("key", [True, False])
 def test_what_the_answer_says_about_group_by_happens(lab, key):
     _setup(lab, key)
-    short = "SELECT staff_no, team, COUNT(*) AS n FROM xl_staff GROUP BY staff_no"
-    both = "SELECT staff_no, team, COUNT(*) AS n FROM xl_staff GROUP BY staff_no, team"
+    short = "SELECT id, team, COUNT(*) AS n FROM xl_staff GROUP BY id"
+    both = "SELECT id, team, COUNT(*) AS n FROM xl_staff GROUP BY id, team"
     got = _err(lab, short)
     if lab.label == "sqlserver":
         assert got == 8120                                       # refused always

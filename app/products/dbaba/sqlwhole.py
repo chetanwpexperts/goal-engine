@@ -677,7 +677,8 @@ def _code_number(q: str, findings: list, assumptions: list) -> str:
         words = _code_words(name)
         if not words or not (set(words) & CODE_WORDS) or words[-1] in NOT_CODE_END:
             continue
-        if column_family(qual.strip('`"') if qual else None, name.strip('`"')) == "number":
+        fam = column_family(qual.strip('`"') if qual else None, name.strip('`"'))
+        if fam == "number":
             continue                                      # the schema says it is a number column: nothing to change
         if m.group(1):
             new = f"{col} {m.group(2)} '{m.group(3)}'"
@@ -686,6 +687,8 @@ def _code_number(q: str, findings: list, assumptions: list) -> str:
             new = f"{col} {(m.group(5) or '').upper()}IN ({vals})"
         out.append(q[last:m.start()] + new)
         last = m.end()
+        if fam is not None:
+            continue                                      # the schema says text: its own finding explains it, the fix is made here
         cols.append(name.strip('`"'))
         findings.append(_f("check", "implicit_cast", f"{name.strip(chr(96) + chr(34))} looks like a code but is compared with a number",
                            f"{name.strip(chr(96) + chr(34))} code jaisa hai par number se compare ho raha hai", m.group(0),
@@ -700,6 +703,8 @@ def _code_number(q: str, findings: list, assumptions: list) -> str:
                            f"dono tarah ke column pe sahi hai. Theek kiya: {new}."))
     if not out:
         return q
+    if not cols:
+        return "".join(out) + q[last:]
     who = ", ".join(dict.fromkeys(cols))
     assumptions.append({"en": f"I put the value for {who} in quotes. If your codes are saved with leading zeros (like 010492), "
                               "write the code exactly as it is saved.",
@@ -712,12 +717,11 @@ def _code_number(q: str, findings: list, assumptions: list) -> str:
 def _partial_group(q: str, out: dict, findings: list, assumptions: list, engine: str | None = None) -> str:
     """SELECT u.id, u.dept, COUNT(*) ... GROUP BY u.id: MySQL 5.7+ and PostgreSQL accept it only when u.id really is the
     table's key; SQL Server refuses it always. Adding u.dept to GROUP BY gives the same groups when u.id is the key, and
-    runs on every engine. When the checker already called a column ungrouped (the GROUP BY column isn't plainly the key),
-    the same fix is made and said as a choice: one row per combination, every shown column grouped."""
-    seen = [f for f in (out.get("findings") or []) + findings if f.get("topic") == "group"]
-    ungrouped = [f for f in seen if f.get("title_en") == "Columns in SELECT that aren't grouped"]
-    if any(f not in ungrouped and " is multiplied by " not in f.get("title_en", "") for f in seen):
-        return q                                          # (a total repeated by a join is its own matter: neither helps nor hurts)
+    runs on every engine. A column the checker already called ungrouped is left to its own answer: there the person
+    often wants the row holding the MIN/MAX, which a longer GROUP BY would not give."""
+    if any(f.get("topic") == "group" and " is multiplied by " not in f.get("title_en", "")
+           for f in (out.get("findings") or []) + findings):
+        return q          # the checker called a column ungrouped: which row was meant (often the row with the MIN/MAX) is its call
     s, cl = _parts(q)
     if "group by" not in cl or "select" not in cl or re.search(r"\bover\s*(\(|[A-Za-z_])", s, re.I):
         return q
@@ -755,15 +759,6 @@ def _partial_group(q: str, out: dict, findings: list, assumptions: list, engine:
         add.append(expr)
     if not add or not aggs:
         return q
-    if ungrouped:
-        for f in ungrouped:
-            f["applied"] = True
-        assumptions.append({"en": f"I added {', '.join(add)} to GROUP BY, so there is one row for each "
-                                  f"{', '.join(groups + add)} and every column you show is grouped. If you wanted one row per "
-                                  f"{', '.join(groups)}, take {', '.join(add)} out of SELECT instead.",
-                            "hi": f"{', '.join(add)} ko GROUP BY mein joda, ab har {', '.join(groups + add)} ki ek row. Har "
-                                  f"{', '.join(groups)} ki ek row chahiye thi to {', '.join(add)} ko SELECT se hata do."})
-        return q[:ga] + " " + q[ga:gb].strip() + ", " + ", ".join(add) + q[gb:]
     if len(add) > 2 and engine != "sqlserver":
         return q        # a wide report grouped by its key runs as written on MySQL/PostgreSQL: not forced into a long GROUP BY
     findings.append(_f("check", "group_key", f"{', '.join(add)} is shown but not in GROUP BY",

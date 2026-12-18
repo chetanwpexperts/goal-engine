@@ -62,11 +62,11 @@ def test_what_is_already_right_is_left_alone():
         assert (res.get("corrected") or q).replace("\n", " ").split() == q.split() or not res.get("corrected"), q
 
 
-def test_a_column_the_checker_calls_ungrouped_is_grouped_and_said_as_a_choice():
-    res = sqlcorrect.check("SELECT o.region, o.rep, COUNT(*) AS n FROM xl_orders o GROUP BY o.region", engine="postgresql")
-    assert res["corrected"].rstrip().endswith("GROUP BY o.region, o.rep")
-    assert all(f["applied"] for f in res["findings"] if f["topic"] == "group")
-    assert any("take o.rep out of SELECT" in a["en"] for a in res["assumptions"])
+def test_a_column_the_checker_calls_ungrouped_is_left_to_its_own_answer():
+    # one row per category with the name of its dearest product: a longer GROUP BY would give every product instead
+    res = sqlcorrect.check("SELECT o.region, o.rep, MAX(o.total) AS top FROM xl_orders o GROUP BY o.region", engine="postgresql")
+    assert "GROUP BY o.region, o.rep" not in (res.get("corrected") or "")
+    assert not _by(res, "group_key")
 
 
 def test_a_fix_left_out_of_the_answer_is_never_called_done():

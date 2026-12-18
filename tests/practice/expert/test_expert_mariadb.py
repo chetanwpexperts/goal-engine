@@ -296,7 +296,8 @@ def test_semi_join_strategies_and_when_each_wins(maria):
         few = q.replace("WHERE c.id IN", "WHERE c.id < 50 AND c.id IN")
         plan = lambda: " ".join(str(r) for r in e.run("EXPLAIN " + few))  # noqa: E731
         sw("default")
-        assert ("FirstMatch(c)" if v11 else "MATERIALIZED") in plan()       # 11.8 picks FirstMatch itself
+        picked = plan()                                                     # 10.11: Materialization; 11.8 releases differ
+        assert "MATERIALIZED" in picked or (v11 and "FirstMatch(c)" in picked)
         sw("firstmatch=off")
         assert "MATERIALIZED" in plan()
         r0 = _reads(e)

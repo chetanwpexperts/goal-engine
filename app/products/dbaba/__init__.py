@@ -21,3 +21,12 @@ def _expert_question(text: str) -> bool:
 
 
 bridge.provide("dbaba.expert_question", _expert_question)
+
+
+def _report_from_db(db, goal, text: str) -> bool:
+    from app.products.dbaba import database
+
+    return database.db_report_wanted(db, goal, text)
+
+
+bridge.provide("dbaba.report_from_db", _report_from_db)

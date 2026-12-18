@@ -501,6 +501,103 @@ def whole_audit(text: str) -> bool:
                 and not query_in(t) and not SQL_TEXT.search(t))
 
 
+SHEET_TALK = re.compile(r"\b(excel|xlsx|xls|spreadsheets?|sheet|pivot|csv|export|download|report|nikaal|nikal)\b", re.I)
+
+
+def db_report_wanted(db: Session, goal: Goal | None, text: str) -> bool:
+    """A report or an Excel file asked for in a conversation that already has the person's database: it comes from that
+    database (DBaba writes the query, the export builds the workbook and its pivot), unless a spreadsheet is open here."""
+    from app.products.shared import bridge
+
+    if goal is None or not SHEET_TALK.search(text or "") or HOW_TO.search(text or "") or goal_agent(db, goal) is None:
+        return False
+    return not bridge.call("sheetu.file_open", db, goal, default=False)
+
+
+REPORT_FILLER = re.compile(r"\b(?:(?:in|into|as|to|mein|me|ke|ki|ka)\s+)?(?:an?\s+)?(?:excel|xlsx|xls|spreadsheets?|sheet|pivot(?:\s+table)?|csv|"
+                           r"file|download|export)\b(?:\s+(?:mein|me|bana\s*ke|banake|banao|bana\s+do|do|dena|chahiye|please|pls))*|"
+                           r"\b(?:give me|i need|i want|send me|make me|create|prepare|mujhe|chahiye|banao|bana do|bana ke|please|pls)\b",
+                           re.I)
+
+
+def _schema_for_writer(tables: list[dict]) -> dict:
+    """The connector's schema job (names, types, PRI keys) in the query writer's form. Foreign keys aren't read yet, so
+    joins are only the ones the writer can see from the names."""
+    out = {}
+    for t in tables or []:
+        cols = {c["name"]: {"name": c["name"], "type": c.get("type") or ""} for c in t.get("columns") or [] if c.get("name")}
+        if cols:
+            out[t["name"]] = {"name": t["name"], "pk": [c["name"] for c in t["columns"] if c.get("key") == "PRI"],
+                              "order": list(cols), "cols": cols, "fks": []}
+    return {"tables": out}
+
+
+def _own_table_words(text: str, tables: list[dict]) -> str:
+    """'monthly sales' for a database whose table is shop_sales: the word is read as that table when only one table ends
+    with it (a short prefix like shop_ / app_ / xl_ before the name people say)."""
+    names = [t["name"] for t in tables or []]
+    low = text.lower()
+    if any(re.search(rf"(?<![\w.]){re.escape(n.lower())}(?![\w])", low) for n in names):
+        return text
+    for n in names:
+        parts = n.lower().split("_")
+        for k in range(1, len(parts)):                       # xl_shop_orders: 'shop_orders', then 'orders'
+            tail = "_".join(parts[k:])
+            same = [x for x in names if x.lower().endswith("_" + tail) or x.lower() == tail]
+            if len(same) != 1:
+                continue
+            sing = tail[:-1] if tail.endswith("s") and not tail.endswith("ss") else tail
+            for w in dict.fromkeys((tail, sing, tail.replace("_", " "))):
+                if re.search(rf"\b{re.escape(w)}\b", text, re.I):
+                    return f"{text} from {n}"        # the word stays (it says what to total), the table is named
+    return text
+
+
+def _report_turn(db: Session, goal: Goal, text: str, hi: bool):
+    """'monthly sales by city in Excel as a pivot', with the person's database connected: DBaba writes the query for their
+    own tables (sqlwrite, checked), the card runs it read-only through the connector and builds the workbook and its pivot.
+    What it can't write yet goes to the usual pick-a-table export, with the reason said."""
+    from app.data import connectors as store
+    from app.products.dbaba import sqlexcel, sqlwrite
+
+    agent = goal_agent(db, goal)
+    inputs = loads(agent.inputs, {}) or {}
+    connector = store.connector(db, inputs["connector_id"]) if inputs.get("connector_id") else None
+    schema = store.latest_schema(db, connector.id) if connector is not None else None
+    if connector is None or not (schema or {}).get("tables"):
+        return None
+    words = re.sub(r"\s+", " ", REPORT_FILLER.sub(" ", text or "")).strip(" ,.:;!?-")
+    words = _own_table_words(words, schema["tables"])
+    eng = sqlexcel.engine_of(connector)
+    res = sqlwrite.build(words, _schema_for_writer(schema["tables"]), eng)
+    inputs["mode"] = "export"
+    inputs["excel_words"] = (text or "")[:400]
+    goal.title = MODE_TEXT["export"][0 if hi else 1].split(" (")[0]
+    goal.missing_info, goal.pending = "[]", None
+    goal.next_action_type = "execute"
+    if res.get("ok") and not res.get("guesses"):
+        sql = res["sql"]
+        inputs["report_sql"] = sql
+        agent.inputs = dumps(inputs)
+        goal.next_action = "Run the report query and open the workbook"
+        db.commit()
+        how = "\n".join(f"- {x}" for x in (res.get("steps") or [])[:4])
+        return ((f"Report ki query aapke database ke liye taiyar hai:\n\n{sql};\n\n{how}\n\nCard pe **Excel report banao** dabao: query "
+                 "sirf padh ke chalegi aur Data, Pivot aur chart wali workbook milegi." if hi else
+                 f"Here's the report query for your database:\n\n{sql};\n\n{how}\n\nTap **Make the Excel report** on the card: it runs "
+                 "read-only and gives you the workbook with its Data sheet, Pivot, chart and, for a period beside a group, "
+                 "a Cross sheet."), [], "agent_plan")
+    inputs.pop("report_sql", None)
+    agent.inputs = dumps(inputs)
+    goal.next_action = "Pick a table for the Excel export"
+    db.commit()
+    why = res.get("cant") or ("kuch naam andaze se the" if hi else "some names were guesses")
+    return ((f"Is report ki query main abhi pakki nahi likh pa raha ({why}). Card pe table chuno, poora data Excel mein dunga "
+             "aur Pivot aapke shabdon se banega." if hi else
+             f"I can't write this report's query for sure yet ({why}). Pick the table on the card and I'll give you all of it "
+             "in Excel, with the Pivot built from your words."), [], "agent_plan")
+
+
 def detect_mode(text: str) -> str:
     t = (text or "").lower()
     if re.search(r"\b(report)\b", t) and re.search(r"\b(roz|daily|har din|weekly|har hafte|monthly|every|subah|schedule|email)\b", t):
@@ -584,7 +681,7 @@ def database_dict(db: Session, agent: Agent, hi: bool) -> dict:
         "available": mode not in ("backup", "write"), "blocks": _blocks_for(mode, hi, connector),
         "connector": connector_dict(connector, db) if connector else None, "connectors": others,
         "runs": [], "owner": _owner(db, agent.visitor_id), "needs_owner": mode == "report", "brain": _brain_view(inputs.get("brain"), hi),
-        "excel_words": inputs.get("excel_words", ""),
+        "excel_words": inputs.get("excel_words", ""), "report_sql": inputs.get("report_sql", ""),
     }
 
 
@@ -851,6 +948,8 @@ def wants_turn(db: Session, goal: Goal, text: str, relation: str, held: bool) ->
 
     if relation != "safety" and design_wanted(goal, text):
         return True                       # 'design a database for my tiffin idea': tables, rules and reports from the idea
+    if relation != "safety" and db_report_wanted(db, goal, text):
+        return True                       # 'monthly sales by city in excel as a pivot' with this database connected: from it
     from app.products.dbaba import sqlexpert
 
     if relation != "safety" and sqlexpert.match(text) is not None:
@@ -1001,6 +1100,10 @@ def take_turn(db: Session, goal: Goal, text: str, turn, visitor_id: str):
 
     if design_wanted(goal, text):         # a database designed from a business idea, before any connect or check step
         return _design_turn(db, goal, text, turn.hi)
+    if db_report_wanted(db, goal, text) and not query_in(text):   # a report from the connected database, in Excel
+        out = _report_turn(db, goal, text, turn.hi)
+        if out is not None:
+            return out
     from app.products.dbaba import sqlexpert
 
     xm = sqlexpert.match(text)

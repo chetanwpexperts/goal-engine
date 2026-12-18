@@ -508,6 +508,16 @@ def _uncovered(r: "Reader", sql: str) -> list:
     for words_, proof, what in _CALC:                          # calculations the words ask for
         if re.search(words_, low) and not re.search(proof, q):
             out.append(what)
+    from app.products.dbaba import sqlperiods as P
+    if P.RANGE.search(low) and not re.search(r"current_date|getdate\(|date\('now'|date_trunc\(", q):
+        out.append("the date range ('" + P.RANGE.search(low).group(0) + "')")
+    if P.period_group(low) and not re.search(r"date_format\(|to_char\(|convert\(char|strftime\(|\byear\(|\bdate\(", q):
+        out.append("one row per " + P.unit_of(P.period_group(low)))
+    for tb in r.schema.values():                               # 'total amount': a SUM of that column, never a row count
+        for c in tb.cols.values():
+            if c.kind == "num" and re.search(rf"\b(?:total|sum(?: of)?)\s+(?:the\s+)?(?:[a-z]+\s+)?{re.escape(c.name.lower().replace('_', ' '))}\b", low) \
+                    and not re.search(rf"sum\s*\([^)]*\b{re.escape(c.name.lower())}\b", q):
+                out.append(f"the total of {c.name}")
     for tb in r.schema.values():                               # names guessed from ordinary words
         if (tb.guessed or r.inferred) and re.search(rf"\b{re.escape(tb.name.lower())}\b", q) and (
                 tb.name.lower() in _NOT_NAMES or len(tb.name) < 3):
@@ -557,6 +567,7 @@ def _build(r: Reader) -> str:
     _distinct_upper(r)
     _aggregates(r, ments, used)
     _filters(r, ments, used)
+    _date_range(r)
     _above_average(r, ments, used)
     _order_limit(r, ments, used)
     _select_rest(r, ments, used)
@@ -745,7 +756,8 @@ def _aggregates(r: Reader, ments, used):
             group_m = (a, b, t, c)
             break
         if re.search(r"\bby\s+(?:the\s+)?$", before) and not re.search(r"\b(?:sorted|ordered|order|sort|sorting)\s+by\s+(?:the\s+)?$", before) \
-                and re.search(r"\b(?:count|total|average|avg|sum|number of|how many|mean)\b", low):
+                and re.search(r"\b(?:count|total|average|avg|sum|number of|how many|mean|sales?|revenue|bikri|report)\b|"
+                              r"\b(?:daily|weekly|monthly|quarterly|yearly|per (?:day|week|month|quarter|year))\b", low):
             group_m = (a, b, t, c)
             break
     dup = re.search(r"\bduplicate(?:d)?\s+(?:the\s+)?", low)
@@ -762,8 +774,10 @@ def _aggregates(r: Reader, ments, used):
         return
     aggs = []
     for a, b, t, c in ments:
-        before = low[max(0, a - 22):a]
-        m = re.search(r"\b(average|avg|mean|total|sum of|sum|highest|maximum|max|largest|lowest|minimum|min|smallest)\s+(?:of\s+)?(?:the\s+)?$", before)
+        before = low[max(0, a - 40):a]
+        tform = "|".join(re.escape(f) for f in sorted(t.forms(), key=len, reverse=True))
+        m = re.search(r"\b(average|avg|mean|total|sum of|sum|highest|maximum|max|largest|lowest|minimum|min|smallest)\s+(?:of\s+)?"
+                      rf"(?:the\s+)?(?:(?:{tform})\s+)?$", before)      # 'total sales amount': the amount of the sales
         if not m:
             continue
         fn = AGG_WORDS[m.group(1)]
@@ -773,7 +787,14 @@ def _aggregates(r: Reader, ments, used):
             continue
         aggs.append((fn, a, b, t, c))
     counted = re.search(r"\b(?:how many|number of|count of|count)\b", low)
-    if group_m is None and not aggs:
+    period = _period_group(r)
+    if (period or group_m is not None) and not aggs and not counted and s.table is not None and \
+            re.search(r"\b(?:sales?|revenue|turnover|income|earnings?|bikri|amount)\b", low):
+        nums = [c for c in s.table.cols.values() if c.kind == "num"]
+        if nums or r.inferred or s.table.guessed:              # 'monthly sales': the money of the sales, not a row count
+            c = r.money_col(s.table)
+            aggs.append(("SUM", -1, -1, s.table, c))
+    if group_m is None and not aggs and period is None:
         if counted and re.search(r"\b(?:each|every|its|their)\b", low) and not s.joins:
             raise CantBuild("what the count is per (say 'per <column>' or name the related table)")
         if counted and not re.search(r"\b(?:count of|number of|how many)\s+(?:distinct|unique)\b", low) and \
@@ -788,6 +809,12 @@ def _aggregates(r: Reader, ments, used):
         s.group.append(_ref(r, t, c))
         s.select.insert(0, _ref(r, t, c))
         s.steps.append(f"GROUP BY {c.name}: one result row per {c.name}")
+    if period is not None:
+        unit, expr, dc = period
+        s.group.append(expr)
+        s.select.insert(1 if group_m is not None else 0, f"{expr} AS {unit}")
+        s.__dict__["_period"] = expr
+        s.steps.append(f"{expr} turns each {dc} into its {unit}, and GROUP BY on it gives one row per {unit}")
     for fn, a, b, t, c in aggs:
         used.add((a, b))
         s.select.append(f"{fn}({_ref(r, t, c)}) AS {fn.lower()}_{c.name}")
@@ -809,6 +836,61 @@ def _having(r: Reader):
     if agg and not re.match(r"\s*(?:rows|records|entries|times|items|\w+s\b)", after):
         expr = re.sub(r"\s+AS\s+\w+$", "", agg)
     s.having.append(f"{expr} {op} {_num(m.group(2))}")
+
+
+def _date_col_for(r: Reader, tb: Table, what: str) -> Col:
+    """The date column the words mean: the one named, else the only one, else the one that reads like when the row
+    happened; several with no way to tell -> ask."""
+    dates = [c for c in tb.cols.values() if c.kind == "date"]
+    named = [c for c in dates if any(re.search(rf"(?<![\w.]){re.escape(f)}(?![\w])", r.low) for f in _col_forms(tb, c))]
+    if len(named) == 1:
+        return named[0]
+    if len(dates) == 1:
+        return dates[0]
+    likely = [c for c in dates if re.search(r"(?:sale|sold|order|paid|payment|invoice|txn|transaction)_?(?:date|at|on|time)|"
+                                            r"^(?:date|created_at|created_on)$", c.name.lower())]
+    if len(likely) == 1:
+        return likely[0]
+    if not dates and (r.inferred or tb.guessed):
+        return r.guess_col("created_at", "date", tb)
+    raise CantBuild(f"which date column of {tb.name} {what} ({', '.join(c.name for c in dates) or 'none of its columns is a date'})")
+
+
+def _period_group(r: Reader):
+    """(unit, expression, date column) for 'per month' / 'monthly' / 'har mahine', or None."""
+    from app.products.dbaba import sqlperiods as P
+
+    m = P.period_group(r.low)
+    if not m or r.spec.table is None:
+        return None
+    unit = P.unit_of(m)
+    if not r.engine:
+        raise CantBuild(P.NEED_ENGINE)
+    tb = r.spec.table
+    c = _date_col_for(r, tb, f"the {unit}s come from")
+    expr = P.group_expr(r.engine, unit, _ref(r, tb, c))
+    if expr is None:
+        raise CantBuild(f"one row per {unit} in {r.engine}, which I can't write yet")
+    return unit, expr, c.name
+
+
+def _date_range(r: Reader):
+    """'last month' / 'this year' / 'in the last 30 days' / 'today': a date range on the table's date column."""
+    from app.products.dbaba import sqlperiods as P
+
+    m = P.RANGE.search(r.low)
+    if not m or r.spec.table is None:
+        return
+    if not r.engine:
+        raise CantBuild(P.NEED_ENGINE)
+    tb = r.spec.table
+    c = _date_col_for(r, tb, "the dates are in")
+    got = P.range_conds(r.engine, m, _ref(r, tb, c))
+    if got is None:
+        raise CantBuild(f"'{m.group(0)}' in {r.engine}, which I can't write yet")
+    cond, what = got
+    r.spec.where.append(cond)
+    r.spec.steps.append(f"the WHERE on {c.name} keeps {what}; it compares the bare column, so an index on {c.name} still works")
 
 
 def _op(word: str) -> str:
@@ -1138,6 +1220,8 @@ def _render(r: Reader) -> str:
     aggs = [x for x in s.select if re.match(r"(?i)(count|sum|avg|min|max)\(", x)]
     if aggs and not s.group and len(aggs) != len(s.select):
         raise CantBuild("whether you want one total for everything or one row per group (say 'per ...' / 'for each ...')")
+    if s.__dict__.get("_period") and not s.order:
+        s.order = list(s.group)                              # periods in time order
     eng = (r.engine or "").lower()
     head = "SELECT " + ("DISTINCT " if s.distinct and not s.group else "")
     if s.limit is not None and eng in ("sqlserver",):
@@ -1193,6 +1277,9 @@ def _self_check(sql: str, engine: str | None, schema: dict | None = None) -> tup
                 cols = ", ".join(f'"{c.name}"' for c in tb.cols.values()) or '"id"'
                 db.execute(f'CREATE TABLE "{tb.name}" ({cols})')
             body = re.sub(r"\n-- check:.*$", "", sql)
+            from app.products.dbaba import sqlperiods as P
+            P.sqlite_stubs(db)                                   # other engines' date functions, for this check only
+            body = re.sub(r"(?i)\bINTERVAL\s+(?:'[^']*'|[^']+?\s+(?:DAY|WEEK|MONTH|QUARTER|YEAR)\b)", "0", body)
             if re.match(r"(?i)\s*(?:update|delete)\b", body):
                 db.execute("EXPLAIN " + body)                     # compiled, never run
             else:

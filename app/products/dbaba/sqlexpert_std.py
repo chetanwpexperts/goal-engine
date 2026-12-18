@@ -29,11 +29,15 @@ BEGIN = {"mysql": "START TRANSACTION;", "mariadb": "START TRANSACTION;", "postgr
 
 # ---------------------------------------------------------------- 31. NOT IN and a NULL in the list
 @topic("not_in_null", [r"\bnot in\b", r"\bnull|three.valued|\b3vl\b|unknown|no rows|returns? nothing|empty result"], 2,
-       must=(0,), avoid=r"\bintersect\b|\bexcept\b")
+       must=(0,), avoid=r"\bintersect\b|\bexcept\b|\bfaster\b|\bperformance\b|which is (better|quicker)")
 def _not_in(text, tabs, idx, eng):
     a, acols = _tab(tabs, 0, "all_users", ["id"])
     b, bcols = _tab(tabs, 1, "banned_users", ["user_id"])
     ak, bk = key_col(acols) or acols[0], key_col(bcols) or bcols[0]
+    own = re.search(r"\bFROM\s+([A-Za-z_]\w*)\s+WHERE\s+(?:\w+\.)?([A-Za-z_]\w*)\s+NOT\s+IN\s*\(\s*SELECT\s+(?:\w+\.)?"
+                    r"([A-Za-z_]\w*)\s+FROM\s+([A-Za-z_]\w*)", text or "", re.I)
+    if own:   # their own NOT IN query says which table is outside and which is the list
+        a, ak, bk, b = own.groups()
     sql = (f"-- returns no rows as soon as {b}.{bk} holds one NULL:\n"
            f"SELECT {ak} FROM {a} WHERE {ak} NOT IN (SELECT {bk} FROM {b});\n\n"  # nosec B608 - SQL text shown to the person, never run by the app
            f"-- safe 1: NOT EXISTS (ignores the NULL row)\n"
@@ -95,6 +99,7 @@ WHERE_ERR = {"mysql": "error 1054 (Unknown column)", "mariadb": "error 1054 (Unk
 
 
 @topic("logical_order", [r"logical (query )?(processing )?order|processing order|order of (execution|evaluation)|"
+                         r"(what|which) order\b.{0,40}\b(process|run|execut|evaluat)|"
                          r"written order|execution order|evaluat\w+ order",
                          r"alias\w*\b.{0,60}\b(where|having)\b|(where|having)\b.{0,60}\balias|"
                          r"can'?t (use|reference) .{0,30}alias"], 1)
@@ -154,11 +159,15 @@ def _lbl(eng):
                                r"all (of )?the (required|listed)|possess\w* (all|every)|has all|have all",
                                r"required|must have|listed|needed|dynamic"], 2, must=(0,))
 def _division(text, tabs, idx, eng):
-    t, cols = _tab(tabs, 0, "candidate_skills", ["cand_id", "skill"])
-    who = key_col(cols) or cols[0]
-    item = _other(cols, who)
     m = re.search(r"\b([A-Za-z_]*required[A-Za-z_]*|[A-Za-z_]*needed[A-Za-z_]*)\s*\(", text or "")
-    req = m.group(1) if m else (list(tabs)[1] if len(tabs) > 1 else f"required_{item}s")
+    req = m.group(1) if m else next((n for n in tabs if re.search(r"requir|need|wanted|list", n, re.I)), None)
+    having = [n for n in tabs if n != req and len(tabs[n]) >= 2]   # the table of who has what, not the list itself
+    t, cols = (having[0], tabs[having[0]]) if having else _tab(tabs, 0, "candidate_skills", ["cand_id", "skill"])
+    shared = [c for c in cols if c in (tabs.get(req) or [])]
+    item = shared[0] if shared else None
+    who = key_col(cols, avoid=(item,) if item else ()) or next((c for c in cols if c != item), cols[0])
+    item = item or _other(cols, who)
+    req = req or (list(tabs)[1] if len(tabs) > 1 else f"required_{item}s")
     sql = (f"-- every {who} for whom no required {item} is missing:\n"
            f"SELECT DISTINCT c.{who}\nFROM {t} AS c\nWHERE NOT EXISTS (\n"
            f"  SELECT 1 FROM {req} AS r\n  WHERE NOT EXISTS (\n"  # nosec B608 - SQL text shown to the person, never run by the app
@@ -254,7 +263,8 @@ def _merge(text, tabs, idx, eng):
 
 
 # ---------------------------------------------------------------- 35. default RANGE frame vs ROWS on tied order values
-@topic("range_vs_rows", [r"\brows between\b|\brange between\b|default frame|window frame|\bframe\b",
+@topic("range_vs_rows", [r"\brows between\b|\brange between\b|default frame|window frame|\bframe\b|"
+                         r"sum\s*\(\s*\w+\s*\)\s*over\s*\(\s*order by|row.by.row",
                          r"\bsame\b|\btie|duplicate|equal|identical|share",
                          r"sum\s*\(|running|cumulative|balance|total"], 2, must=(0,), avoid=r"last_value|first_value")
 def _frames(text, tabs, idx, eng):

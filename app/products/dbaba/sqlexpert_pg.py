@@ -21,10 +21,14 @@ def _quoted(text):
 
 
 # ---------------------------------------------------------------- 11. no overlapping bookings
-@topic("exclusion_no_overlap", [r"overlap", r"tsrange|tstzrange|daterange|range", r"exclu|database (engine )?level|engine level|"
-                                r"refuse|enforce|constraint|ddl", r"book|reserv|slot|room|desk|seat"], 3, must=(0,), only=PG)
+@topic("exclusion_no_overlap", [r"overlap", r"tsrange|tstzrange|daterange|range|start\w*\b.{0,30}\bend|\btimes?\b", r"exclu|database (engine )?level|engine level|"
+                                r"refuse|reject|prevent|enforce|constraint|ddl|database itself", r"book|reserv|slot|room|desk|seat"], 3, must=(0,), only=PG)
 def _exclusion(text, tabs, idx, eng):
     t, cols = _first_table(tabs, "room_bookings", ["booking_id", "room_id", "during"])
+    st = next((c for c in cols if re.search(r"start|begin|from|check_?in|opens?_", c, re.I)), None)
+    en_ = next((c for c in cols if re.search(r"end|finish|until|to$|stop|check_?out|clos", c, re.I)), None)
+    if st and en_ and not re.search(r"\b(tstzrange|tsrange|daterange)\b", text or "", re.I):
+        return _exclusion_cols(t, cols, st, en_)
     rtype = (re.search(r"\b(tstzrange|tsrange|daterange)\b", text or "", re.I) or [None, "tsrange"])[1].lower()
     rng = next((c for c in cols if re.search(r"during|period|slot|span|range|window|time", c, re.I)), cols[-1])
     pk = cols[0] if cols[0] != rng else "id"
@@ -69,6 +73,48 @@ def _exclusion(text, tabs, idx, eng):
                       "hai aur dono insert kar dete hain; ise sirf constraint rokta hai.",
                       "App में INSERT से पहले SELECT करके overlap check करना। दो requests दोनों को slot खाली दिख सकता है "
                       "और दोनों insert कर देते हैं; इसे सिर्फ constraint रोकता है।"),
+    }
+
+
+def _exclusion_cols(t, cols, st, en):
+    """Separate start and end columns: the constraint builds the range itself, no table change needed."""
+    grp = key_col(cols, avoid=(st, en)) or next((c for c in cols if c not in (st, en)), "room_id")
+    rt = "daterange" if re.search(r"date|day", st, re.I) and not re.search(r"_at$|time", st, re.I) else "tsrange"
+    sql = ("CREATE EXTENSION IF NOT EXISTS btree_gist;   -- lets a GiST index compare plain values with =\n\n"
+           f"ALTER TABLE {t}\n  ADD CONSTRAINT {t}_{en}_after_{st} CHECK ({en} > {st}),\n"
+           f"  ADD CONSTRAINT {t}_no_overlap\n  EXCLUDE USING gist ({grp} WITH =, {rt}({st}, {en}) WITH &&);\n"
+           f"-- {rt}({st}, {en}) is [start, end): one booking can start the moment the last one ends"
+           + ("\n-- if the columns are timestamptz, write tstzrange instead of tsrange" if rt == "tsrange" else ""))
+    return {
+        "title": _t("No overlapping bookings, enforced by the database",
+                    "Overlapping bookings database khud rokega", "Overlapping bookings database खुद रोकेगा"),
+        "points": _t(
+            [f"An exclusion constraint compares every new row with the stored ones: two rows conflict when {grp} is equal "
+             f"(=) and {rt}({st}, {en}) overlaps (&&). Your two columns stay as they are; the range is built inside the "
+             f"constraint. In the lab on PostgreSQL 16 an overlapping booking for the same {grp} failed with 23P01, while a "
+             f"back-to-back one and the same times in another {grp} went in.",
+             f"btree_gist is needed because a GiST index can't compare a plain {grp} with = on its own. ADD CONSTRAINT "
+             f"fails if rows already overlap, so find and fix those first.",
+             f"The CHECK refuses an end before or equal to the start: in the lab such a range was otherwise empty or an "
+             f"error, and an empty range overlaps nothing."],
+            [f"Exclusion constraint har nayi row ko saved rows se milata hai: jab {grp} barabar ho (=) aur {rt}({st}, {en}) "
+             f"overlap kare (&&), to woh fail hoti hai. Aapke dono columns waise hi rehte hain. Lab mein PostgreSQL 16 par "
+             f"usi {grp} ki overlapping booking 23P01 se ruki, aur back-to-back ya doosre {grp} ki booking chali gayi.",
+             f"btree_gist chahiye kyunki GiST index akele {grp} ko = se compare nahi kar sakta. Agar pehle se overlapping "
+             f"rows hain to ADD CONSTRAINT fail hoga, pehle unhe theek karo.",
+             "CHECK end ko start ke barabar ya pehle hone se rokta hai: warna aisi range khaali ya error hoti, aur khaali "
+             "range kisi se overlap nahi karti."],
+            [f"Exclusion constraint हर नई row को saved rows से मिलाता है: जब {grp} बराबर हो (=) और {rt}({st}, {en}) overlap करे "
+             f"(&&), तो वह fail होती है। आपके दोनों columns वैसे ही रहते हैं। Lab में PostgreSQL 16 पर उसी {grp} की overlapping "
+             f"booking 23P01 से रुकी, और back-to-back या दूसरे {grp} की booking चली गई।",
+             f"btree_gist चाहिए क्योंकि GiST index अकेले {grp} को = से compare नहीं कर सकता। अगर पहले से overlapping rows हैं "
+             f"तो ADD CONSTRAINT fail होगा, पहले उन्हें ठीक कीजिए।",
+             "CHECK end को start के बराबर या पहले होने से रोकता है: वरना ऐसी range खाली या error होती, और खाली range किसी से "
+             "overlap नहीं करती।"]),
+        "sql": sql,
+        "mistake": _t("Checking for overlap in the app with SELECT then INSERT: two sessions both see no clash and both insert.",
+                      "App mein SELECT karke phir INSERT: do sessions dono ko clash nahi dikhta aur dono insert kar dete hain.",
+                      "App में SELECT करके फिर INSERT: दो sessions दोनों को clash नहीं दिखता और दोनों insert कर देते हैं।"),
     }
 
 
@@ -165,10 +211,14 @@ def _nest(path, leaf):
 
 
 # ---------------------------------------------------------------- 13. write skew
-@topic("write_skew_ssi", [r"write skew|both (see|update|set)|simultaneous|at the same (moment|time)|concurrent",
+@topic("write_skew_ssi", [r"write skew|both (see|update|set)|simultaneous|at the same (moment|time)|concurrent|"
+                          r"\btwo \w+ each\b|each (check|read|see)s?\b|anomal",
                           r"repeatable read|snapshot", r"serializable|\bssi\b",
-                          r"at least (one|1)|must remain|must stay|minimum"], 3, must=(2,), only=PG)
+                          r"at least (one|1)|must remain|must stay|minimum|nobody|no one"], 2, must=(0, 3), only=PG)
 def _skew(text, tabs, idx, eng):
+    bm = re.search(r"\bFROM\s+([a-z_]\w*)\s+WHERE\s+([a-z_]\w*)\b(?!\s*(?:[=<>!]|IS\b|IN\b|LIKE\b))", text or "", re.I)
+    if bm and not any(tabs.values()):   # a yes/no column: "WHERE on_duty"
+        return _skew_flag(text, bm.group(1), bm.group(2))
     t, cols = _first_table(tabs, "on_call", ["doctor_id", "shift_date", "status"])
     who = key_col(cols) or cols[0]
     day = pick(cols, "time", avoid=(who,)) or (cols[1] if len(cols) > 1 else "shift_date")
@@ -220,6 +270,26 @@ def _skew(text, tabs, idx, eng):
                       "SELECT COUNT(*) ... FOR UPDATE: PostgreSQL aggregate के साथ FOR UPDATE नहीं चलने देता। Rows को lock "
                       "कीजिए और app में गिनिए।"),
     }
+
+
+def _skew_flag(text, t, flag):
+    """Write skew on a yes/no column: same lab facts, their table and column."""
+    ser = (f"BEGIN ISOLATION LEVEL SERIALIZABLE;\n"  # nosec B608 - SQL text shown to the person, never run by the app
+           f"SELECT COUNT(*) FROM {t} WHERE {flag};\n"
+           f"-- the app goes on only if that count is 2 or more\n"
+           f"UPDATE {t} SET {flag} = false WHERE id = $1;   -- $1: this person's own row\n"
+           f"COMMIT;   -- on error 40001: roll back and run the whole transaction again")
+    lock = (f"BEGIN;   -- READ COMMITTED\n"  # nosec B608 - SQL text shown to the person, never run by the app
+            f"SELECT id FROM {t} WHERE {flag} ORDER BY id FOR UPDATE;\n"
+            f"-- the app counts the rows it got back; only with 2 or more:\n"
+            f"UPDATE {t} SET {flag} = false WHERE id = $1;\nCOMMIT;")
+    out = _skew("", {"x": ["id", "day", "status"]}, {}, "postgresql")
+    sw = lambda x: x.replace("ACTIVE rows", f"{flag} rows").replace("ACTIVE row", f"{flag} row").replace(
+        "were left ACTIVE", f"were left {flag}").replace("stayed ACTIVE", f"stayed {flag}").replace(
+        "0 ACTIVE", f"0 {flag}").replace("1 ACTIVE", f"1 {flag}")
+    out["points"] = {lg: [sw(x) for x in lst] for lg, lst in out["points"].items()}
+    out["sql"] = ser + "\n\n-- or, without SERIALIZABLE:\n" + lock
+    return out
 
 
 # ---------------------------------------------------------------- 14. latest row per key with DISTINCT ON
@@ -276,40 +346,51 @@ def _distinct_on(text, tabs, idx, eng):
 def _move(text, tabs, idx, eng):
     words = text or ""
     src = (re.search(r"(?:from|rows from|delete[sd]? all rows from)\s+(\w+)", words, re.I) or [None, "orders"])[1]
-    dst = (re.search(r"into\s+(\w+)", words, re.I) or [None, f"{src}_archive"])[1]
+    dst = (re.search(r"into\s+(\w+)", words, re.I) or re.search(r"\bfrom\s+\w+\s+to\s+([a-z_]\w*)", words, re.I)
+           or [None, f"{src}_archive"])[1]
     cols = tabs.get(src) or []
-    ts = pick(cols, "time") or "created_at"
+    verb = re.search(r"\b(closed|created|resolved|finished|ended|shipped|paid|cancell?ed|updated)\s+(?:before|older)", words, re.I)
+    ts = pick(cols, "time") or (f"{verb.group(1).lower()}_at" if verb else "created_at")
     age = re.search(r"older than\s+(\d+)\s*(year|month|week|day)s?", words, re.I)
+    yr = re.search(r"\bbefore\s+(\d{4})\b", words, re.I)
     n, unit = (age.group(1), age.group(2).lower()) if age else ("5", "year")
+    cut = f"'{yr.group(1)}-01-01'" if yr and not age else f"now() - interval '{n} {unit}s'"
     sm = re.search(r"\b(\w*(?:status|state)\w*)\s*=\s*'([^']+)'", words, re.I)
-    stc, stv = (sm.group(1), sm.group(2)) if sm else ("status", "ARCHIVED")
-    grp = (re.search(r"per\s+(\w+)", words, re.I) or [None, "customer_id"])[1]
+    stc, stv = (sm.group(1), sm.group(2)) if sm else (None, None)
+    gm = re.search(r"per\s+([a-z_]\w*)", words, re.I)
+    grp = gm.group(1) if gm else None
     guess = "" if pick(cols, "time") else f"-- {ts}: the column with each row's date; put yours if it is named differently\n"
+    where = (f"{stc} = '{stv}'\n    AND " if stc else "") + f"{ts} < {cut}"
+    tail = (f"  RETURNING {grp}\n)\nSELECT {grp}, COUNT(*) AS archived\nFROM saved\nGROUP BY {grp}\nORDER BY {grp};" if grp else  # nosec B608 - SQL text shown to the person, never run by the app
+            "  RETURNING 1\n)\nSELECT COUNT(*) AS archived FROM saved;")
     sql = (guess + f"-- the archive table needs the same columns in the same order, e.g.:\n"  # nosec B608 - SQL text shown to the person, never run by the app
            f"-- CREATE TABLE {dst} (LIKE {src} INCLUDING ALL);\n\n"
-           f"WITH moved AS (\n  DELETE FROM {src}\n  WHERE {stc} = '{stv}'\n    AND {ts} < now() - interval '{n} {unit}s'\n"
-           f"  RETURNING *\n), saved AS (\n  INSERT INTO {dst}\n  SELECT * FROM moved\n  RETURNING {grp}\n)\n"
-           f"SELECT {grp}, COUNT(*) AS archived\nFROM saved\nGROUP BY {grp}\nORDER BY {grp};")
+           f"WITH moved AS (\n  DELETE FROM {src}\n  WHERE {where}\n"
+           f"  RETURNING *\n), saved AS (\n  INSERT INTO {dst}\n  SELECT * FROM moved\n" + tail)
+    per = f", counted per {grp}" if grp else ", counted"
+    per_hl = f" {grp} ke hisaab se" if grp else ""
+    per_hi = f" {grp} के हिसाब से" if grp else ""
+    which = f"{stc} = '{stv}' " if stc else ""
     return {
         "title": _t("Moving rows to an archive in one atomic statement", "Rows ko ek hi atomic statement mein archive mein le jaana",
                     "Rows को एक ही atomic statement में archive में ले जाना"),
         "points": _t(
             [f"The DELETE's RETURNING * hands the exact deleted rows to the INSERT, and the INSERT's RETURNING gives the "
-             f"rows that were really saved, counted per {grp}. It is one statement, so it all commits or none of it does.",
+             f"rows that were really saved{per}. It is one statement, so it all commits or none of it does.",
              f"All parts see the same snapshot: a SELECT on {src} inside the same statement would still show the old rows. "  # nosec B608 - SQL text shown to the person, never run by the app
              "That is why the INSERT reads from the CTE, never from the table.",
-             f"In the lab only the rows with {stc} = '{stv}' older than the cutoff moved, the archive held exactly those, and "
-             "the per-key counts matched."],
+             f"In the lab only the {which}rows older than the cutoff moved, the archive held exactly those, and "
+             "the counts matched."],
             [f"DELETE ka RETURNING * wahi deleted rows INSERT ko deta hai, aur INSERT ka RETURNING jo rows sach mein save "
-             f"hui unhe {grp} ke hisaab se gin kar deta hai. Ye ek statement hai, isliye ya sab commit hota hai ya kuch nahi.",
+             f"hui unhe{per_hl} gin kar deta hai. Ye ek statement hai, isliye ya sab commit hota hai ya kuch nahi.",
              f"Saare hisse ek hi snapshot dekhte hain: usi statement mein {src} par SELECT ab bhi purani rows dikhayega. "
              "Isliye INSERT CTE se padhta hai, table se nahi.",
-             f"Lab mein sirf {stc} = '{stv}' wali cutoff se purani rows gayin, archive mein theek wahi thin, aur counts mile."],
+             f"Lab mein sirf {which}cutoff se purani rows gayin, archive mein theek wahi thin, aur counts mile."],
             [f"DELETE का RETURNING * वही deleted rows INSERT को देता है, और INSERT का RETURNING जो rows सच में save हुईं "
-             f"उन्हें {grp} के हिसाब से गिनकर देता है। यह एक statement है, इसलिए या सब commit होता है या कुछ नहीं।",
+             f"उन्हें{per_hi} गिनकर देता है। यह एक statement है, इसलिए या सब commit होता है या कुछ नहीं।",
              f"सारे हिस्से एक ही snapshot देखते हैं: उसी statement में {src} पर SELECT अब भी पुरानी rows दिखाएगा। इसलिए "
              "INSERT CTE से पढ़ता है, table से नहीं।",
-             f"Lab में सिर्फ {stc} = '{stv}' वाली cutoff से पुरानी rows गईं, archive में ठीक वही थीं, और counts मिले।"]),
+             f"Lab में सिर्फ {which}cutoff से पुरानी rows गईं, archive में ठीक वही थीं, और counts मिले।"]),
         "sql": sql,
         "mistake": _t("SELECT * into an archive whose columns are in a different order: values land in the wrong columns. "
                       "Use LIKE ... INCLUDING ALL, or list the columns on both sides.",
@@ -321,8 +402,9 @@ def _move(text, tabs, idx, eng):
 
 
 # ---------------------------------------------------------------- 16. paths through a graph, with cycles stopped
-@topic("graph_paths_cycle", [r"search (depth|breadth) first|\bcycle\b", r"path|route|flight|hops?",
-                             r"from\s+'?\w+'?\s+to\s+'?\w+", r"recursive"], 3, must=(0,), only=PG)
+@topic("graph_paths_cycle", [r"search (depth|breadth) first|\bcycles?\b|loops? forever|in a circle|go(es)? round",
+                             r"path|route|flight|hops?",
+                             r"from\s+'?\w+'?\s+to\s+'?\w+|(every|all|each) paths?\b|paths? (from|starting)", r"recursive"], 3, must=(0,), only=PG)
 def _paths(text, tabs, idx, eng):
     t, cols = _first_table(tabs, "routes", ["origin", "destination", "cost"])
     a = next((c for c in cols if re.search(r"origin|src|source|from|start", c, re.I)), cols[0])
@@ -433,10 +515,13 @@ def _gsets(text, tabs, idx, eng):
 
 
 # ---------------------------------------------------------------- 18. unique among active rows, one NULL allowed
-@topic("partial_unique_nulls", [r"partial (unique )?index|where \w+ is null|soft.?delet|deleted|removed|active",
+@topic("partial_unique_nulls", [r"partial (unique )?index|where \w+ is null|soft.?delet|deleted|removed|active|is_\w+\s*=\s*true|\bdefault\b|\bprimary\b",
                                 r"unique|uniqueness|duplicate", r"\bnull\b", r"at most one|only one|nulls not distinct|"
                                 r"null.safe"], 4, only=PG)
 def _partial(text, tabs, idx, eng):
+    fm = re.search(r"\b(is_\w+)\s*=\s*true", text or "", re.I)
+    if fm and not re.search(r"soft.?delet|deleted_at|removed_at", text or "", re.I):
+        return _partial_flag(text, tabs, fm.group(1))
     t, cols = _first_table(tabs, "users", ["id", "email", "deleted_at"])
     gone = next((c for c in cols if re.search(r"deleted|removed|archived|ended|inactive|_at$", c, re.I)
                  and c != cols[0]), cols[-1])
@@ -475,6 +560,57 @@ def _partial(text, tabs, idx, eng):
                       "bhi NULL aane deta hai.",
                       f"Table पर सीधा UNIQUE ({u}): यह हटाई गई row को पुरानी value रखने से रोकता है, और फिर भी कितने भी NULL "
                       "आने देता है।"),
+    }
+
+
+def _partial_flag(text, tabs, flag):
+    """'Only one row per owner with is_x = true', and optionally a column that is unique but may be NULL many times."""
+    hm = re.search(r"\b(?:a|each|every)\s+(\w+?)\s+(?:may|can)\s+have\s+(?:many|several|multiple)\s+(\w+)", text or "", re.I)
+    owner, t = (hm.group(1).lower(), hm.group(2).lower()) if hm else (None, None)
+    if not t:
+        t = next((n for n, c in tabs.items() if flag in c), "addresses")
+    cols = tabs.get(t) or []
+    key = next((c for c in cols if owner and c.lower().startswith(owner)), None) or key_col(cols, avoid=(flag,)) or \
+        f"{owner or 'owner'}_id"
+    sql = (f"-- one {flag} row per {key}: a partial unique index holds only the rows where it is true\n"
+           f"CREATE UNIQUE INDEX {t}_one_{flag} ON {t} ({key}) WHERE {flag};")
+    um = re.search(r"\b(\w+)\s+column\s+in\s+(\w+)\s+must\s+be\s+unique|(\w+)\.(\w+)\s+must\s+be\s+unique", text or "", re.I)
+    nul = bool(um) and re.search(r"null", text[um.end():um.end() + 80] if um else "", re.I)
+    en = [f"WHERE {flag} makes it a partial index: only the rows with {flag} = true are in it, so a second true row for "
+          f"the same {key} is refused (23505), while any number of false rows go in. In the lab on PostgreSQL 16 a second "
+          f"default was refused and three non-default rows went in.",
+          f"To move the default, set the old row to false before setting the new one true, in one transaction, or the "
+          f"second UPDATE is refused."]
+    hl = [f"WHERE {flag} ise partial index banata hai: ismein sirf {flag} = true wali rows hain, to ek hi {key} ki doosri "
+          f"true row ruk jaati hai (23505), aur false rows kitni bhi aa sakti hain. Lab mein PostgreSQL 16 par doosra default "
+          f"ruka aur teen non-default rows chali gayin.",
+          f"Default badalna ho to ek hi transaction mein pehle purani row false karo, phir nayi true; warna doosra UPDATE "
+          f"ruk jaata hai."]
+    hi = [f"WHERE {flag} इसे partial index बनाता है: इसमें सिर्फ {flag} = true वाली rows हैं, तो एक ही {key} की दूसरी true "
+          f"row रुक जाती है (23505), और false rows कितनी भी आ सकती हैं। Lab में PostgreSQL 16 पर दूसरा default रुका और तीन "
+          f"non-default rows चली गईं।",
+          f"Default बदलना हो तो एक ही transaction में पहले पुरानी row false कीजिए, फिर नई true; वरना दूसरा UPDATE रुक जाता है।"]
+    if nul:
+        col, tab = (um.group(1), um.group(2)) if um.group(1) else (um.group(4), um.group(3))
+        sql += (f"\n\n-- {col}: unique, and NULL in any number of rows (PostgreSQL's default, NULLS DISTINCT)\n"
+                f"CREATE UNIQUE INDEX {tab}_{col}_key ON {tab} ({col});")
+        en.append(f"A plain unique index on {tab}({col}) already lets many NULLs in, because NULLs are not equal to each other. "
+                  f"In the lab three NULL {col} rows went in and a repeated value was refused. Don't add NULLS NOT DISTINCT "
+                  f"here: that allows only one NULL.")
+        hl.append(f"{tab}({col}) par seedha unique index pehle se kai NULL aane deta hai, kyunki NULL aapas mein barabar nahi "
+                  f"maane jaate. Lab mein teen NULL {col} rows aayin aur dohraayi value ruki. Yahan NULLS NOT DISTINCT mat "
+                  f"lagao: woh sirf ek NULL aane deta hai.")
+        hi.append(f"{tab}({col}) पर सीधा unique index पहले से कई NULL आने देता है, क्योंकि NULL आपस में बराबर नहीं माने जाते। "
+                  f"Lab में तीन NULL {col} rows आईं और दोहराई value रुकी। यहाँ NULLS NOT DISTINCT मत लगाइए: वह सिर्फ एक NULL "
+                  f"आने देता है।")
+    return {
+        "title": _t(f"Only one {flag} row per {key}, with a partial unique index",
+                    f"Har {key} ki sirf ek {flag} row: partial unique index",
+                    f"हर {key} की सिर्फ एक {flag} row: partial unique index"),
+        "points": _t(en, hl, hi), "sql": sql,
+        "mistake": _t(f"UNIQUE ({key}, {flag}) on the whole table: it also allows only one false row per {key}.",
+                      f"Poori table par UNIQUE ({key}, {flag}): isse har {key} ki sirf ek false row bhi ho paati hai.",
+                      f"पूरी table पर UNIQUE ({key}, {flag}): इससे हर {key} की सिर्फ एक false row भी हो पाती है।"),
     }
 
 
@@ -522,7 +658,7 @@ def _stats(text, tabs, idx, eng):
 
 
 # ---------------------------------------------------------------- 20. upsert that skips unchanged rows, with xmax
-@topic("upsert_if_changed", [r"on conflict", r"\bxmax\b|was_inserted|inserted or updated",
+@topic("upsert_if_changed", [r"on conflict", r"\bxmax\b|was_inserted|inserted or updated|which (rows )?(were )?(inserted|updated)\b.{0,40}\b(updated|inserted)",
                              r"only (execute|update|run)s?|differs?|is distinct|changed|dead tuple|bloat"], 3, only=PG)
 def _upsert_if(text, tabs, idx, eng):
     t, cols = _first_table(tabs, "inventory", ["sku", "stock", "updated_at"])

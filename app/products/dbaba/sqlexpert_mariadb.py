@@ -41,6 +41,9 @@ def _word_after(text, rx, default):
                                   r"as of|point.in.time|as (it|they) (existed|were|stood)|history|audit|state"], 1,
        must=(0,), only=MARIA)
 def _versioning(text, tabs, idx, eng):
+    named = re.search(r"\b(?:on|of|in|for)\s+(?:the|our|my)\s+([a-z_]\w*)\s+table\b", text or "", re.I)
+    if not tabs and named:   # their table already exists: switch versioning on, don't create it again
+        return _versioning_on(text, named.group(1))
     t, cols = _first(tabs, "account_limits", ["user_id", "daily_limit"])
     defs = _defs(text, t) or [f"{cols[0]} INT PRIMARY KEY"] + [f"{c} DECIMAL(10,2)" for c in cols[1:]]
     pk = cols[0]
@@ -84,6 +87,67 @@ def _versioning(text, tabs, idx, eng):
                       "hai, usse pehle ka AS OF koi row nahi deta.",
                       "Versioning से पहले की history की उम्मीद: history WITH SYSTEM VERSIONING लगने के पल से शुरू होती है, "
                       "उससे पहले का AS OF कोई row नहीं देता।"),
+    }
+
+
+_MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def _spoken_stamp(text, default):
+    """'1 March 2025 at 10 AM' -> '2025-03-01 10:00:00'; a quoted '2025-03-01 10:00' also works."""
+    q = _stamp(text, None)
+    if q:
+        return q + (" 00:00:00" if len(q) == 10 else ":00" if len(q) == 16 else "")
+    m = re.search(r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{4})"
+                  r"(?:\s+(?:at\s+)?(\d{1,2})(?::(\d\d))?\s*(am|pm)?)?", text or "", re.I)
+    if not m:
+        return default
+    h = int(m.group(4) or 0)
+    if (m.group(6) or "").lower() == "pm" and h < 12:
+        h += 12
+    if (m.group(6) or "").lower() == "am" and h == 12:
+        h = 0
+    return f"{m.group(3)}-{_MONTHS[m.group(2).lower()[:3]]:02d}-{int(m.group(1)):02d} {h:02d}:{m.group(5) or '00'}:00"
+
+
+def _versioning_on(text, t):
+    at = _spoken_stamp(text, "2026-01-15 09:00:00")
+    who = re.search(r"\b(?:an?|each|one)\s+(employee|user|customer|member|student|account|product|client)\b", text or "", re.I)
+    key = f"{who.group(1).lower()[:3] if who and who.group(1).lower() == 'employee' else (who.group(1).lower() if who else 'row')}_id"
+    sql = (f"ALTER TABLE {t} ADD SYSTEM VERSIONING;   -- history starts from this moment\n\n"
+           f"-- one {who.group(1).lower() if who else 'row'} as it stood at that moment ({key}: your key column):\n"
+           f"SELECT *\nFROM {t} FOR SYSTEM_TIME AS OF TIMESTAMP '{at}'\nWHERE {key} = 42;\n\n"  # nosec B608 - SQL text shown to the person, never run by the app
+           f"-- every version of it, oldest first:\n"
+           f"SELECT *, ROW_START, ROW_END\nFROM {t} FOR SYSTEM_TIME ALL\nWHERE {key} = 42\nORDER BY ROW_START;")  # nosec B608 - SQL text shown to the person, never run by the app
+    return {
+        "title": _t(f"Full history on {t}, and its state at a past moment", f"{t} ki poori history, aur kisi purane pal ki state",
+                    f"{t} की पूरी history, और किसी पुराने पल की state"),
+        "points": _t(
+            [f"ALTER TABLE ... ADD SYSTEM VERSIONING switches it on for your existing {t}: from then on MariaDB keeps the "
+             f"old version of a row on every UPDATE and DELETE. In the lab (10.11 and 11.8) a changed and a deleted row both "
+             f"came back with their old values from AS OF an earlier moment, and a row added later did not.",
+             "History starts at the ALTER: an AS OF before it returned no rows in the lab. ROW_START and ROW_END are hidden, "
+             "so SELECT * and your existing queries are unchanged.",
+             "The time in AS OF is read in the session's time zone. The history only grows, and TRUNCATE TABLE is refused "
+             "on a versioned table (error 4137 in the lab)."],
+            [f"ALTER TABLE ... ADD SYSTEM VERSIONING aapki maujooda {t} par versioning chalu karta hai: uske baad MariaDB har "
+             f"UPDATE aur DELETE par row ka purana version rakhta hai. Lab mein (10.11 aur 11.8) badli aur delete hui row "
+             f"dono pehle ke pal ke AS OF mein purani values ke saath aayin, baad mein jodi row nahi.",
+             "History ALTER ke pal se shuru hoti hai: usse pehle ka AS OF lab mein koi row nahi laaya. ROW_START aur ROW_END "
+             "hidden hain, to SELECT * aur purani queries waisi hi chalti hain.",
+             "AS OF ka time session ke time zone mein padha jaata hai. History badhti hi hai, aur versioned table par "
+             "TRUNCATE TABLE mana hai (lab mein error 4137)."],
+            [f"ALTER TABLE ... ADD SYSTEM VERSIONING आपकी मौजूदा {t} पर versioning चालू करता है: उसके बाद MariaDB हर UPDATE "
+             f"और DELETE पर row का पुराना version रखता है। Lab में (10.11 और 11.8) बदली और delete हुई row दोनों पहले के पल के "
+             f"AS OF में पुरानी values के साथ आईं, बाद में जोड़ी row नहीं।",
+             "History ALTER के पल से शुरू होती है: उससे पहले का AS OF lab में कोई row नहीं लाया। ROW_START और ROW_END "
+             "hidden हैं, तो SELECT * और पुरानी queries वैसी ही चलती हैं।",
+             "AS OF का time session के time zone में पढ़ा जाता है। History बढ़ती ही है, और versioned table पर TRUNCATE "
+             "TABLE मना है (lab में error 4137)।"]),
+        "sql": sql,
+        "mistake": _t("Asking AS OF for a moment before versioning was switched on: there is no history from then, so no rows.",
+                      "Versioning chalu hone se pehle ke pal ka AS OF poochhna: tab ki history hai hi nahi, koi row nahi aati.",
+                      "Versioning चालू होने से पहले के पल का AS OF पूछना: तब की history है ही नहीं, कोई row नहीं आती।"),
     }
 
 
@@ -169,8 +233,8 @@ def _delete_returning(text, tabs, idx, eng):
     back = [c for c in cols if c != when]
     tail = re.split(r"return|hand back|give back|get back|send back", text or "", flags=re.I)[-1]
     want = sorted((c for c in back if re.search(rf"\b{re.escape(c)}\b", tail)), key=lambda c: tail.find(c)) or back
-    order = list(dict.fromkeys(want))
-    pk = key_col(cols, avoid=(when,)) or cols[0]
+    order = list(dict.fromkeys(want)) or ["*"]   # no other column named: hand back the whole rows
+    pk = key_col(cols, avoid=(when,)) or when
     now = "NOW()" if eng == "mariadb" else "now()"
     sql = f"DELETE FROM {t}\nWHERE {when} < {now}\nRETURNING {', '.join(order)};"  # nosec B608 - SQL text shown to the person, never run by the app
     if eng == "mariadb":
@@ -225,13 +289,16 @@ def _delete_returning(text, tabs, idx, eng):
        only=MARIA)
 def _sequence(text, tabs, idx, eng):
     seq = _word_after(text, r"sequence\s+(?:named\s+|called\s+)?[`\"']?([A-Za-z_]\w*)", "order_seq")
-    if seq.lower() in ("named", "called", "object", "objects", "that", "which", "starting", "start", "vs"):
+    if seq.lower() in ("named", "called", "object", "objects", "that", "which", "starting", "start", "vs", "and", "or", "to",
+                       "for", "so", "the", "is", "with", "in", "of", "value", "values", "instead", "not", "but"):
         seq = "order_seq"
     start = _word_after(text, r"(?:start(?:ing|s)?|begin(?:ning|s)?)\s+(?:at|with|from)\s+(\d+)", "1")
     step = _word_after(text, r"(?:increment(?:ing|s)?\s+(?:by\s+)?|(?:goes|going|go) up by\s+|in steps of\s+)(\d+)", "1")
     names = [n for n in re.findall(r"\b(?:into|to|in|table)\s+([A-Za-z_]\w*)", text or "", re.I)
              if n != seq and (n in tabs or "_" in n or (n.endswith("s") and len(n) > 4 and n.lower() not in NOT_NAME))]
     parent = names[0] if names else "orders"
+    if seq == "order_seq" and not re.search(r"\bsequence\s+(?:named\s+|called\s+)?[`\"']?order_seq", text or "", re.I):
+        seq = re.sub(r"^(xl|tbl|t)_(?=\w)", lambda m: m.group(0), parent).rstrip("s") + "_seq"   # one counter, named for its table
     child = next((n for n in names[1:] if n != parent), parent.rstrip("s") + "_audit")
     own = re.sub(r"^(xl|tbl|t)_", "", parent).rstrip("s") + "_id"
     pcols = tabs.get(parent) or [own]
@@ -283,11 +350,17 @@ def _sequence(text, tabs, idx, eng):
                                 r"json_value|json_extract|->>|\bjson\b", r"\bindex|seek"], 3, must=(0,),
        only=("mariadb", "mysql"))
 def _json_index(text, tabs, idx, eng):
+    tn = re.search(r"\btable\s+([a-z_]\w*)\s+has\b|\b([a-z_]\w*)\s+table\s+has\b", text or "", re.I)
+    cn = re.search(r"\bJSON column\s+([a-z_]\w*)|\bJSON_VALUE\(\s*([a-z_]\w*)\s*,", text or "", re.I)
+    if not tabs and tn:
+        tabs = {tn.group(1) or tn.group(2): ["id"] + ([cn.group(1) or cn.group(2)] if cn else [])}
     t, cols = _first(tabs, "products", ["id", "attrs"])
     doc = next((c for c in cols if re.search(r"attrs|doc|data|json|meta|details|props|payload|info", c, re.I)), cols[-1])
     pk = cols[0] if cols[0] != doc else "id"
     m = re.search(r"JSON_VALUE\(\s*\w+\s*,\s*'(\$[^']+)'\)\s*=\s*'([^']*)'", text or "", re.I)
-    path, val = (m.group(1), m.group(2)) if m else ("$." + _word_after(text, r"\{\s*\"(\w+)\"", "brand"), "Sony")
+    m2 = re.search(r"JSON_VALUE\(\s*\w+\s*,\s*'(\$[^']+)'\)", text or "", re.I)
+    path, val = (m.group(1), m.group(2)) if m else (m2.group(1), "IN") if m2 else \
+        ("$." + _word_after(text, r"\{\s*\"(\w+)\"", "brand"), "Sony")
     field = re.sub(r"\W", "_", path.split(".")[-1]) or "field"
     expr = f"JSON_VALUE({doc}, '{path}')"
     sql = (f"ALTER TABLE {t}\n  ADD COLUMN {field} VARCHAR(100) AS ({expr}) VIRTUAL,\n"
@@ -515,6 +588,14 @@ def _period(text, tabs, idx, eng):
            f"-- change April only: the row splits into before, April and after\n"
            f"UPDATE {t} FOR PORTION OF {per} FROM '2025-04-01' TO '2025-05-01'\n"
            f"SET {other or t0 + ' = ' + t0} {'= 99' if other else ''}\nWHERE {key} = 1;").replace("  =", " =")
+    have = tabs and not re.search(r"\b(define|create|new table|design)\b", text or "", re.I) and \
+        re.search(r"\b(we keep|we have|we store|our|existing|already)\b", text or "", re.I)
+    if have:   # the table is theirs already: add the period to it instead of creating it again
+        upd = sql[sql.index("-- change"):] if "-- change" in sql else ""
+        sql = (f"-- your {t} exists, so add the period and the no-overlap key to it\n"
+               f"-- (if {t} already has a primary key, add DROP PRIMARY KEY, first)\n"
+               f"ALTER TABLE {t}\n  ADD PERIOD FOR {per} ({t0}, {t1}),\n  ADD PRIMARY KEY ({key}, {per} WITHOUT OVERLAPS);\n\n"
+               + upd)
     return {
         "title": _t("Periods that can't overlap, and changing just a part of one",
                     "Aise periods jo overlap nahi kar sakte, aur ek hissa badalna",
@@ -556,7 +637,8 @@ def _period(text, tabs, idx, eng):
                                 r"exist in .* but not|in .* but not in"], 2, must=(0,))
 def _setops(text, tabs, idx, eng):
     m = re.search(r"tables?\s+([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*,?\s*(?:and|&)\s+([A-Za-z_]\w*)", text or "", re.I)
-    a, b, c = m.groups() if m else ("A", "B", "C")
+    froms = re.findall(r"\bFROM\s+([A-Za-z_]\w*)", text or "", re.I)
+    a, b, c = m.groups() if m else (froms[:3] if len(froms) >= 3 else ("A", "B", "C"))
     col = _word_after(text, r"select\s+([A-Za-z_]\w*)\s+from", "id")
     q = lambda tb: f"SELECT {col} FROM {tb}"  # noqa: E731  # nosec B608 - SQL text shown to the person, never run by the app
     sql = (f"-- INTERSECT is done first, so this means {a} UNION ({b} INTERSECT {c}):\n"

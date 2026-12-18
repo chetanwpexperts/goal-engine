@@ -134,3 +134,50 @@ MEDIAN = ("Compute the median of mark per batch_id in xl_marks(batch_id, mark) w
 STD_TOPICS = {"not_in_null": NOTIN, "logical_order": LOGORDER, "relational_division": DIVIDE, "interval_merge": MERGEIV,
               "range_vs_rows": FRAMES, "scd2_merge": SCD2, "first_last_value": FIRSTLAST, "anti_join": ANTI,
               "crosstab_zero": XTAB, "median_rownumber": MEDIAN}
+
+
+# Questions in my own words that name the person's tables and columns in prose (no DDL): every answer has to use
+# exactly those names, and its SQL has to run on the named database (test_expert_names.py).
+OWN = {
+    'top_n_per_group': ('From xl_games(genre_id, game_title, score) I need the top 2 scored games in each genre_id; when two '
+                      'games tie on score both should be listed. Which query handles that, and when is LATERAL better?'),
+    'exclusion_no_overlap': ('Lab benches on PostgreSQL: xl_bench_slots(bench_no, begins_at, finishes_at). Two people booked the '
+                           'same bench for overlapping times. How do I make the database itself reject any overlapping booking '
+                           'of the same bench_no?'),
+    'write_skew_ssi': ('On PostgreSQL at least one guard must stay on patrol. Two guards each run SELECT COUNT(*) FROM '
+                     'xl_patrol WHERE on_patrol and both see 2, then each sets their own row off patrol and commits. Now '
+                     'nobody is on patrol. What is this anomaly and how do I stop it?'),
+    'partial_unique_nulls': ('On PostgreSQL a member may have many xl_cards but only one with is_primary = true, and the phone '
+                           'column in xl_members must be unique but can be NULL for many rows. How do I enforce both rules with '
+                           'indexes?'),
+    'relational_division': ('I need every chef who can cook ALL the dishes listed in xl_menu_needed(dish_no). The table '
+                          "xl_chef_dishes(chef_id, dish_no) may hold duplicates. How do I write this 'for all' query in MySQL?"),
+    'system_versioning_asof': ('We need a full history of changes on the xl_rates table in MariaDB so auditors can ask what a '
+                             "customer's rate was on 5 June 2025 at 3 PM. How do I set up system-versioned tables and query a past"
+                             ' point in time?'),
+    'json_generated_index': ("Our MariaDB table xl_logs has a JSON column body and we filter on JSON_VALUE(body, '$.city') all the"
+                           " time. It's slow. How do I index that JSON field with a generated column so the WHERE uses the "
+                           'index?'),
+    'cte_move_rows': ('On PostgreSQL I need to move all shipments shipped before 2023 from xl_shipments to xl_shipments_old'
+                    ' in one atomic statement, so nothing is lost or copied twice. Can a data-modifying CTE do the delete'
+                    ' and insert together?'),
+    'intersect_precedence': ('On MariaDB I combine three lists: SELECT phone FROM xl_l1 UNION SELECT phone FROM xl_l2 INTERSECT '
+                           'SELECT phone FROM xl_l3. The result surprised me. Which runs first, INTERSECT or UNION?'),
+    'not_in_null': ('On SQL Server SELECT emp_no FROM xl_staff WHERE emp_no NOT IN (SELECT emp_no FROM xl_leavers) '
+                  'returns zero rows, yet many staff never left. xl_leavers.emp_no has some NULLs. Why and how do I fix'
+                  ' it?'),
+    'period_without_overlaps': ('In MariaDB we keep tariff periods: xl_tariffs(meter_id, valid_from, valid_to, tariff). Two periods '
+                              'of one meter must never overlap, and I want to change the tariff for only part of a period. How do '
+                              'application-time periods handle this?'),
+    'delete_returning': ('On MariaDB I clear old tokens with DELETE FROM xl_tokens WHERE expires_at < NOW(), and I want the '
+                       'removed rows back in the same statement so I can log them. Is there a RETURNING clause for this?'),
+    'sequence_prev_value': ('In MariaDB I insert an invoice into xl_invoices and then several lines into xl_invoice_lines that '
+                          'must carry the same invoice number, and the number should come from one shared counter, not '
+                          'AUTO_INCREMENT. How do I use a SEQUENCE and reuse the value just generated?'),
+    'deadlock_order': ('Two refund workers on MySQL keep killing each other: one runs UPDATE xl_purses SET amt = amt + 5 '
+                     'WHERE purse_no = 3 then purse_no = 8, the other updates 8 first and then 3. We get ERROR 1213 '
+                     'deadlock found. Why does this happen and what is the proper fix?'),
+    'sargable_index': ('Our MySQL query filters WHERE YEAR(paid_on) = 2024 AND shop_id = 9 on xl_bills, which has an index '
+                     'on xl_bills(shop_id, paid_on), but EXPLAIN still shows a full table scan. Why is the composite index'
+                     ' not used and how do I fix it?'),
+}

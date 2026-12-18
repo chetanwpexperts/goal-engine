@@ -37,13 +37,14 @@ EXPERT_CUE = re.compile(
     r"query store|parameter sniffing|latch|tempdb|online ddl|zero.downtime|row.level security|encrypt|"
     r"overlap|tstzrange|daterange|exclusion|at most one\b[^.]{0,40}\bnull|unique\b[^.]{0,80}\bnull|"
     r"logical order|order of (evaluation|execution)|evaluation order|column alias|not exists|nullable|"
-    r"left (outer )?join\b.{0,60}\bis null",
+    r"left (outer )?join\b.{0,60}\bis null|idle|inactiv|anomal|\bcycles?\b|loops? forever|never ends|infinite loop|in a circle|"
+    r"in (what|which) order|\balias\b|running (balance|total)|cumulative",
     re.I)
 TASK_WORD = re.compile(  # prose asking for work or an explanation (SQL keywords are upper case, so 'CREATE' is not 'Create')
     r"(?-i:\b(?:[Ww]rite|[Ee]xplain|[Aa]naly[sz]e|[Dd]esign|[Cc]reate|[Cc]ompare|[Ll]ist|[Rr]ewrite|[Cc]ompute|[Cc]alculate|"
     r"[Ff]ind|[Gg]enerate|[Ii]mplement|[Uu]se|[Uu]sing|[Pp]rovide|[Ss]how|[Gg]iven|[Ww]hat|[Ww]hy|[Hh]ow|[Ww]hich|[Bb]uild|"
     r"[Ff]etch|[Rr]eturn|[Aa]ssign|[Dd]escribe|[Ss]pecify|[Rr]emove|[Mm]ake|[Dd]efine|[Pp]rint|[Mm]ark|[Pp]urge|"
-    r"[Hh]and back|[Gg]ive|[Gg]et|[Aa]dd|[Mm]erge|[Cc]ombine|[Ll]oad|[Cc]ount)\b)")
+    r"[Hh]and back|[Gg]ive|[Gg]et|[Aa]dd|[Mm]erge|[Cc]ombine|[Ll]oad|[Cc]ount|[Cc]an|[Ss]hould|[Dd]oes|[Nn]eed)\b)")
 DB_WORD = re.compile(r"\b(sql|mysql|mariadb|postgres\w*|innodb|query|queries|table|tables|index|transaction|cte|select|insert|"
                      r"update|delete|join|database|ddl|row|rows|column)\b", re.I)
 
@@ -134,8 +135,8 @@ def tables(text: str) -> tuple[dict, dict]:
                 break
             if w[0].upper() in SKIP_PART:
                 continue
-            if not IDENT.match(w[0]) or w[0].lower() in ("e", "g"):
-                cols = []
+            if not IDENT.match(w[0]) or w[0].lower() in ("e", "g") or (len(w) > 1 and not TYPE_WORD.match(w[1])):
+                cols = []   # "(A reports to B, B to A)" is prose, not a column list
                 break
             cols.append(w[0])
         if not cols:
@@ -143,9 +144,68 @@ def tables(text: str) -> tuple[dict, dict]:
         before = text[max(0, m.start() - 30):m.start()].lower()
         if re.search(r"\b(index|key)\s*$", before) or re.search(r"\bindex\s+$", before):
             idx[name] = cols
-        elif len(cols) >= 2 or re.search(r"\btables?\s*$", before) or ("_" in name and name.lower() not in ONE_ARG_FN):
+        elif re.search(r"\bindex\s+on\s+$", before):   # "an index on bookings(hotel_id, check_in_date)"
+            idx.setdefault(f"idx_{name}_" + "_".join(cols), cols)
             tabs.setdefault(name, cols)
+        elif len(cols) >= 2 or re.search(r"\btables?\s*$", before) or ("_" in name and name.lower() not in ONE_ARG_FN) or (
+                name.islower() and name not in ONE_ARG_FN and re.search(r"(^id$|_id$|_no$|_code$|_key$)", cols[0])):
+            tabs.setdefault(name, cols)
+    for name, cols in _prose_tables(text or "").items():   # tables named in words or in inline SQL, after the (a, b) ones
+        if name not in tabs and name not in idx:
+            tabs[name] = cols
+        elif name in tabs:
+            tabs[name] += [c for c in cols if c not in tabs[name]]
     return tabs, idx
+
+
+TYPE_WORD = re.compile(r"(int|integer|bigint|smallint|tinyint|serial|bigserial|varchar|nvarchar|char|text|date|datetime|"
+                       r"datetime2|time|timestamp|timestamptz|json|jsonb|decimal|numeric|money|float|double|real|bool|boolean|"
+                       r"bit|uuid|blob|enum|primary|not|null|unique|references|default|auto_increment|generated|identity|"
+                       r"unsigned|signed|check|collate|tstzrange|tsrange|daterange|inet|bytea|interval|array|period)\b",
+                       re.I)
+_SQLWORD = {"select", "from", "where", "and", "or", "not", "null", "set", "update", "delete", "insert", "into", "values", "join",
+            "on", "as", "in", "is", "by", "group", "order", "having", "limit", "true", "false", "now", "exists", "between",
+            "like", "case", "when", "then", "else", "end", "distinct", "count", "sum", "max", "min", "avg", "the", "a", "an",
+            "each", "every", "all", "one", "my", "our", "this", "that", "it", "them", "same", "table", "column", "row", "rows",
+            "for", "with", "to", "of", "only", "some", "any", "new", "old", "date", "year", "interval", "day", "using"}
+
+
+def _word_ok(w: str) -> bool:
+    return bool(IDENT.match(w)) and w.lower() not in _SQLWORD and w.lower() not in NOT_TABLE and len(w) > 1
+
+
+def _prose_tables(text: str) -> dict:
+    """Tables a person names without a column list: 'UPDATE wallets SET bal = ... WHERE wallet_no = 7', 'carts.items',
+    'the email column in users', 'FROM user_sessions WHERE expires_at < NOW()'. Columns come from dotted names, SET and
+    WHERE comparisons near the table. Only names with an underscore, or right after a SQL keyword, count."""
+    out: dict = {}
+    alias = {m.group(2): m.group(1) for m in re.finditer(           # FROM authors AS a: a.id is authors.id
+        r"\b(?:FROM|JOIN|UPDATE)\s+([a-z_]\w*)\s+(?:AS\s+)?([a-z]\w{0,2})\b(?!\s*[=(.])", text)
+        if m.group(2).lower() not in _SQLWORD and _word_ok(m.group(1))}
+    for m in re.finditer(r"(?<![\w.])([A-Za-z_]\w*)\.([a-z_]\w*)\b", text):          # carts.items, dropouts.student_no
+        t, c = alias.get(m.group(1), m.group(1)), m.group(2)
+        if _word_ok(t) and _word_ok(c) and not t[0].isupper() and not re.match(r"\d", c):
+            out.setdefault(t, [])
+            if c not in out[t]:
+                out[t].append(c)
+    for m in re.finditer(r"\b(?:FROM|INTO|UPDATE|JOIN|TABLE)\s+([a-z_]\w*)(?:\s+(?:AS\s+)?([a-z]\w*))?", text):
+        t, alias = m.group(1), m.group(2)
+        if not _word_ok(t):
+            continue
+        cols = out.setdefault(t, [])
+        tail = text[m.end():m.end() + 160]
+        tail = re.split(r"\b(?:FROM|INTO|UPDATE|JOIN)\b|[;\n]", tail)[0]
+        for c in re.findall(r"(?:\bSET|\bWHERE|\bAND|,)\s+(?:\w+\.)?([a-z_]\w*)\s*(?:=|<>|!=|<|>|(?:\bNOT\s+)?\bIN\b|\bIS\b|\bLIKE\b)",
+                            tail):
+            if _word_ok(c) and c != alias and c not in cols:
+                cols.append(c)
+    for m in re.finditer(r"\bthe ([a-z_]\w*) column (?:in|of) ([a-z_]\w*)", text):          # the email column in users
+        c, t = m.group(1), m.group(2)
+        if _word_ok(c) and _word_ok(t):
+            out.setdefault(t, [])
+            if c not in out[t]:
+                out[t].append(c)
+    return {t: c for t, c in out.items() if c or "_" in t}
 
 
 ROLE = {
@@ -170,6 +230,9 @@ def key_col(cols: list[str], avoid=()) -> str | None:
     """An entity key: 'user_id' over a bare 'id'."""
     for c in cols:
         if c not in avoid and re.search(r"_id$|^id_", c, re.I):
+            return c
+    for c in cols:   # user_ref, member_no, item_code
+        if c not in avoid and re.search(r"_(ref|no|num|code|key)$", c, re.I):
             return c
     return next((c for c in cols if c not in avoid and c.lower() == "id"), None)
 
@@ -216,13 +279,13 @@ def _t(en, hinglish, hindi):
     return {"en": en, "hinglish": hinglish, "hindi": hindi}
 
 
-@topic("sessions_from_gaps", [r"session", r"\bgap|idle|inactiv|exceed|more than|longer than|apart",
+@topic("sessions_from_gaps", [r"session|\bvisits?\b|\bstints?\b|bursts? of activity", r"\bgap|idle|inactiv|exceed|more than|longer than|apart",
                               r"\d+\s*(?:-\s*)?(second|sec|minute|min|hour|hr)s?\b",
                               r"consecutive|previous|lag|island|per user|each user|sequential"], 3)
 def _sessions(text, tabs, idx, eng):
     t, cols = next(iter(tabs.items()), ("events", ["user_id", "event_ts"]))
     ts = pick(cols, "time") or "event_ts"
-    u = key_col(cols, avoid=(ts,)) or "user_id"
+    u = pick(cols, "user", avoid=(ts,)) or key_col(cols, avoid=(ts,)) or "user_id"
     m = re.search(r"(\d+)\s*(?:-\s*)?(second|sec|minute|min|hour|hr)s?\b", text, re.I)
     n, unit = (int(m.group(1)), m.group(2).lower()) if m else (30, "minute")
     secs = n * (3600 if unit.startswith("h") else 60 if unit.startswith("m") else 1)
@@ -266,6 +329,7 @@ def _sessions(text, tabs, idx, eng):
 
 @topic("deadlock_order", [r"deadlock", r"innodb|lock|for update|transaction|tx\s*\d|concurren"], 2)
 def _deadlock(text, tabs, idx, eng):
+    key = "id"
     ups = re.findall(r"(?:--\s*)?(Tx\s*\d+|T\d+|Transaction\s*\w+)\s*:\s*(UPDATE\s+(\w+)\s+SET\s+.+?\s+WHERE\s+(\w+)\s*=\s*(\d+))\s*;",
                      text or "", re.I)
     blocks = []
@@ -288,6 +352,19 @@ def _deadlock(text, tabs, idx, eng):
             body = "\n".join(s + ";" for s, _v in by_tx[name])
             blocks.append(f"-- {name}\n{begin}\n{lock}   -- every row it will change, lowest {key} first\n{body}\nCOMMIT;")
         del cols
+    elif (pm := re.search(r"UPDATE\s+(\w+)\s+SET\s+(\w+\s*=\s*\w+\s*[-+]\s*\d+)\s+WHERE\s+(\w+)\s*=\s*(\d+)", text or "",
+                          re.I)):
+        table, setx, key = pm.group(1), pm.group(2), pm.group(3)
+        ids = [int(v) for v in re.findall(rf"\b{key}\s*=\s*(\d+)|\bthen\s+(?:{key}\s*=\s*)?(\d+)", text[pm.start():], re.I)
+               for v in v if v][:4]
+        ids = list(dict.fromkeys(ids)) or [int(pm.group(4))]
+        begin = "BEGIN TRANSACTION;" if eng == "sqlserver" else "START TRANSACTION;" if eng in ("mysql", "mariadb") else "BEGIN;"
+        lock = (f"SELECT {key} FROM {table} WHERE {key} IN ({', '.join(map(str, sorted(ids)))}) ORDER BY {key} FOR UPDATE;"  # nosec B608 - SQL text shown to the person, never run by the app
+                if eng != "sqlserver" else
+                f"SELECT {key} FROM {table} WITH (UPDLOCK, ROWLOCK) WHERE {key} IN ({', '.join(map(str, sorted(ids)))});")  # nosec B608 - SQL text shown to the person, never run by the app
+        body = "\n".join(f"UPDATE {table} SET {setx} WHERE {key} = {v};" for v in ids)  # nosec B608 - SQL text shown to the person, never run by the app
+        blocks.append(f"-- every worker, whatever order its own steps come in\n{begin}\n{lock}   -- lowest {key} first\n"
+                      f"{body}\nCOMMIT;")
     else:
         blocks.append("START TRANSACTION;\nSELECT id FROM accounts WHERE id IN (1, 2) ORDER BY id FOR UPDATE;\n"
                       "UPDATE accounts SET balance = balance - 100 WHERE id = 1;\n"
@@ -358,6 +435,15 @@ def _deadlock(text, tabs, idx, eng):
          "Fix: हर transaction पहले अपनी सब rows WITH (UPDLOCK, ROWLOCK) से पढ़कर पकड़ ले, फिर बदले। तब दो transfer line में "
          "लगते हैं। 1205 पर retry रखिए।"])
     pts = how.get(eng, how["mysql"])
+    if not ups:   # the lab sentence about "your example" is only true for two Tx lines of one row each
+        pts = {lg: [re.sub(r" (In your example both|Aapke example mein dono|आपके उदाहरण में दोनों) .*?"
+                           r"(closed the cycle\.|cycle poora kiya\.|cycle पूरा किया।)", "", x) for x in lst]
+               for lg, lst in pts.items()}
+    if key != "id":
+        swap = {"lowest id first": f"lowest {key} first", "chhoti id pehle": f"chhoti {key} pehle",
+                "छोटी id पहले": f"छोटी {key} पहले", "ORDER BY id FOR UPDATE": f"ORDER BY {key} FOR UPDATE"}
+        pts = {lg: [re.sub("|".join(map(re.escape, swap)), lambda m: swap[m.group(0)], x) for x in lst]
+               for lg, lst in pts.items()}
     inno = eng in ("mysql", "mariadb")
     return {
         "title": _t("Deadlocks: how InnoDB finds them, and locking in one order",
@@ -392,6 +478,10 @@ FN_ON_COL = re.compile(r"\b(YEAR|MONTH|DATE|LOWER|UPPER|DATE_FORMAT|SUBSTR(?:ING
 def _sargable(text, tabs, idx, eng):
     qm = re.search(r"(SELECT\b[\s\S]+?)(;|$)", text or "")
     q = qm.group(1).strip() if qm else ""
+    wm = None if q else re.search(r"\bWHERE\b(.+?)(?:\s+(?:still|but|is|it|and it|scans?|does|on|in|from|which)\b|[?.,](?:\s|$)|$)",
+                                  text or "")
+    if wm and tabs:   # only "WHERE YEAR(check_in_date) = 2025 AND hotel_id = 4" in the words: put it on their table
+        q = f"SELECT * FROM {next(iter(tabs))} WHERE {wm.group(1).strip()}"  # nosec B608 - SQL text shown to the person, never run by the app
     changed, ranges = q, []
 
     def year_range(m):
@@ -424,6 +514,12 @@ def _sargable(text, tabs, idx, eng):
     sums = re.findall(r"\b(?:SUM|AVG|MIN|MAX|COUNT)\s*\(\s*([\w.]+)\s*\)", q, re.I)
     need = [c for c in eq_cols if c not in ranges] + [c.split(".")[-1] for c in ranges]
     cover = need + [c for c in grp_cols + [s.split(".")[-1] for s in sums] if c not in need and c != "*"]
+    tbl = re.search(r"\bFROM\s+(\w+)", q, re.I)
+    tname = tbl.group(1) if tbl else "your_table"
+    if re.match(r"SELECT\s+\*", q, re.I) or (index_cols and list(index_cols[:len(cover)]) == cover):
+        cover = []   # SELECT * can't be answered from an index, and their own index already has these columns
+    if index_name and index_name == f"idx_{tname}_{'_'.join(index_cols)}":
+        index_name = f"the index on {tname}"   # they gave no name; don't present ours as theirs
     pts_en = []
     if fns:
         pts_en.append("A function wrapped around an indexed column (" + ", ".join(f"{f.upper()}({c})" for f, c in fns) +
@@ -432,17 +528,15 @@ def _sargable(text, tabs, idx, eng):
     if index_cols:
         lead = index_cols[0]
         if lead in eq_cols:
-            pts_en.append(f"{index_name} ({', '.join(index_cols)}) can then seek: {lead} IN/= first, then a range on "
+            pts_en.append(f"{index_name[0].upper() + index_name[1:]} ({', '.join(index_cols)}) can then seek: {lead} IN/= first, then a range on "
                           f"{index_cols[1] if len(index_cols) > 1 else lead}. A composite index is used left to right: "
                           "equality columns first, then one range column; columns after the range can't narrow the seek.")
         else:
-            pts_en.append(f"{index_name} starts with {lead}, which the query doesn't filter on, so the leftmost-prefix rule "
+            pts_en.append(f"{index_name[0].upper() + index_name[1:]} starts with {lead}, which the query doesn't filter on, so the leftmost-prefix rule "
                           f"stops it from seeking. Lead the index with the columns you compare with = or IN.")
     if cover:
         pts_en.append(f"To answer from the index alone (no row lookups), a covering index in this order: ({', '.join(cover)}).")
     ixname = "idx_" + "_".join(cover[:3]) if cover else "idx_cover"
-    tbl = re.search(r"\bFROM\s+(\w+)", q, re.I)
-    tname = tbl.group(1) if tbl else "your_table"
     sql = changed + ";"
     if cover:
         sql += f"\n\n-- optional covering index\nCREATE INDEX {ixname} ON {tname} ({', '.join(cover)});"
@@ -664,7 +758,7 @@ def _queue(text, tabs, idx, eng):
         sql = (f"SET TRANSACTION ISOLATION LEVEL READ COMMITTED;   -- for this transaction only\n"  # nosec B608 - SQL text shown to the person, never run by the app
                f"START TRANSACTION;\nSELECT {pk} FROM {t}\nWHERE {where}\nORDER BY {order}\nLIMIT {n}\n"
                f"FOR UPDATE SKIP LOCKED;\n-- the app marks exactly the ids it got back:\n"
-               f"UPDATE {t} SET {st} = 'processing' WHERE {pk} IN (/* those ids */);\nCOMMIT;"
+               f"UPDATE {t} SET {st} = 'processing' WHERE {pk} IN (3, 4, 7);   -- e.g. if it got 3, 4 and 7\nCOMMIT;"
                f"\n\nCREATE INDEX idx_{t}_pick ON {t} ({ixcols});")
     one = {"postgresql": "In PostgreSQL it is one statement: the UPDATE takes the ids from a SKIP LOCKED sub-select and "
                          "RETURNING hands them to the worker.",
@@ -857,6 +951,13 @@ def _odku(text, tabs, idx, eng):
                   re.I | re.S)
     if m:
         t, cols, vals, upd = m.group(1), [c.strip() for c in m.group(2).split(",")], m.group(3).strip(), m.group(4).strip()
+    elif tabs:
+        t, tc = next(iter(tabs.items()))
+        num = pick(tc, "num") or tc[-1]
+        uniq = next((c for c in tc if re.search(rf"\b{c}\s+UNIQUE\b", text or "", re.I)), None) or \
+            next((c for c in tc if c != num and not re.search(r"^id$|auto", c, re.I)), tc[0])
+        um = re.search(r"ON DUPLICATE KEY UPDATE\s+(\w+\s*=\s*\w+\s*\+\s*\d+)", text or "", re.I)
+        cols, vals, upd = [uniq, num], "'/home', 1", um.group(1) if um else f"{num} = {num} + 1"
     else:
         t, cols, vals, upd = "metrics", ["metric_key", "hit_count"], "'api_v1', 1", "hit_count = hit_count + 1"
     tcols = tabs.get(t) or []
@@ -944,6 +1045,8 @@ def _odku(text, tabs, idx, eng):
                            r"(have|has|with) (zero|no)|empty|ties|with ties"], 2, must=(1,), avoid=r"distinct on")
 def _topn(text, tabs, idx, eng):
     names = list(tabs.items())
+    if len(names) == 1 and len(names[0][1]) >= 3:   # one table: rank inside it, ties kept
+        return _topn_one(text, names[0][0], names[0][1], eng)
     parent = next(((n, c) for n, c in names if any(re.search(r"name|title", x, re.I) for x in c)), names[0] if names else
                   ("departments", ["dept_id", "dept_name"]))
     child = next(((n, c) for n, c in names if n != parent[0]), ("salaries", ["emp_id", "dept_id", "salary"]))
@@ -986,6 +1089,62 @@ def _topn(text, tabs, idx, eng):
                       "Keep it in the ON clause, as above.",
                       f"LEFT JOIN ke baad rank filter (rn <= {n}) WHERE mein rakhna: khaali groups phir gayab. Upar ki tarah ON mein rakho.",
                       f"LEFT JOIN के बाद rank filter (rn <= {n}) WHERE में रखना: खाली groups फिर गायब। ऊपर की तरह ON में रखिए।"),
+    }
+
+
+def _topn_one(text, t, cols, eng):
+    grp = next((c for c in cols if re.search(r"(cat|dept|group|region|store|team|class)\w*", c, re.I)), None) or \
+        key_col(cols) or cols[0]
+    val = pick(cols, "num", avoid=(grp,)) or next((c for c in cols if re.search(r"rating|score|price|salary|amount|sales|qty", c,
+                                                                              re.I)), cols[-1])
+    name = next((c for c in cols if c not in (grp, val)), cols[1])
+    n = _num(r"top\s*(\d+)|first\s+(\d+)|best\s+(\d+)", text, 3)
+    desc = "ASC" if re.search(r"lowest|cheapest|smallest|least", text or "", re.I) else "DESC"
+    sel = ", ".join(cols)
+    sql = (f"-- top {n} {val} in each {grp}; everyone tied at the cut-off stays in\n"
+           f"SELECT {sel}\nFROM (\n  SELECT {sel},\n         RANK() OVER (PARTITION BY {grp} ORDER BY {val} {desc}) AS rk\n"
+           f"  FROM {t}\n) AS r\nWHERE rk <= {n}\nORDER BY {grp}, {val} {desc}, {name};")  # nosec B608 - SQL text shown to the person, never run by the app
+    if eng == "postgresql":
+        sql += (f"\n\n-- LATERAL, ties kept with FETCH FIRST ... WITH TIES (PostgreSQL 13+); fast with the index below\n"
+                f"SELECT t.*\nFROM (SELECT DISTINCT {grp} FROM {t}) AS g\nCROSS JOIN LATERAL (\n  SELECT {sel}\n  FROM {t} AS x\n"  # nosec B608 - SQL text shown to the person, never run by the app
+                f"  WHERE x.{grp} = g.{grp}\n  ORDER BY x.{val} {desc}\n  FETCH FIRST {n} ROWS WITH TIES\n) AS t\n"
+                f"ORDER BY t.{grp}, t.{val} {desc}, t.{name};\n\nCREATE INDEX {t}_{grp}_{val} ON {t} ({grp}, {val} {desc});")
+    elif eng == "sqlserver":
+        sql += (f"\n\n-- APPLY, ties kept with TOP ... WITH TIES; fast with the index below\n"
+                f"SELECT t.*\nFROM (SELECT DISTINCT {grp} FROM {t}) AS g\nCROSS APPLY (\n  SELECT TOP ({n}) WITH TIES {sel}\n"  # nosec B608 - SQL text shown to the person, never run by the app
+                f"  FROM {t} AS x\n  WHERE x.{grp} = g.{grp}\n  ORDER BY x.{val} {desc}\n) AS t\n"
+                f"ORDER BY t.{grp}, t.{val} {desc}, t.{name};\n\nCREATE INDEX ix_{t}_{grp}_{val} ON {t} ({grp}, {val} {desc});")
+    tie = {"postgresql": "FETCH FIRST ... WITH TIES", "sqlserver": "TOP ... WITH TIES"}.get(eng)
+    en = [f"RANK() gives rows with the same {val} the same number, so everyone tied at place {n} stays in. In the lab, a "
+          f"{grp} with {val}s 5, 4, 4, 3 returned three rows for top 2. ROW_NUMBER() returned two and dropped one of the "
+          f"tied rows by chance. DENSE_RANK() returned the same three here, but it counts distinct {val}s: with 5, 5, 4 it "
+          f"returned all three rows where RANK() returned the two 5s. Pick by which you mean.",
+          (f"LATERAL (here with {tie}) is better when there are many rows per {grp} and few {grp}s: with the index on "
+           f"({grp}, {val} {desc}) it reads only the top rows of each {grp} instead of ranking the whole table. It "
+           f"returned the same rows as RANK() in the lab." if tie else
+           f"MySQL has no WITH TIES, so LATERAL with LIMIT cuts ties, and MariaDB has no LATERAL; RANK() is the right tool "
+           f"here. LATERAL pays off when there is a separate table of {grp}s and many rows per {grp}.")]
+    hl = [f"RANK() same {val} wali rows ko same number deta hai, to {n}-ve number pe barabar sab rows bachti hain. Lab mein "
+          f"{val} 5, 4, 4, 3 wale {grp} ke top 2 mein teen rows aayin. ROW_NUMBER() ne do di aur barabar wali ek row "
+          f"kismat se chhod di. DENSE_RANK() ne yahan wahi teen di, par woh alag {val}s ginta hai: 5, 5, 4 par usne teenon rows "
+          f"di jabki RANK() ne sirf do 5 wali. Jo matlab ho wahi chuniye.",
+          (f"LATERAL ({tie} ke saath) tab behtar hai jab har {grp} mein bahut rows hon: ({grp}, {val} {desc}) index se woh "
+           f"har {grp} ki sirf upar ki rows padhta hai, poori table rank nahi karta. Lab mein RANK() jaisi hi rows aayin."
+           if tie else f"MySQL mein WITH TIES nahi hai, to LATERAL + LIMIT barabari kaat deta hai, aur MariaDB mein LATERAL hi nahi; isliye yahan RANK() sahi hai.")]
+    hi = [f"RANK() एक जैसी {val} वाली rows को एक ही नंबर देता है, तो {n}वें नंबर पर बराबर सब rows बचती हैं। Lab में {val} "
+          f"5, 4, 4, 3 वाले {grp} के top 2 में तीन rows आईं। ROW_NUMBER() ने दो दीं और बराबर वाली एक row संयोग से छोड़ दी; "
+          f"DENSE_RANK() ने यहाँ वही तीन दीं, पर वह अलग {val}s गिनता है: 5, 5, 4 पर उसने तीनों rows दीं जबकि RANK() ने सिर्फ "
+          f"दो 5 वाली। जो मतलब हो वही चुनिए।",
+          (f"LATERAL ({tie} के साथ) तब बेहतर है जब हर {grp} में बहुत rows हों: ({grp}, {val} {desc}) index से वह हर {grp} की "
+           f"सिर्फ ऊपर की rows पढ़ता है, पूरी table rank नहीं करता। Lab में RANK() जैसी ही rows आईं।"
+           if tie else f"MySQL में WITH TIES नहीं है, तो LATERAL + LIMIT बराबरी काट देता है, और MariaDB में LATERAL ही नहीं; इसलिए यहाँ RANK() सही है।")]
+    return {
+        "title": _t(f"Top {n} per {grp}, ties kept", f"Har {grp} ke top {n}, barabari ke saath",
+                    f"हर {grp} के top {n}, बराबरी के साथ"),
+        "points": {"en": en, "hinglish": hl, "hindi": hi}, "sql": sql,
+        "mistake": _t(f"ROW_NUMBER() <= {n}: it cuts a tie at random, so the same query can show a different product next time.",
+                      f"ROW_NUMBER() <= {n}: barabari ko bina niyam ke kaatta hai, to agli baar alag row aa sakti hai.",
+                      f"ROW_NUMBER() <= {n}: बराबरी को बिना नियम के काटता है, तो अगली बार अलग row आ सकती है।"),
     }
 
 

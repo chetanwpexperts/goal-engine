@@ -238,3 +238,93 @@ def test_close_topics_stay_apart(text, topic):
         assert got["topic"] == topic
     else:
         assert got is None or got["topic"] != "crosstab_zero"
+
+
+# ---------------------------------------------------------------- the person's own names, given in prose
+OWN_LABEL = {"top_n_per_group": "postgresql", "exclusion_no_overlap": "postgresql", "write_skew_ssi": "postgresql",
+             "partial_unique_nulls": "postgresql", "relational_division": "mysql", "system_versioning_asof": "mariadb",
+             "json_generated_index": "mariadb", "cte_move_rows": "postgresql", "intersect_precedence": "mariadb",
+             "not_in_null": "sqlserver", "period_without_overlaps": "mariadb", "delete_returning": "mariadb",
+             "sequence_prev_value": "mariadb", "deadlock_order": "mysql", "sargable_index": "mysql"}
+
+# what the SQL must hold (all of it) and must not hold, for each question in Q.OWN
+OWN_WANT = {
+    "top_n_per_group": (["RANK() OVER (PARTITION BY genre_id ORDER BY score DESC)", "FROM xl_games", "rk <= 2",
+                         "FETCH FIRST 2 ROWS WITH TIES", "ON xl_games (genre_id, score DESC)"], ["ROW_NUMBER"]),
+    "exclusion_no_overlap": (["ALTER TABLE xl_bench_slots", "CHECK (finishes_at > begins_at)",
+                              "bench_no WITH =, tsrange(begins_at, finishes_at) WITH &&"], ["CREATE TABLE"]),
+    "write_skew_ssi": (["SERIALIZABLE", "FROM xl_patrol WHERE on_patrol", "SET on_patrol = false", "FOR UPDATE"],
+                       ["ACTIVE"]),
+    "partial_unique_nulls": (["ON xl_cards (member_id) WHERE is_primary", "UNIQUE INDEX xl_members_phone_key ON xl_members (phone)"],
+                             ["deleted_at"]),
+    "relational_division": (["FROM xl_chef_dishes AS c", "SELECT 1 FROM xl_menu_needed AS r", "x.dish_no = r.dish_no",
+                             "COUNT(DISTINCT c.dish_no) = (SELECT COUNT(DISTINCT dish_no) FROM xl_menu_needed)"], []),
+    "system_versioning_asof": (["ALTER TABLE xl_rates ADD SYSTEM VERSIONING",
+                                "FOR SYSTEM_TIME AS OF TIMESTAMP '2025-06-05 15:00:00'", "FOR SYSTEM_TIME ALL"],
+                               ["CREATE TABLE"]),
+    "json_generated_index": (["ALTER TABLE xl_logs", "JSON_VALUE(body, '$.city')", "ADD INDEX idx_xl_logs_city (city)"], []),
+    "cte_move_rows": (["DELETE FROM xl_shipments", "shipped_at < '2023-01-01'", "INSERT INTO xl_shipments_old",
+                       "SELECT COUNT(*) AS archived FROM saved"], ["status", "customer_id"]),
+    "intersect_precedence": (["SELECT phone FROM xl_l1", "SELECT phone FROM xl_l2", "SELECT phone FROM xl_l3"], []),
+    "not_in_null": (["SELECT emp_no FROM xl_staff WHERE emp_no NOT IN (SELECT emp_no FROM xl_leavers)",
+                     "FROM xl_staff AS x", "FROM xl_leavers AS y WHERE y.emp_no = x.emp_no", "WHERE emp_no IS NOT NULL"],
+                    []),
+    "period_without_overlaps": (["ALTER TABLE xl_tariffs", "ADD PERIOD FOR app_period (valid_from, valid_to)",
+                                 "(meter_id, app_period WITHOUT OVERLAPS)", "UPDATE xl_tariffs FOR PORTION OF app_period"],
+                                ["CREATE TABLE"]),
+    "delete_returning": (["DELETE FROM xl_tokens", "expires_at < NOW()", "RETURNING *"], []),
+    "sequence_prev_value": (["CREATE SEQUENCE xl_invoice_seq", "INSERT INTO xl_invoices (invoice_id)",
+                             "NEXT VALUE FOR xl_invoice_seq", "INSERT INTO xl_invoice_lines (invoice_id)",
+                             "PREVIOUS VALUE FOR xl_invoice_seq"], ["SEQUENCE and ", "order_seq"]),
+    "deadlock_order": (["FROM xl_purses WHERE purse_no IN (3, 8) ORDER BY purse_no FOR UPDATE",
+                        "SET amt = amt + 5 WHERE purse_no = 3"], [" id "]),
+    "sargable_index": (["SELECT * FROM xl_bills WHERE paid_on >= '2024-01-01' AND paid_on < '2025-01-01' AND shop_id = 9;"],
+                       ["YEAR(", "INCLUDE", "still"]),
+}
+
+
+def own(topic):
+    from tests.practice.expert.test_expert_lab import built
+
+    return built(Q.OWN[topic], topic, OWN_LABEL[topic])
+
+
+@pytest.mark.parametrize("topic", sorted(OWN_WANT))
+def test_own_names_in_prose_are_used_exactly(topic):
+    assert X.match(Q.OWN[topic])["topic"] == topic
+    a = own(topic)
+    has, hasnt = OWN_WANT[topic]
+    for s in has:
+        assert s in a["sql"], (s, a["sql"])
+    for s in hasnt:
+        assert s not in a["sql"], (s, a["sql"])
+
+
+def test_deadlock_from_prose_speaks_of_the_persons_key_and_claims_no_example():
+    pts = own("deadlock_order")["points"]
+    for lang in ("en", "hinglish", "hindi"):
+        text = " ".join(pts[lang])
+        assert "purse_no" in text and "In your example" not in text, text
+        assert "lowest id" not in text and "chhoti id" not in text
+
+
+def test_sargable_names_the_existing_index_and_adds_no_covering_one():
+    a = own("sargable_index")
+    en = " ".join(a["points"]["en"])
+    assert "The index on xl_bills (shop_id, paid_on)" in en
+    assert "CREATE INDEX" not in a["sql"]
+
+
+def test_prose_aliases_and_not_in_resolve_to_the_real_tables():
+    tabs, _ = X.tables("SELECT a.id FROM xl_writers AS a WHERE a.id NOT IN (SELECT b.writer_id FROM xl_novels AS b) "
+                       "returns nothing on MySQL. Why?")
+    assert "writer_id" in tabs.get("xl_novels", []), tabs
+    assert "a" not in tabs and "b" not in tabs, tabs
+    a = own("not_in_null")
+    assert "FROM xl_staff AS x\nWHERE NOT EXISTS (SELECT 1 FROM xl_leavers AS y" in a["sql"], a["sql"]
+
+
+@pytest.mark.parametrize("cols,want", [(["note", "ref_no", "amount"], "ref_no"), (["code", "invoice_key", "x"], "invoice_key"),
+                                       (["name", "id"], "id"), (["member_id", "id"], "member_id")])
+def test_key_col_prefers_ids_then_reference_suffixes(cols, want):
+    assert X.key_col(cols) == want

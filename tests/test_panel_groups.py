@@ -42,3 +42,35 @@ def test_the_hint_prefers_the_message_with_the_query_and_fits_one_line(fresh_db)
         assert hint.startswith("SELECT * FROM orders o, users u") and "\n" not in hint and len(hint) <= 90
         assert goal_data.goal_hints(db_session, "v1", []) == {}
         db_session.rollback()
+
+
+def _stub_words(texts, lang="en"):
+    """Run app.js's own sayOf / gistOf / waitsOnYou (the marker left in the chat for an answer shown on the right) in node."""
+    import json
+    import re
+    import subprocess
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "app" / "static" / "app.js").read_text(encoding="utf-8")
+    src = re.search(r"  function sayOf\(box\) \{.*?\n  function stubFor\(", js, re.S).group(0)[:-len("  function stubFor(")]
+    prog = (f"const lastLang = {json.dumps(lang)};\n{src}\n"
+            "const box = (t) => ({ querySelector: () => ({ textContent: t }), textContent: t });\n"
+            f"const out = {json.dumps(texts)}.map((t) => [gistOf(box(t)), waitsOnYou(box(t))]);\n"
+            "process.stdout.write(JSON.stringify(out));")
+    return json.loads(subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True, timeout=30).stdout)
+
+
+def test_the_chat_marker_says_what_the_answer_did_in_plain_words():
+    fixed = ("Fixed 1 mistake:\n- users u is listed with a comma but never tied to o\nAlso improved:\n- YEAR() on a column\n"
+             "- OFFSET 100000 reads 100,000 rows\n- SELECT * across a join\nNot changed, because:\n- ORDER BY RAND()\n\nCorrected query:")
+    out = _stub_words([
+        "Here's what I'll do: SQL Query Checker. I just need one thing: the SQL query.",
+        "1 to check:\n1. WHERE on p.Status cancels the LEFT JOIN",
+        fixed,
+        "Here's what I'll do: Excel Report. Shall I start? Tap Start or type \"yes\".",
+    ])
+    assert out[0] == ["SQL query needed", True]                       # it waits on the person: say for what
+    assert out[1] == ["1 thing to check", False]                      # no bare "1 to check:"
+    assert out[2] == ["Fixed 1 mistake, improved 3 more", False]
+    assert out[3][1] is True and out[3][0].startswith("Excel Report")
+    assert all(not g.endswith(":") for g, _w in out)

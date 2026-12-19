@@ -2034,17 +2034,50 @@
       c.classList.toggle("dup", !!pre && seen.has(squash(pre.textContent)));
     }
   }
-  function gistOf(box) {
+  // the marker left in the chat for an answer shown on the right: what the answer did, in a few plain words, whether
+  // it waits on the person, and where to see it
+  function sayOf(box) {
     const say = box.querySelector(".say");
-    const first = ((say ? say.textContent : box.textContent) || "").trim().split("\n", 1)[0];
-    return first.length > 72 ? `${first.slice(0, 70).trim()}…` : first;
+    return ((say ? say.textContent : box.textContent) || "").trim();
+  }
+  function gistOf(box) {
+    const text = sayOf(box);
+    let first = text.split("\n", 1)[0].trim();
+    let m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(?:I just need one thing|Bas ek cheez chahiye): (.+?)\.?$/);
+    if (m) return m[2].replace(/^(the|your)\s+/i, "").replace(/^./, (c) => c.toUpperCase()) +
+      (lastLang !== "en" ? " chahiye" : " needed");
+    m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(.*)$/);
+    if (m) first = `${m[1]}${m[2] ? `. ${m[2]}` : ""}`;
+    first = first.replace(/:\s*$/, "");
+    m = first.match(/^(\d+) to check$/);
+    if (m) first = lastLang !== "en" ? `${m[1]} cheez check karni hai` : `${m[1]} ${m[1] === "1" ? "thing" : "things"} to check`;
+    const more = text.split("\n").filter((l) => /^\s*-\s/.test(l)).length;
+    if (/^Fixed \d+ mistakes?$/.test(first) && /\nAlso improved:/.test(text)) {
+      const after = text.split(/\nAlso improved:\n/)[1] || "";
+      const n = (after.split(/\n(?!\s*-\s)/)[0].match(/^\s*-\s/gm) || []).length;
+      if (n) first += lastLang !== "en" ? `, aur ${n} sudhaar` : `, improved ${n} more`;
+    } else if (!more && first.length < 3) first = "";
+    return first.length > 64 ? `${first.slice(0, 62).replace(/\s+\S*$/, "")}\u2026` : first;
+  }
+  // an answer waits on the person when it asks for something (a missing input, a question at its end)
+  function waitsOnYou(box) {
+    const text = sayOf(box);
+    return /I just need one thing|Bas ek cheez chahiye|Shall I start\?|Shuru karun\?/.test(text) || /\?\s*$/.test(text);
   }
   function stubFor(box) {
     const s = el("button", "turn-stub");
     s.type = "button";
     s._box = box; box._stub = s;
     const hi = lastLang !== "en";
-    s.append(el("span", "stub-gist", gistOf(box) || T(hi, "Jawab", "Answer")), el("span", "stub-go", T(hi, "Jawab →", "Answer →")));
+    const wait = waitsOnYou(box);
+    if (wait) s.classList.add("wait");
+    const body = el("span", "stub-body");
+    body.append(el("span", "stub-kind", wait ? T(hi, "Aapka jawab chahiye", "Needs your reply") : T(hi, "Jawab", "Answer")),
+      el("span", "stub-gist", gistOf(box) || T(hi, "Jawab dekho", "See the answer")));
+    const go = el("span", "stub-go");
+    go.append(el("span", "go-view", T(hi, "Dekho \u203a", "View \u203a")), el("span", "go-on", T(hi, "Daayein dikh raha \u2192", "Showing \u2192")));
+    s.append(el("span", "stub-dot"), body, go);
+    s.setAttribute("aria-label", T(hi, "Jawab daayein dikhao", "Show this answer on the right"));
     s.addEventListener("click", () => { pinnedY = window.scrollY; showAnswer(box, true); });
     return s;
   }

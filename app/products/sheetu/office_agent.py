@@ -172,6 +172,9 @@ def wants_office(goal: Goal | None, text: str, db: Session | None = None) -> boo
         return False                                  # "database se excel chahiye": that agent's words win (its pack says so)
     from app.products.shared import bridge
 
+    if db is not None and bridge.call("dbaba.report_from_db", db, goal, text, default=False):
+        return False                                  # "monthly sales by city as a pivot" where their database is: from it
+
     if bridge.call("dbaba.expert_question", text, default=False):
         return False                                  # a senior-DBA question ('... circular reference' in a recursive CTE)
     from app.products.shared.bridge import DB_TO_SHEET

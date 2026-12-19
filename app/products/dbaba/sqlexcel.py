@@ -446,7 +446,8 @@ def _fmt_of(values) -> str | None:
 
 
 def build(columns, rows, out_path: str, *, engine: str | None = None, sql: str = "", title: str = "", by: str | None = None,
-          measure: str | None = None, hi: bool = False, notes: dict | None = None, typed: bool = True, limited: bool = False) -> dict:
+          measure: str | None = None, hi: bool = False, notes: dict | None = None, typed: bool = True, limited: bool = False,
+          across: str | None = None) -> dict:
     """Write the workbook to out_path. rows: what the driver returned (typed=True) or read_csv's rows."""
     notes = dict(notes or {})
     columns = [str(c) if c not in (None, "") else f"column_{i + 1}" for i, c in enumerate(columns)]
@@ -542,6 +543,10 @@ def build(columns, rows, out_path: str, *, engine: str | None = None, sql: str =
                          "formulas": sorted({e["how"] for e in items}),
                          "values": [{"label": show(e), "count": e["count"], "sum": e["sum"] if m is not None else None,
                                      "values": e["values"], "avg": e["avg"]} for e in items]}
+        cross = _cross_sheet(wb, columns, rows, pick, across, n, fmts, sum_fmt, hi) if across else None
+        if cross:
+            info["sheets"].append("Cross")
+            info["cross"] = cross
         info["chart"] = {"title": ctitle, "line": line,
                          "rows": [[show(e), round(e["sum"], 6) if m is not None else e["count"]] for e in items[:bars if not line else 60]]}
     info["no_pivot"] = None if pick.get("by") is not None else pick.get("why")
@@ -575,6 +580,66 @@ def build(columns, rows, out_path: str, *, engine: str | None = None, sql: str =
     wb.save(out_path)
     info["path"] = out_path
     return info
+
+
+CROSS_MAX = 36                               # periods across the top; more than this reads better as the plain pivot
+
+
+def _cross_sheet(wb, columns, rows, pick, across, n, fmts, sum_fmt, hi) -> dict | None:
+    """Groups down the side, periods (or any second column) across the top, each cell a live SUMPRODUCT over Data (exact
+    match on both, no wildcard or date guessing), with row and column totals. None when it wouldn't read well."""
+    b, m = pick["by"], pick.get("measure")
+    a = find_column(columns, across)
+    if b is None or a is None or a == b or pick["mode"] != "value":
+        return None
+    tops = sorted({r[a] for r in rows if r[a] not in (None, "")}, key=lambda v: (str(type(v)), v))
+    sides = []
+    for r in rows:
+        if r[b] not in (None, "") and r[b] not in sides:
+            sides.append(r[b])
+    if not (2 <= len(tops) <= CROSS_MAX) or not sides or any(r[b] in (None, "") or r[a] in (None, "") for r in rows):
+        return None
+    cs = wb.create_sheet("Cross")
+    cl = lambda i: get_column_letter(i + 1)  # noqa: E731
+    grng, arng = f"Data!${cl(b)}$2:${cl(b)}${n + 1}", f"Data!${cl(a)}$2:${cl(a)}${n + 1}"
+    mrng = f"Data!${cl(m)}$2:${cl(m)}${n + 1}" if m is not None else None
+    cs.column_dimensions["A"].width = _w(max([len(columns[b])] + [len(str(v)) for v in sides[:300]]))
+    for k in range(len(tops) + 1):
+        cs.column_dimensions[get_column_letter(k + 2)].width = _w(max(10, len(str(tops[k])) if k < len(tops) else 6))
+    cs.freeze_panes = "B2"
+    total = "Kul" if hi else "Total"
+    cs.append([_cell(cs, f"{columns[b]} / {columns[a]}", bold=True)] + [_cell(cs, t, fmts[a], bold=True) for t in tops]
+              + [_cell(cs, total, bold=True)])
+    fmt = sum_fmt if m is not None else "#,##0"
+    last_top = get_column_letter(len(tops) + 1)
+    for i, v in enumerate(sides):
+        row = i + 2
+        cells = [_cell(cs, v, fmts[b])]
+        for k in range(len(tops)):
+            col = get_column_letter(k + 2)
+            cond = f"--({grng}=$A{row}),--({arng}={col}$1)"
+            c = _cell(cs, f"=SUMPRODUCT({cond},{mrng})" if mrng else f"=SUMPRODUCT({cond})", fmt)
+            c.data_type = "f"
+            cells.append(c)
+        t = _cell(cs, f"=SUM(B{row}:{last_top}{row})", fmt)
+        t.data_type = "f"
+        cs.append(cells + [t])
+    last = len(sides) + 1
+    foot = [_cell(cs, total, bold=True)]
+    for k in range(len(tops) + 1):
+        col = get_column_letter(k + 2)
+        c = _cell(cs, f"=SUM({col}2:{col}{last})", fmt)
+        c.data_type = "f"
+        foot.append(c)
+    cs.append(foot)
+    vals = {}
+    for r in rows:
+        x = r[m] if m is not None else 1
+        if isinstance(x, (int, float)) and not isinstance(x, bool):
+            vals[(r[b], r[a])] = vals.get((r[b], r[a]), 0) + x
+    return {"down": columns[b], "across": columns[a], "rows": len(sides), "columns": len(tops),
+            "measure": columns[m] if m is not None else None,
+            "values": [[str(v)] + [vals.get((v, t), 0) for t in tops] for v in sides[:20]], "tops": [str(t) for t in tops]}
 
 
 # ---------------------------------------------------------------- stage 4: everything Excel and the database might disagree on
@@ -633,8 +698,12 @@ def _say(info, hi) -> str:
     if p:
         what = (T(f"{p['by']} ke hisaab se {p['measure']} ka jod aur average", f"{p['measure']} added up and averaged by {p['by']}")
                 if p["measure"] else T(f"{p['by']} ke hisaab se rows ki ginti", f"rows counted by {p['by']}"))
-        return T(f"Excel file taiyar: {n} rows Data sheet mein, Pivot sheet mein {what} ({p['groups']} groups, live formulas) aur uska chart.",
-                 f"Excel file ready: {n} rows in the Data sheet, and a Pivot sheet with {what} ({p['groups']} groups, live formulas) and its chart.")
+        x = info.get("cross")
+        more = (T(f" Cross sheet mein {x['down']} neeche aur {x['across']} upar ({x['rows']} x {x['columns']}, totals ke saath).",
+                  f" The Cross sheet has {x['down']} down the side and {x['across']} across the top ({x['rows']} x {x['columns']}, with totals).")
+                if x else "")
+        return T(f"Excel file taiyar: {n} rows Data sheet mein, Pivot sheet mein {what} ({p['groups']} groups, live formulas) aur uska chart.{more}",
+                 f"Excel file ready: {n} rows in the Data sheet, and a Pivot sheet with {what} ({p['groups']} groups, live formulas) and its chart.{more}")
     why = {"no_rows": T("query ne koi row nahi di", "the query returned no rows"),
            "no_repeats": T("koi column aisa nahi jiski values dohraati hon (2-50 groups)", "no column has repeating values (2-50 groups)"),
            "too_many": T("us column mein bahut zyada alag values hain", "that column has too many different values"),
@@ -655,10 +724,22 @@ STOP = {"the", "a", "an", "of", "all", "each", "every", "row", "rows", "count", 
 def words_pick(text: str, columns: list[str]) -> dict:
     """'pivot by city with total amount' -> {'by': 'city', 'measure': 'amount'} (only names that are real columns)."""
     out = {}
+    from app.products.dbaba import sqlperiods as P
+
+    pm = P.GROUP.search(text or "")
+    unit = P.unit_of(pm) if pm else None
+    ucol = find_column(columns, unit) if unit else None
     for m in BY_RX.finditer(text or ""):
         w = next(g for g in m.groups() if g)
-        if w.lower() not in STOP and find_column(columns, w) is not None:
+        if w.lower() not in STOP and find_column(columns, w) is not None and (ucol is None or find_column(columns, w) != ucol):
             out.setdefault("by", w)
+    # 'monthly sales by city': the report has a period column (month / year ...) beside the group; the pivot puts the
+    # groups down the side and the periods across the top
+    if ucol is not None:
+        if out.get("by"):
+            out["across"] = columns[ucol]
+        else:
+            out["by"] = columns[ucol]
     for m in SUM_RX.finditer(text or ""):
         w = next(g for g in m.groups() if g)
         if w.lower() not in STOP and find_column(columns, w) is not None:
@@ -673,7 +754,8 @@ def engine_of(connector) -> str | None:
     v = (getattr(connector, "version", "") or "").lower()
     if t == "mysql":
         return "mariadb" if "mariadb" in v else "mysql"
-    return {"postgres": "postgresql", "postgresql": "postgresql", "sqlite": "sqlite"}.get(t)
+    return {"postgres": "postgresql", "postgresql": "postgresql", "sqlite": "sqlite", "sqlserver": "sqlserver",
+            "mssql": "sqlserver"}.get(t)
 
 
 def for_job(job, connector, by: str | None = None, measure: str | None = None, hi: bool = False, words: str = "") -> dict:
@@ -684,16 +766,17 @@ def for_job(job, connector, by: str | None = None, measure: str | None = None, h
     if job.kind != "export" or job.status != "done" or not job.file_path or not os.path.exists(job.file_path):
         raise ExcelError("Pehle export poora hone do" if hi else "The export isn't ready yet")
     cols, rows, notes = read_csv(job.file_path)
+    across = None
     if words and not (by or measure):
         w = words_pick(words, cols)
-        by, measure = w.get("by"), w.get("measure")
-    tag = hashlib.sha256(f"{by}|{measure}|{hi}".encode()).hexdigest()[:10]
+        by, measure, across = w.get("by"), w.get("measure"), w.get("across")
+    tag = hashlib.sha256(f"{by}|{measure}|{across}|{hi}".encode()).hexdigest()[:10]
     out = f"{job.file_path}.{tag}.xlsx"
     from app.domain.models import loads
 
     payload = loads(job.payload, {}) or {}
     res = loads(job.result, {}) or {}
     info = build(cols, rows, out, engine=engine_of(connector), sql=payload.get("sql", ""), title=job.summary or "", by=by,
-                 measure=measure, hi=hi, notes=notes, typed=False, limited=bool(res.get("limited")))
+                 measure=measure, hi=hi, notes=notes, typed=False, limited=bool(res.get("limited")), across=across)
     info["tag"] = tag
     return info

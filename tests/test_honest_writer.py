@@ -13,7 +13,7 @@ LEFT_OUT = [
     ("Write a query to calculate total revenue, minimum order value, maximum order value, and average order value for "
      "all 'Completed' orders.", "Completed"),
     ("Write a query to find all products priced between 500 and 2,000 whose product_name contains the word 'Pro'.", "priced"),
-    ("Write a query to find all orders placed in the last 30 days from the current timestamp.", "30"),
+    ("Write a query to find all orders placed in the last 30 days from the current timestamp.", "which database"),
     ("Write a query to list cities that have more than 25 registered customers.", "have"),
     ("Write a query to detect orders where orders.total_amount does not match SUM(quantity * unit_price) in order_items.",
      "total_amount"),

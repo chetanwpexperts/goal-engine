@@ -620,6 +620,9 @@ def _window(r: Reader, low: str) -> str | None:
     run = re.search(r"\b(?:running|cumulative)\s+(?:total|sum|count)\b", low)
     prev = re.search(r"\b(previous|prior|preceding|next|following|last)\s+(?:row|order|value|one|month|day|record|entry|"
                      r"[a-z_]+'s)(?![\w'])", low)
+    if prev and re.match(r"\w+\s+(?:month|day)\b", prev.group(0)) and not re.search(
+            r"\b(?:compar\w*|change|growth|grew|differen\w*|vs|versus|than|over the|from the|each|every)\b", low):
+        prev = None                                           # 'sales of last month': a date range, not the row before
     if not (rank or run or prev):
         return None
     if re.search(r"\b(?:median|moving average|rolling)\b", low):

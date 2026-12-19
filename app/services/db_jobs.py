@@ -136,7 +136,7 @@ def db_job_excel(job_id: int, body: ExcelIn, db: Session, visitor: str):
     return {"say": info["say"], "notes": info["notes"], "chart": info["chart"], "rows": info["rows"], "sheets": info["sheets"],
             "columns": info["columns"],
             "pivot": {k: p[k] for k in ("by", "measure", "mode", "groups", "formulas")} if p else None,
-            "download": f"/api/connector-jobs/{job.id}/excel?tag={info['tag']}"}
+            "cross": info.get("cross"), "download": f"/api/connector-jobs/{job.id}/excel?tag={info['tag']}"}
 
 
 def db_job_excel_file(job_id: int, tag: str, db: Session, visitor: str):

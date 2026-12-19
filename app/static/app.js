@@ -632,6 +632,11 @@
       const x = await api(`/api/connector-jobs/${jobId}/excel`, { method: "POST", body: JSON.stringify({ ...body, hi: !!hi }) });
       const parts = [el("p", null, x.say)];
       if (x.chart && x.chart.rows && x.chart.rows.length > 1) parts.push(barChart(x.chart.rows, x.chart.title, x.chart.line));
+      if (x.cross && x.cross.values && x.cross.values.length) {     // groups down the side, periods across the top
+        parts.push(el("p", "cap", T(hi, `Cross sheet: ${x.cross.down} x ${x.cross.across}`, `Cross sheet: ${x.cross.down} by ${x.cross.across}`)));
+        parts.push(grid({ columns: [x.cross.down, ...x.cross.tops],
+          rows: x.cross.values.map((r) => r.map((v) => (typeof v === "number" ? v.toLocaleString("en-IN") : v))) }));
+      }
       if (x.notes && x.notes.length) { const ul = el("ul", "notes"); for (const n of x.notes) ul.append(el("li", null, n)); parts.push(ul); }
       const acts = el("div", "acts flat");
       const dl = el("a", "btn solid", T(hi, "Excel download (.xlsx)", "Download Excel (.xlsx)")); dl.href = x.download;
@@ -1783,6 +1788,24 @@
     }
     card.append(tabs, pane, livePane, actPane);
     if (c.online) pane.append(keep(`brain:${a.id}:${c.id}`, () => brainPanel(c, a, hi)));
+    // a report asked for in words ('monthly sales by city in Excel'): DBaba wrote the query for these tables; one tap runs
+    // it read-only and makes the workbook (Data, Pivot, chart)
+    if (a.report_sql && c.online) {
+      const rep = el("div", "db-report-ask");
+      const go = el("button", "btn solid", T(hi, "Excel report banao", "Make the Excel report")); go.type = "button";
+      go.addEventListener("click", async () => {
+        go.disabled = true;
+        say(T(hi, "Report ki query chala raha hoon (sirf padhna)…", "Running the report query (read-only)…"));
+        try {
+          const j = await runJob(c.id, { kind: "export", sql: a.report_sql });
+          out.replaceChildren(el("p", "cap", T(hi, `${j.result.row_count.toLocaleString("en-IN")} rows taiyar`, `${j.result.row_count.toLocaleString("en-IN")} rows ready`)));
+          out.append(await excelView(j.id, hi, a.excel_words ? { words: a.excel_words } : {}));
+        } catch (err) { fail(err); }
+        go.disabled = false;
+      });
+      rep.append(el("p", "cap", T(hi, "Aapke shabdon se report ki query", "The report query from your words")), codeBox("", a.report_sql, W(hi ? "hi" : "en")), go);
+      pane.append(rep);
+    }
     const tables = el("div", "db-tables");
     if (c.tables.length) {
       const filter = el("input"); filter.type = "search"; filter.placeholder = T(hi, `${c.tables.length} tables, naam se dhoondo`, `${c.tables.length} tables, search by name`);
@@ -1843,6 +1866,7 @@
     };
     row.append(mk(T(hi, "Chalao", "Run"), "query", true), mk("Excel", "export"), mk("EXPLAIN", "explain"));
     sql.append(ta, row);
+    if (a.report_sql && !ta.value) ta.value = a.report_sql;      // the report's query, ready to change and run again
     if (a.mode === "explore" || a.mode === "export") pane.append(sql);
 
     const acts = el("div", "acts");

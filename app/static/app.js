@@ -2995,23 +2995,62 @@
     return [el("p", "panel-empty", text), b];
   }
 
+  // Items that share a name (four "Fix or speed up a SQL query", or one agent on several problems) show once, as a
+  // group: the name, how many, then one line for each telling them apart. A name seen once stays a single row.
+  function groupByName(items, nameOf) {
+    const groups = new Map();
+    for (const it of items) {
+      const k = nameOf(it);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    }
+    return [...groups.entries()];
+  }
+
+  function shortDate(iso) {
+    if (!iso) return "";
+    const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+    return isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function pickGroup(title, count, rows) {
+    const box = el("div", "pick-group");
+    const head = el("div", "pick-group-head");
+    head.append(el("span", "pick-title", title), el("span", "pick-count", String(count)));
+    box.append(head, ...rows);
+    return box;
+  }
+
+  function subPick(text, meta, open) {
+    const b = el("button", "pick pick-sub");
+    b.type = "button";
+    b.append(el("span", "pick-hint", text), meta);
+    b.addEventListener("click", open);
+    return b;
+  }
+
   $("#open-goals").addEventListener("click", async () => {
     const state = await api("/api/state");
-    const nodes = state.goals.length ? state.goals.map((g) => {
+    const one = (g) => {
       const b = el("button", "pick");
       b.type = "button";
       const meta = el("span", "pick-meta", g.status === "active" ? "" : g.status);
       b.append(el("span", "pick-title", g.title), meta);
       b.addEventListener("click", () => openGoal(g.id));
       return b;
-    }) : panelEmpty("Every problem you ask about is saved here, so you can come back to it later.",
+    };
+    const nodes = state.goals.length ? groupByName(state.goals, (g) => g.title).map(([title, gs]) => (gs.length === 1 ? one(gs[0]) :
+      pickGroup(title, gs.length, gs.map((g) => {
+        const meta = el("span", "pick-meta", [shortDate(g.updated_at), g.status === "active" ? "" : g.status].filter(Boolean).join(" \u00b7 "));
+        return subPick(g.hint || g.title, meta, () => openGoal(g.id));
+      })))) : panelEmpty("Every problem you ask about is saved here, so you can come back to it later.",
       "Try an example", () => sendMessage("ERROR 1062 Duplicate entry when saving the form"));
     openDrawer([el("h2", "panel-title", "Your goals"), ...nodes]);
   });
 
   $("#my-agents").addEventListener("click", async () => {
     const data = await api("/api/agents");
-    const nodes = data.agents.length ? data.agents.map((a) => {
+    const one = (a) => {
       const b = el("button", "pick");
       b.type = "button";
       const w = W(a.lang);
@@ -3022,7 +3061,17 @@
       if (a.runs && a.runs[0]) b.append(el("span", "pick-meta", a.runs[0].summary || ""));
       b.addEventListener("click", () => openGoal(a.goal_id));
       return b;
-    }) : panelEmpty("An agent keeps working for you on its own, like checking a website every day or sending your database a nightly health report.",
+    };
+    const nodes = data.agents.length ? groupByName(data.agents, (a) => a.name).map(([name, list]) => (list.length === 1 ? one(list[0]) :
+      pickGroup(name, list.length, list.map((a) => {
+        const meta = el("span", "pick-meta");
+        meta.append(stateBadge(a, W(a.lang)));
+        const at = shortDate((a.runs && a.runs[0] && (a.runs[0].finished_at || a.runs[0].started_at)) || a.born);
+        if (at) meta.append(document.createTextNode(at));
+        if (a.schedule && a.schedule !== "once") meta.append(document.createTextNode(a.schedule));
+        return subPick(a.goal_hint || (a.runs && a.runs[0] && a.runs[0].summary) || a.goal_title || a.name, meta,
+          () => openGoal(a.goal_id));
+      })))) : panelEmpty("An agent keeps working for you on its own, like checking a website every day or sending your database a nightly health report.",
       "See the health report", () => { window.location.href = "/product#report"; });
     openDrawer([el("h2", "panel-title", "Your agents"), ...nodes]);
   });

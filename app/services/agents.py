@@ -11,6 +11,7 @@ from app.products.dbaba import database as dbagent
 from app.products.shared.core import AgentError, agent_dict, goal_agents, run_agent
 from app.services.goals import _after_run, all_goals
 from app.domain.models import Agent, Goal, Message, dumps, loads
+from app.data import goals as goal_data
 from app.domain.schemas.agents import StartIn, OwnerIn
 from app.services.output import public
 
@@ -123,11 +124,18 @@ def my_agents(db: Session, visitor: str) -> dict:
     """My Agents: every agent this visitor has, newest first."""
     rows = list(db.scalars(select(Agent).where(Agent.visitor_id == visitor).order_by(Agent.id.desc()).limit(50)))
     out = []
+    names: dict[str, int] = {}
     for agent in rows:
         goal = db.get(Goal, agent.goal_id)
         item = agent_dict(agent, db, _goal_hi(goal))
         item["goal_id"], item["goal_title"] = agent.goal_id, goal.title if goal else ""
+        names[item.get("name", "")] = names.get(item.get("name", ""), 0) + 1
         out.append(item)
+    # the same agent working on several problems is grouped in the panel: each run says which problem it was
+    hints = goal_data.goal_hints(db, visitor, [a["goal_id"] for a in out if names[a.get("name", "")] > 1])
+    for a in out:
+        if a["goal_id"] in hints:
+            a["goal_hint"] = hints[a["goal_id"]]
     return {"agents": out}
 
 

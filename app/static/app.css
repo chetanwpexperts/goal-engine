@@ -216,6 +216,12 @@ body[data-state="active"]::after { content: ""; position: fixed; left: 0; right:
 .pick:hover .pick-title { text-decoration: underline; }
 .pick-title { font-weight: 600; }
 .pick-meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.pick-group { border-bottom: 1px solid var(--line); padding: 14px 0 4px; }
+.pick-group-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
+.pick-count { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.pick-sub { border-bottom: 0; border-left: 2px solid var(--line); padding: 8px 0 8px 12px; margin: 2px 0; }
+.pick-sub:hover .pick-hint { text-decoration: underline; }
+.pick-hint { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { color: var(--muted); }
 
 /* ---------------------------------------------------------------- small screens */

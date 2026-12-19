@@ -46,6 +46,19 @@ def is_fresh_chat(db: Session, request: Request, visitor: str) -> bool:
     return bool(since) and not goal_data.has_goal_messages_after(db, visitor, since)
 
 
+def _with_hints(db: Session, visitor: str, goals: list[dict]) -> list[dict]:
+    """Goals that share a title (four "Fix or speed up a SQL query") carry what each was about, so Your goals can group
+    them under one title and still tell them apart."""
+    seen: dict[str, int] = {}
+    for g in goals:
+        seen[g["title"]] = seen.get(g["title"], 0) + 1
+    hints = goal_data.goal_hints(db, visitor, [g["id"] for g in goals if seen[g["title"]] > 1])
+    for g in goals:
+        if g["id"] in hints:
+            g["hint"] = hints[g["id"]]
+    return goals
+
+
 def state(db: Session, visitor: str, request: Request | None = None) -> dict:
     goals = all_goals(db, visitor)
     settings = get_settings()
@@ -54,7 +67,7 @@ def state(db: Session, visitor: str, request: Request | None = None) -> dict:
     messages = _messages(db, visitor, limit=40, since=since)
     shown = goals if messages or not since else []          # a new chat shows no earlier goal on screen
     return public({
-        "goals": [g.summary() for g in goals],
+        "goals": _with_hints(db, visitor, [g.summary() for g in goals]),
         "current": shown[0].as_dict() if shown else None,
         "agents": [agent_dict(a, db, _goal_hi(shown[0]), runs=40) for a in goal_agents(db, shown[0].id)] if shown else [],
         "messages": messages,

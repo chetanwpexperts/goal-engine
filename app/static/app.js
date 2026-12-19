@@ -2034,17 +2034,50 @@
       c.classList.toggle("dup", !!pre && seen.has(squash(pre.textContent)));
     }
   }
-  function gistOf(box) {
+  // the marker left in the chat for an answer shown on the right: what the answer did, in a few plain words, whether
+  // it waits on the person, and where to see it
+  function sayOf(box) {
     const say = box.querySelector(".say");
-    const first = ((say ? say.textContent : box.textContent) || "").trim().split("\n", 1)[0];
-    return first.length > 72 ? `${first.slice(0, 70).trim()}…` : first;
+    return ((say ? say.textContent : box.textContent) || "").trim();
+  }
+  function gistOf(box) {
+    const text = sayOf(box);
+    let first = text.split("\n", 1)[0].trim();
+    let m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(?:I just need one thing|Bas ek cheez chahiye): (.+?)\.?$/);
+    if (m) return m[2].replace(/^(the|your)\s+/i, "").replace(/^./, (c) => c.toUpperCase()) +
+      (lastLang !== "en" ? " chahiye" : " needed");
+    m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(.*)$/);
+    if (m) first = `${m[1]}${m[2] ? `. ${m[2]}` : ""}`;
+    first = first.replace(/:\s*$/, "");
+    m = first.match(/^(\d+) to check$/);
+    if (m) first = lastLang !== "en" ? `${m[1]} cheez check karni hai` : `${m[1]} ${m[1] === "1" ? "thing" : "things"} to check`;
+    const more = text.split("\n").filter((l) => /^\s*-\s/.test(l)).length;
+    if (/^Fixed \d+ mistakes?$/.test(first) && /\nAlso improved:/.test(text)) {
+      const after = text.split(/\nAlso improved:\n/)[1] || "";
+      const n = (after.split(/\n(?!\s*-\s)/)[0].match(/^\s*-\s/gm) || []).length;
+      if (n) first += lastLang !== "en" ? `, aur ${n} sudhaar` : `, improved ${n} more`;
+    } else if (!more && first.length < 3) first = "";
+    return first.length > 64 ? `${first.slice(0, 62).replace(/\s+\S*$/, "")}\u2026` : first;
+  }
+  // an answer waits on the person when it asks for something (a missing input, a question at its end)
+  function waitsOnYou(box) {
+    const text = sayOf(box);
+    return /I just need one thing|Bas ek cheez chahiye|Shall I start\?|Shuru karun\?/.test(text) || /\?\s*$/.test(text);
   }
   function stubFor(box) {
     const s = el("button", "turn-stub");
     s.type = "button";
     s._box = box; box._stub = s;
     const hi = lastLang !== "en";
-    s.append(el("span", "stub-gist", gistOf(box) || T(hi, "Jawab", "Answer")), el("span", "stub-go", T(hi, "Jawab →", "Answer →")));
+    const wait = waitsOnYou(box);
+    if (wait) s.classList.add("wait");
+    const body = el("span", "stub-body");
+    body.append(el("span", "stub-kind", wait ? T(hi, "Aapka jawab chahiye", "Needs your reply") : T(hi, "Jawab", "Answer")),
+      el("span", "stub-gist", gistOf(box) || T(hi, "Jawab dekho", "See the answer")));
+    const go = el("span", "stub-go");
+    go.append(el("span", "go-view", T(hi, "Dekho \u203a", "View \u203a")), el("span", "go-on", T(hi, "Daayein dikh raha \u2192", "Showing \u2192")));
+    s.append(el("span", "stub-dot"), body, go);
+    s.setAttribute("aria-label", T(hi, "Jawab daayein dikhao", "Show this answer on the right"));
     s.addEventListener("click", () => { pinnedY = window.scrollY; showAnswer(box, true); });
     return s;
   }
@@ -2995,23 +3028,62 @@
     return [el("p", "panel-empty", text), b];
   }
 
+  // Items that share a name (four "Fix or speed up a SQL query", or one agent on several problems) show once, as a
+  // group: the name, how many, then one line for each telling them apart. A name seen once stays a single row.
+  function groupByName(items, nameOf) {
+    const groups = new Map();
+    for (const it of items) {
+      const k = nameOf(it);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    }
+    return [...groups.entries()];
+  }
+
+  function shortDate(iso) {
+    if (!iso) return "";
+    const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+    return isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function pickGroup(title, count, rows) {
+    const box = el("div", "pick-group");
+    const head = el("div", "pick-group-head");
+    head.append(el("span", "pick-title", title), el("span", "pick-count", String(count)));
+    box.append(head, ...rows);
+    return box;
+  }
+
+  function subPick(text, meta, open) {
+    const b = el("button", "pick pick-sub");
+    b.type = "button";
+    b.append(el("span", "pick-hint", text), meta);
+    b.addEventListener("click", open);
+    return b;
+  }
+
   $("#open-goals").addEventListener("click", async () => {
     const state = await api("/api/state");
-    const nodes = state.goals.length ? state.goals.map((g) => {
+    const one = (g) => {
       const b = el("button", "pick");
       b.type = "button";
       const meta = el("span", "pick-meta", g.status === "active" ? "" : g.status);
       b.append(el("span", "pick-title", g.title), meta);
       b.addEventListener("click", () => openGoal(g.id));
       return b;
-    }) : panelEmpty("Every problem you ask about is saved here, so you can come back to it later.",
+    };
+    const nodes = state.goals.length ? groupByName(state.goals, (g) => g.title).map(([title, gs]) => (gs.length === 1 ? one(gs[0]) :
+      pickGroup(title, gs.length, gs.map((g) => {
+        const meta = el("span", "pick-meta", [shortDate(g.updated_at), g.status === "active" ? "" : g.status].filter(Boolean).join(" \u00b7 "));
+        return subPick(g.hint || g.title, meta, () => openGoal(g.id));
+      })))) : panelEmpty("Every problem you ask about is saved here, so you can come back to it later.",
       "Try an example", () => sendMessage("ERROR 1062 Duplicate entry when saving the form"));
     openDrawer([el("h2", "panel-title", "Your goals"), ...nodes]);
   });
 
   $("#my-agents").addEventListener("click", async () => {
     const data = await api("/api/agents");
-    const nodes = data.agents.length ? data.agents.map((a) => {
+    const one = (a) => {
       const b = el("button", "pick");
       b.type = "button";
       const w = W(a.lang);
@@ -3022,7 +3094,17 @@
       if (a.runs && a.runs[0]) b.append(el("span", "pick-meta", a.runs[0].summary || ""));
       b.addEventListener("click", () => openGoal(a.goal_id));
       return b;
-    }) : panelEmpty("An agent keeps working for you on its own, like checking a website every day or sending your database a nightly health report.",
+    };
+    const nodes = data.agents.length ? groupByName(data.agents, (a) => a.name).map(([name, list]) => (list.length === 1 ? one(list[0]) :
+      pickGroup(name, list.length, list.map((a) => {
+        const meta = el("span", "pick-meta");
+        meta.append(stateBadge(a, W(a.lang)));
+        const at = shortDate((a.runs && a.runs[0] && (a.runs[0].finished_at || a.runs[0].started_at)) || a.born);
+        if (at) meta.append(document.createTextNode(at));
+        if (a.schedule && a.schedule !== "once") meta.append(document.createTextNode(a.schedule));
+        return subPick(a.goal_hint || (a.runs && a.runs[0] && a.runs[0].summary) || a.goal_title || a.name, meta,
+          () => openGoal(a.goal_id));
+      })))) : panelEmpty("An agent keeps working for you on its own, like checking a website every day or sending your database a nightly health report.",
       "See the health report", () => { window.location.href = "/product#report"; });
     openDrawer([el("h2", "panel-title", "Your agents"), ...nodes]);
   });

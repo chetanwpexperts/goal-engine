@@ -216,6 +216,12 @@ body[data-state="active"]::after { content: ""; position: fixed; left: 0; right:
 .pick:hover .pick-title { text-decoration: underline; }
 .pick-title { font-weight: 600; }
 .pick-meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.pick-group { border-bottom: 1px solid var(--line); padding: 14px 0 4px; }
+.pick-group-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
+.pick-count { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.pick-sub { border-bottom: 0; border-left: 2px solid var(--line); padding: 8px 0 8px 12px; margin: 2px 0; }
+.pick-sub:hover .pick-hint { text-decoration: underline; }
+.pick-hint { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { color: var(--muted); }
 
 /* ---------------------------------------------------------------- small screens */
@@ -649,13 +655,20 @@ body[data-state="active"] .mic { background: #fff; border-color: #E2E5F3; }
   .stage { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
   .answers > .turn-machine { display: none; margin-bottom: 16px; }
   .answers > .turn-machine.on { display: block; }
-  .turn-stub { align-self: flex-start; display: flex; gap: 10px; align-items: baseline; max-width: 92%; margin: -10px 0 0; padding: 6px 12px;
-    border: 1px solid var(--line); border-radius: 999px; background: transparent; cursor: pointer; font: inherit; font-size: 13px;
-    color: var(--muted); text-align: left; }
-  .turn-stub .stub-gist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .turn-stub .stub-go { flex: none; font-weight: 600; color: #4B55C8; }
-  .turn-stub:hover, .turn-stub.on { border-color: #7B6CF0; color: var(--ink); background: rgba(123, 108, 240, .07); }
-  .turn-stub.on .stub-go::after { content: " (shown)"; font-weight: 500; color: var(--muted); }
+  .turn-stub { align-self: flex-start; display: flex; gap: 10px; align-items: center; width: min(92%, 460px); margin: -6px 0 0;
+    padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid #2E9E6A; border-radius: 12px; background: #fff;
+    cursor: pointer; font: inherit; color: var(--ink); text-align: left; box-shadow: 0 1px 2px rgba(27, 35, 64, .05); }
+  .turn-stub.wait { border-left-color: #D98A1C; }
+  .turn-stub .stub-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2E9E6A; }
+  .turn-stub.wait .stub-dot { background: #D98A1C; }
+  .turn-stub .stub-body { display: grid; gap: 1px; min-width: 0; flex: 1; }
+  .turn-stub .stub-kind { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  .turn-stub .stub-gist { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .turn-stub .stub-go { flex: none; font-size: 13px; font-weight: 600; color: #4B55C8; }
+  .turn-stub .go-on, .turn-stub.on .go-view { display: none; }
+  .turn-stub.on .go-on { display: inline; color: var(--muted); font-weight: 500; }
+  .turn-stub:hover, .turn-stub.on { border-top-color: #7B6CF0; border-right-color: #7B6CF0; border-bottom-color: #7B6CF0;
+    background: rgba(123, 108, 240, .07); }
   .turn-user { cursor: pointer; }
   .agent .code.dup { display: none; }
   .machine { position: sticky; top: 76px; max-height: calc(100dvh - 76px - 120px); overflow-y: auto; overscroll-behavior: contain;

@@ -1,4 +1,6 @@
 """Goal and message persistence."""
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.domain.models import Goal, Message
@@ -86,3 +88,27 @@ def has_goal_messages_after(db: Session, visitor: str, since: int) -> bool:
     """Whether anything said after `since` already belongs to a goal (a new chat that has its topic)."""
     return db.scalar(select(Message.id).where(Message.visitor_id == visitor, Message.id > since,
                                               Message.goal_id.is_not(None)).limit(1)) is not None
+
+
+_WORK = re.compile(r"\b(select|insert|update|delete|with|create|alter|drop|merge|error|exception|sum|vlookup|xlookup|pivot)\b|[=(]",
+                   re.I)
+
+
+def goal_hints(db: Session, visitor: str, goal_ids) -> dict[int, str]:
+    """One short line per goal that tells same-titled goals apart: what the person pasted or asked (the latest message
+    that carries a query, a formula or an error, else the latest one), on one line."""
+    ids = sorted({i for i in goal_ids if i})
+    if not ids:
+        return {}
+    rows = db.execute(select(Message.goal_id, Message.text).where(
+        Message.visitor_id == visitor, Message.role == "user", Message.goal_id.in_(ids)).order_by(Message.id)).all()
+    best: dict[int, tuple[bool, str]] = {}
+    for gid, text in rows:
+        work = bool(_WORK.search(text or ""))
+        if work or not best.get(gid, (False, ""))[0]:
+            best[gid] = (work, text or "")
+    out = {}
+    for gid, (_w, text) in best.items():
+        line = " ".join(text.split())
+        out[gid] = line if len(line) <= 90 else line[:89].rstrip() + "\u2026"
+    return out

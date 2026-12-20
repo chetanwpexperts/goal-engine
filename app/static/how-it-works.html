@@ -33,8 +33,8 @@
         <ol>
           <li class="on"><b>Understand</b><span>Your message, in English, Hindi or Hinglish, is classified by Goal Engine's own model. Spelling slips are expected.</span></li>
           <li><b>Read</b><span>A query is split into blocks: the rows each step keeps, what it groups, where a join multiplies rows.</span></li>
-          <li><b>Reason</b><span>The matching agent applies rules that were reproduced on real MySQL, MariaDB and PostgreSQL engines before going live, and the answer says how sure it is.</span></li>
-          <li><b>Fix</b><span>You see the change and the rows it touches first. Nothing runs without your approval, and every change has Undo.</span></li>
+          <li><b>Reason</b><span>The matching agent applies tested database knowledge and explains available evidence.</span></li>
+          <li><b>Fix</b><span>Review suggested database fixes. Sheetu saves file changes in new versions, preserving your original.</span></li>
         </ol>
         <div class="shot-frame"><img src="/static/img/shot-error.webp" width="1920" height="1146" alt="DBaba explaining a duplicate-entry error with its cause, proof and fix"></div>
       </div>
@@ -47,9 +47,9 @@
           <h2 class="h2">Our own model, built for database problems.</h2>
           <ul class="list-check">
             <li>Trained by Goal Engine for database and spreadsheet problems, in English, Hindi and Hinglish.</li>
-            <li>Runs on Goal Engine's own servers. No outside AI service is called.</li>
-            <li>Learns only from examples that have been checked and confirmed, so one person alone can't teach it something wrong.</li>
-            <li>Only the sentence it learns from is kept, with emails, numbers and passwords removed, and without who sent it.</li>
+            <li>Typed questions and uploaded files are analysed on Goal Engine's own servers. Voice input uses your browser's speech service.</li>
+            <li>Database rule candidates are kept for review before being activated.</li>
+            <li>Learning examples are scrubbed to reduce personal details. Avoid including sensitive information in your questions.</li>
           </ul>
         </div>
 <pre class="code-s"><span class="d"># you type</span>
@@ -68,12 +68,10 @@ error        0.03
       <p class="kick">Measured</p>
       <h2 class="h2">Tested on real engines before it goes live.</h2>
       <div class="stats">
-        <div><b>400<small>/400</small></b><span>queries written correctly from plain words, on MySQL and PostgreSQL</span></div>
-        <div><b>0<small>/6,000</small></b><span>false alarms on correct queries</span></div>
         <div><b>3</b><span>languages: English, Hindi and Hinglish</span></div>
-        <div><b>0</b><span>messages sent to any outside AI service</span></div>
+        <div><b>0</b><span>outside AI providers used for typed questions and file analysis</span></div>
       </div>
-      <p class="tiny" style="margin-top:14px">From Goal Engine's own test suites, which generate thousands of cases and check each answer on MariaDB and PostgreSQL.</p>
+      <p class="tiny" style="margin-top:14px">Goal Engine runs generated test cases, including checks on real database engines.</p>
     </div></section>
   </main>
   <section class="cta-band"><div class="wrap">

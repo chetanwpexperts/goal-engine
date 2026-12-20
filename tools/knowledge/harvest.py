@@ -5,7 +5,7 @@
 The model is allowed to be wrong: a rule is kept only if its broken query really fails on a real engine and its
 fixed query really runs there. Engines, error codes and messages come from the databases, never from the model.
 A rule's 'detect' pattern is kept only if it finds the broken query, not the fixed one, and none of hundreds of
-valid generated queries. Verified rules go to app/knowledge/sql_rules/learned.json, which DBaba reads.
+valid generated queries. Candidate rules go to app/knowledge/sql_rules/learned.json, disabled pending review. A lab failure is not proof of a general SQL rule.
 
 Run (on the Mac, from the repo):  docker compose -f tools/knowledge/docker-compose.yml up -d
                                   python tools/knowledge/harvest.py            (all sources; resumes where it stopped)
@@ -250,6 +250,15 @@ def run(c, sql: str):
         return "error", code, msg[:240]
 
 
+# Only structural/syntax errors may even be candidates. Unknown relations/columns, types,
+# cardinality, permissions and infrastructure errors depend on the schema, data or environment.
+_STRUCTURAL_CODES = {
+    "mysql": {"1064", "1111", "1140", "1055"},
+    "mariadb": {"1064", "1111", "1140", "1055"},
+    "postgres": {"42601", "42803", "42P20"},
+}
+
+
 def verify(rule: dict, conns: dict, valid: list[str]) -> dict | None:
     evidence = {}
     for name, c in conns.items():
@@ -257,7 +266,7 @@ def verify(rule: dict, conns: dict, valid: list[str]) -> dict | None:
         f = run(c, rule["fixed_sql"])
         if b[0] == "refused" or f[0] == "refused":
             return None
-        if b[0] == "error" and f[0] == "ok":
+        if b[0] == "error" and f[0] == "ok" and str(b[1]) in _STRUCTURAL_CODES.get(name, set()):
             evidence[name] = {"code": b[1], "message": b[2]}
     if not evidence:
         return None                                    # the model said it's an error; no engine agrees
@@ -270,7 +279,7 @@ def verify(rule: dict, conns: dict, valid: list[str]) -> dict | None:
         rx = None                                      # finds the wrong things: keep the rule, drop the pattern
     return {"title": str(rule.get("title", ""))[:120], "why": str(rule.get("why", ""))[:300], "fix": str(rule.get("fix", ""))[:300],
             "bad_sql": rule["bad_sql"].strip(), "fixed_sql": rule["fixed_sql"].strip(), "detect": rx.pattern if rx else None,
-            "engines": evidence}
+            "engines": evidence, "disabled": True, "disabled_reason": "Pending independent counterexample and semantic review."}
 
 
 def valid_queries(n: int = 400) -> list[str]:

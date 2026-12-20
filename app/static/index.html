@@ -117,7 +117,7 @@
           <li class="on"><b>Describe</b><span>Write the problem the way you would tell a colleague: an error, a query, a question or a file.</span></li>
           <li><b>Understand</b><span>Goal Engine's own machine-learning model reads English, Hindi and Hinglish, spelling slips included, and works out what kind of problem it is.</span></li>
           <li><b>Reason</b><span>The matching agent reads the query or file step by step and applies knowledge that was tested on real database engines before it went live.</span></li>
-          <li><b>Solve</b><span>You get the cause, the evidence and the fix. Spreadsheet fixes show the exact cells first and can be undone.</span></li>
+          <li><b>Solve</b><span>Get the cause, evidence and suggested fix. Sheetu saves changes as new versions, preserving the original.</span></li>
         </ol>
         <div class="shot-frame"><img src="/static/img/shot-error.webp" width="1920" height="1146" alt="DBaba explaining a duplicate-entry error with its cause, evidence and fix" loading="lazy"></div>
       </div>
@@ -151,10 +151,10 @@
           <p class="kick">Evidence-based reasoning</p>
           <h2 class="h2">Tested knowledge, not guesses.</h2>
           <ul class="list-check">
-            <li>Every database rule is reproduced on real MySQL, MariaDB and PostgreSQL engines in our lab before it goes live.</li>
-            <li>Thousands of generated test cases run on every change. A rule that raises a false alarm on a correct query is rejected.</li>
-            <li>Each answer shows why: the cause, the part of the query or file it comes from, and how sure it is.</li>
-            <li>The knowledge grows from official documentation and real problems, and only checked rules are added.</li>
+            <li>Every database rule is reproduced on a real database engine in our lab before it goes live.</li>
+            <li>Thousands of generated test cases help check for incorrect answers. Learned rules are reviewed before activation.</li>
+            <li>Diagnostic answers explain the cause, relevant evidence and suggested fix.</li>
+            <li>The knowledge grows from official documentation and real problems, and candidates are reviewed before they are activated.</li>
           </ul>
         </div>
 <pre class="code-s"><span class="d"># you type</span>
@@ -173,7 +173,7 @@ error        0.03
       <p class="kick">Privacy and security</p>
       <h2 class="h2">Your data stays yours.</h2>
       <div class="cards">
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>No outside AI service</h3><p>Questions and files are handled by Goal Engine's own models on its own servers. Nothing is sent to an outside AI model.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>No outside AI service</h3><p>Typed questions and uploaded files are analysed on Goal Engine's own servers. Voice input uses your browser's speech service.</p></article>
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Files are deleted</h3><p>An uploaded file is deleted an hour after you finish with it, and never kept longer than eight hours.</p></article>
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><h3>Delete everything</h3><p>One button removes all your data at once. Visitors inactive for 90 days are removed automatically.</p></article>
       </div>
@@ -183,8 +183,8 @@ error        0.03
     <section class="band soft" id="faq"><div class="wrap">
       <div class="center"><p class="kick">FAQ</p><h2 class="h2">Questions people ask</h2></div>
       <div class="faq">
-        <details><summary>Does Goal Engine use a third-party AI?</summary><p>No. When you ask a question, Goal Engine uses its own machine-learning models and its own tested knowledge, running on its own servers. No outside AI model is called.</p></details>
-        <details><summary>How does it know the answer is right?</summary><p>The database knowledge is reproduced on real MySQL, MariaDB and PostgreSQL engines before it goes live, and every change to it must pass thousands of automated tests. Each answer also says how sure it is.</p></details>
+        <details><summary>Does Goal Engine use a third-party AI?</summary><p>For typed questions and uploaded-file analysis, no. When you ask a question, Goal Engine uses its own machine-learning models and its own tested knowledge, running on its own servers. No outside AI model is called.</p></details>
+        <details><summary>How does it know the answer is right?</summary><p>Database knowledge is tested on real engines before it goes live. Automated tests help check answers, and diagnostics explain their evidence.</p></details>
         <details><summary>Which databases and files does it work with?</summary><p>DBaba works with MySQL, MariaDB and PostgreSQL. Sheetu works with Excel, CSV and Word (.docx) files.</p></details>
         <details><summary>Which languages can I write in?</summary><p>English, Hindi and Hinglish. Spelling slips are fine.</p></details>
         <details><summary>Do I need an account?</summary><p>No. You can start solving right away. A free account keeps your agents and history in one place.</p></details>

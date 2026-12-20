@@ -2,9 +2,7 @@
 
 docs -> local model (Ollama, qwen2.5-coder:7b) drafts rules -> MySQL 8.4, MariaDB 11.4, PostgreSQL 16 decide.
 
-A drafted rule is kept only if its broken query fails on a real engine and its fixed query runs there. Engines and
-error codes are recorded from the databases. A rule's pattern is kept only if it finds the broken query, misses the
-fixed one and never fires on hundreds of valid generated queries (tests/test_learned_rules.py checks again in CI).
+A drafted rule is retained as a disabled candidate only when an engine records a structural error and the corrected query runs. Schema, data and infrastructure failures do not establish a general rule. A human must review dialects, valid counterexamples (including comments and literals), and whether the fix preserves intent before setting reviewed=true and disabled=false. Automated tests complement, but do not replace, that review.
 
 On the Mac, from the repo folder:
 

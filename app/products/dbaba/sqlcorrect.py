@@ -7,6 +7,8 @@ your table structure can say). A corrected query is written with every guessed n
 import contextvars
 import difflib
 import re
+import json
+from pathlib import Path
 from dataclasses import dataclass, field
 
 KW = set("""select from where group by having order limit offset union all distinct as on using join inner left right full
@@ -2304,6 +2306,7 @@ def _short(text: str, n: int = 32) -> str:
 
 _ENGINE_NAME = {"mysql": "MySQL", "mariadb": "MariaDB", "postgres": "PostgreSQL"}
 _LEARNED = None
+_LEARNED_PATH = Path(__file__).resolve().parents[2] / "knowledge" / "sql_rules" / "learned.json"
 
 
 # an engine message about the lab itself (a full disk, a server limit, a table the drafted example made up) says nothing about
@@ -2316,17 +2319,20 @@ def _lab_trouble(engines: dict) -> bool:
     return all(_LAB_CODES.match(str(e.get("code", ""))) for e in engines.values())
 
 
+def learned_rule_records() -> list:
+    """Read the curated file, including inactive evidence; launch checks must detect an unreadable file."""
+    return json.loads(_LEARNED_PATH.read_text())
+
+
 def learned_rules() -> list:
     """Verified rules with a verified pattern, from app/knowledge/sql_rules/learned.json (read once)."""
     global _LEARNED
     if _LEARNED is None:
-        import json
-        from pathlib import Path
-
         out = []
         try:
-            for r in json.loads((Path(__file__).resolve().parents[2] / "knowledge" / "sql_rules" / "learned.json").read_text()):
-                if r.get("detect") and r.get("engines") and not _lab_trouble(r["engines"]):
+            for r in learned_rule_records():
+                if (not r.get("disabled") and r.get("reviewed") is True and r.get("detect")
+                        and r.get("engines") and not _lab_trouble(r["engines"])):
                     try:
                         out.append({**r, "_rx": re.compile(r["detect"], re.I | re.S)})
                     except re.error:

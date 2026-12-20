@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.ai.router import AIRouter  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
-from app.products.dbaba.sqlcorrect import learned_rules  # noqa: E402
+from app.products.dbaba.sqlcorrect import learned_rule_records, learned_rules  # noqa: E402
 
 
 def env(name: str, default: str = "") -> str:
@@ -35,13 +35,17 @@ def main() -> int:
           "yes" if (s.gemini_api_key or s.groq_api_key) else "no", required=False)
     check("PLANNER_AI", env("PLANNER_AI", "off").lower() != "on", env("PLANNER_AI", "off"))
     check("SITE_MODE", env("SITE_MODE", "closed").lower() == "open", env("SITE_MODE", "closed"))
-    check("DB_CONNECT (live database connections)", True, env("DB_CONNECT", "on"), required=False)
+    check("DB_CONNECT (live database connections)", env("DB_CONNECT", "on").lower() == "off", env("DB_CONNECT", "on"))
     check("EXPOSE_INTERNALS off", env("EXPOSE_INTERNALS") != "1", env("EXPOSE_INTERNALS") or "unset")
     check("COOKIE_SECURE", s.cookie_secure, str(s.cookie_secure).lower())
     check("APP_SECRET set (32+ chars)", len(env("APP_SECRET")) >= 32, "yes" if len(env("APP_SECRET")) >= 32 else "no")
     check("ADMIN_KEY set (16+ chars)", len(env("ADMIN_KEY")) >= 16, "yes" if len(env("ADMIN_KEY")) >= 16 else "no")
-    n = len(learned_rules())
-    check("Learned SQL rules loaded", n > 0, str(n))
+    try:
+        records = learned_rule_records()
+        check("Learned SQL knowledge file readable", isinstance(records, list) and bool(records), str(len(records)))
+        check("Reviewed learned SQL rules active", True, str(len(learned_rules())))
+    except (OSError, ValueError, TypeError):
+        check("Learned SQL knowledge file readable", False, "no")
     print("LAUNCH-CHECK-OK" if not problems else f"LAUNCH-CHECK-FAILED: {', '.join(problems)}")
     return 0 if not problems else 1
 

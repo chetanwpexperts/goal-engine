@@ -33,8 +33,7 @@ NAME = r"[`\"]?[A-Za-z_][\w$]*[`\"]?"
 HEAD_RE = re.compile(r"^\s*(?:delimiter\s+\S+\s+)?create\s+(?:or\s+replace\s+)?(?:definer\s*=\s*\S+\s+)?(procedure|function|trigger)\s+"
                      r"(?:if\s+not\s+exists\s+)?([`\"\w.]+)", re.I)
 KW = {"and", "or", "not", "null", "is", "true", "false", "in", "between", "like", "exists", "select", "from", "where", "do", "loop",
-      "then", "else", "end", "if", "while", "repeat", "until", "case", "when", "found", "row_count", "new", "old", "count",
-      "top", "percent", "ties"}
+      "then", "else", "end", "if", "while", "repeat", "until", "case", "when", "found", "row_count", "new", "old", "count"}
 
 
 def _uq(n: str) -> str:

@@ -31,7 +31,7 @@ SOURCE = re.compile(r"^\s*([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?([A-Za-z_]\w*))?\s*$"
 EQ = re.compile(r"^\s*\(?\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*\)?\s*$")
 CASE_CMP = re.compile(r"\b(upper|lower)\s*\(\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*\)\s*(not\s+)?(like|=)\s*('(?:[^']|'')*')", re.I)
 RESERVED = {"where", "join", "inner", "left", "right", "full", "cross", "on", "group", "order", "having", "limit", "natural",
-            "using", "union", "straight_join", "top", "percent", "ties"}
+            "using", "union", "straight_join"}
 
 
 def _f(kind, topic, en, hi, evidence, fix_en, fix_hi, applied=True) -> dict:

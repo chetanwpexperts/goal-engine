@@ -669,7 +669,7 @@ def _foreign_syntax(sql: str, s: str, F) -> list:
 RESERVED = set("""all and any as asc between both by case check column constraint create cross current_date current_time current_user
 default desc distinct do else end except false fetch for foreign from full grant group having in inner into is join leading left
 like limit natural not null offset on only or order outer primary references right select table then to trailing true union unique
-user using when where window with top percent ties""".split())
+user using when where window with""".split())
 
 
 def _bare_ident(name: str) -> str:

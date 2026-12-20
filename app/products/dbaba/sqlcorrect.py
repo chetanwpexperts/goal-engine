@@ -18,7 +18,7 @@ recursive over partition rows range preceding following unbounded current row di
 binary unsigned signed char varchar int integer decimal date datetime time timestamp any some if ifnull coalesce
 nullif cast convert concat count sum avg min max lower upper trim substring round floor ceil abs length replace
 group_concat separator straight values set update delete insert into ignore duplicate key for share lock nowait skip
-locked window lateral top percent ties""".split())
+locked window lateral""".split())
 AGG = re.compile(r"\b(count|sum|avg|min|max|group_concat|string_agg|array_agg|bit_and|bit_or|std|stddev|variance)\s*\(", re.I)
 JOIN_RE = re.compile(r"\b(?:(natural)\s+)?(?:(left|right|full)(?:\s+outer)?\s+|(inner)\s+|(cross)\s+)?(join|straight_join)\b", re.I)
 CLAUSES = ["select", "from", "where", "group by", "having", "order by", "limit", "union", "for update", "window"]
@@ -1501,6 +1501,8 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
     nested_aliases |= {m.group(1).lower() for m in re.finditer(r"\)\s*(?:as\s+)?([A-Za-z_]\w*)", s, re.I) if m.group(1).lower() not in KW}
     has_sub = bool(re.search(r"\(\s*select\b", low))
     sel_a, sel_b = cl["select"]
+    select_modifier_size, _select_body = _without_select_modifiers(s[sel_a:sel_b])
+    select_modifier_end = sel_a + select_modifier_size
     items = []
     for index, (off, txt) in enumerate(_split_top(s[sel_a:sel_b])):
         prefix = 0
@@ -1947,6 +1949,8 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
             for m in WORD.finditer(_no_subqueries(s[a0:b0])):
                 w = m.group(1)
                 wl = w.lower()
+                if clause == "select" and a0 + m.start() < select_modifier_end:
+                    continue                              # SQL Server TOP / PERCENT / WITH TIES, not output columns
                 before = s[a0:a0 + m.start()].rstrip().lower()
                 if wl in KW or before.endswith(" as") or before.endswith(".") or re.match(r"\s*\.", s[a0 + m.end():]):
                     continue

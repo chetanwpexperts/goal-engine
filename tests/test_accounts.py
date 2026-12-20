@@ -39,7 +39,7 @@ def mail(monkeypatch):
 
 def new_user(n=1, **over):
     d = {"full_name": f"Asha Verma {n}", "phone": "+91 98765 43210", "email": f"asha{n}@example.com", "location": "Chandigarh",
-         "username": f"asha{n}", "password": "pink-river-42x", "why": "I run a small shop and keep all stock in Excel and MySQL."}
+         "terms_accepted": True, "username": f"asha{n}", "password": "pink-river-42x", "why": "I run a small shop and keep all stock in Excel and MySQL."}
     d.update(over)
     return d
 

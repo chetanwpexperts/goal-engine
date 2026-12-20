@@ -13,11 +13,12 @@
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/site.css">
   <link rel="stylesheet" href="/static/home.css">
+  <link rel="stylesheet" href="/static/workspace.css">
   <script src="/static/notice.js" defer></script>
   <script src="/static/nav.js" defer></script>
 </head>
-<body data-state="idle">
-  <script>try { if (localStorage.getItem("ge_chat") === "1") document.body.dataset.state = "active"; } catch (e) {}</script>
+<body data-state="idle" data-account="guest" data-auth-view="" data-next="/" data-resume-goal="">
+  <script>try { if (!document.body.dataset.authView && localStorage.getItem("ge_chat") === "1") document.body.dataset.state = "active"; } catch (e) {}</script>
   <header class="bar">
     <a class="mark" href="/" aria-label="Qerycel">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>
@@ -67,13 +68,17 @@
     <div id="status" class="status" aria-live="polite" hidden></div>
 
     <section class="h-hero"><div class="wrap center">
+      <!-- hero:start -->
       <div class="hero" id="hero">
         <a class="pill" href="/product#report"><b>New</b>The DBaba database health report →</a>
         <h1 class="h1">Describe your problem.<br><span class="grad-text">Get a solution.</span></h1>
         <p class="lead">Paste a database error, a slow query, a spreadsheet or a Word file, in English, Hindi or Hinglish. Qerycel finds the cause, shows the evidence and gives you the fix.</p>
       </div>
+      <!-- hero:end -->
       <div id="composer-slot" class="composer-slot">
         <form id="composer" class="composer">
+          <button type="button" id="attach" class="attach" aria-label="Attach a file" title="Attach a file">+</button>
+          <input type="file" id="attachment" accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.txt,.docx,.doc" hidden>
           <div class="field">
             <textarea id="input" rows="1" maxlength="10000" aria-label="Say what you need"></textarea>
             <div id="ghost" class="ghost" aria-hidden="true"></div>
@@ -101,10 +106,13 @@
         </button>
       </section>
       <div id="scope" class="scope" hidden aria-live="polite"></div>
-      <p class="tiny h-note">Free to try · No sign-up · Its own models, no outside AI service</p>
+      <!-- note:start -->
+      <p class="tiny h-note">Free to try · Its own models, no outside AI service</p>
       <div class="shot-frame h-shot"><img src="/static/img/shot-concept.webp" width="1920" height="1146" alt="Qerycel answering 'what is a left join' with the explanation in the chat and a worked example beside it"></div>
+      <!-- note:end -->
     </div></section>
 
+    <!-- marketing:start -->
     <section class="h-works"><div class="wrap center">
       <p class="tiny">Works with</p>
       <div class="works-row"><span>MySQL</span><span>MariaDB</span><span>PostgreSQL</span><span>SQLite</span><span>Excel</span><span>Word</span></div>
@@ -187,7 +195,7 @@ error        0.03
         <details><summary>How does it know the answer is right?</summary><p>Database knowledge is tested on real engines before it goes live. Automated tests help check answers, and diagnostics explain their evidence.</p></details>
         <details><summary>Which databases and files does it work with?</summary><p>DBaba works with MySQL, MariaDB and PostgreSQL. Sheetu works with Excel, CSV and Word (.docx) files.</p></details>
         <details><summary>Which languages can I write in?</summary><p>English, Hindi and Hinglish. Spelling slips are fine.</p></details>
-        <details><summary>Do I need an account?</summary><p>No. You can start solving right away. A free account keeps your agents and history in one place.</p></details>
+        <details><summary>Do I need an account?</summary><p>You can start solving right away as a guest. Create a free workspace to keep solving and save your history.</p></details>
         <details><summary>What happens to my files and messages?</summary><p>Uploaded files are deleted within hours. You can delete all your data at any time from the Privacy page.</p></details>
       </div>
     </div></section>
@@ -207,6 +215,7 @@ error        0.03
       </div>
       <div class="base"><span>© 2026 Qerycel</span><span>Please don't type passwords or card numbers into the chat.</span></div>
     </div></footer>
+    <!-- marketing:end -->
   </main>
   <div id="options" class="options" hidden></div>
   <p id="fineprint" class="fineprint">Please don't type passwords or card numbers here. <a href="/privacy">Privacy &amp; delete my data</a> · <a href="/enquiry?from=home">Talk to us</a></p>
@@ -223,3 +232,4 @@ error        0.03
   <script src="/static/app.js" defer></script>
 </body>
 </html>
+

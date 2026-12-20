@@ -11,6 +11,7 @@ class SignupIn(BaseModel):
     username: str = ""
     password: str = ""
     why: str = ""
+    terms_accepted: bool = False
     website: str = ""          # honeypot: people never see it
 
 
@@ -31,3 +32,4 @@ class ResetIn(BaseModel):
     email: str = ""
     code: str = ""
     password: str = ""
+

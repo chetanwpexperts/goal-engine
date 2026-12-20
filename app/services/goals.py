@@ -85,6 +85,7 @@ def _respond(db: Session, visitor_id: str, text: str, goal: Goal | None, reply: 
         "goal": goal.as_dict() if goal else None,
         "goals": [g.summary() for g in all_goals(db, visitor_id)],
         "provider": "ml",
+        "classification": {"label": intent.replace("_", " "), "confidence": confidence} if intent and 0 <= confidence <= 1 else None,
         "options": options or [],
         "ask_words": ask_words,
         "agents": agents,

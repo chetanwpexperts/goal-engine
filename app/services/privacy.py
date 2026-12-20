@@ -10,7 +10,8 @@ from app.services.visitor_history import PREV_COOKIE, _earlier_ids
 
 def delete_all(request: Request, response: Response, db: Session, visitor: str):
     counts = {}
-    for vid in [visitor] + _earlier_ids(request):
+    owned = accounts.account_visitors(db)
+    for vid in dict.fromkeys([visitor] + [i for i in _earlier_ids(request) if i not in owned]):
         for k, v in privacy.delete_visitor(db, vid).items():
             counts[k] = counts.get(k, 0) + (v or 0)
     user = accounts.current_user(request)

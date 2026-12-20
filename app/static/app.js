@@ -38,6 +38,15 @@
   const optionsEl = $("#options");
   const wordcount = $("#wordcount");
   let currentGoalId = null;
+  let guestRemaining = null, guestFirstProblem = "", sending = false;
+  let queuedAttachment = null;
+  const member = body.dataset.account === "member";
+  const greeting = $("#workspace-greeting");
+  if (greeting) {
+    const hour = new Date().getHours();
+    const daypart = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    greeting.textContent = `Good ${daypart}${greeting.dataset.firstName ? ", " + greeting.dataset.firstName : ""}.`;
+  }
   let wordTarget = 0;
   let lastLang = "en";                      // English unless the person writes Hinglish or Hindi
 
@@ -100,6 +109,7 @@
   function typeExamples() {
     clearTimeout(typer);
     if (body.dataset.state !== "idle") { ghost.textContent = input.value ? "" : (lastLang === "en" ? "Anything else? Type or speak" : "Aur kuch? Likho ya bolo"); return; }
+    if (member) { ghost.textContent = input.value ? "" : "Describe a database problem, paste SQL, or upload a file…"; return; }
     if (reduceMotion) { ghost.textContent = input.value ? "" : EXAMPLES[0]; return; }
     let i = 0, n = 0, deleting = false;
     const step = () => {
@@ -261,6 +271,12 @@
         code.push(b.replace(/\s+$/, "")); continue;
       }
       flush();
+      const section = /^(Cause|Evidence|Fix|Why it happens|What to check|How to fix)\s*:\s*(.*)$/i.exec(lines[0]);
+      if (section) {
+        const panel = el("section", "answer-block");
+        panel.append(el("h3", null, section[1]), richSay([section[2], ...lines.slice(1)].join("\n")));
+        wrap.append(panel); continue;
+      }
       if (lines.every((l) => /^\s*[-•]\s+/.test(l) || !l.trim())) {
         const ul = el("ul", "say-list");
         for (const l of lines) if (l.trim()) ul.append(el("li", null, l.replace(/^\s*[-•]\s+/, "")));
@@ -281,7 +297,9 @@
   function thinking() {
     const box = el("div", "turn-machine");
     const ul = el("ul", "trace");
-    ul.append(el("li", "live", lastLang === "en" ? "Understanding…" : "Samajh raha hoon…"));
+    ul.setAttribute("aria-label", "Working: understanding, checking and solving");
+    for (const stage of ["Understanding", "Checking", "Solving"]) ul.append(el("li", "pipeline-stage", stage));
+    box.setAttribute("aria-busy", "true");
     box.append(ul);
     thread.append(box);
     return box;
@@ -290,6 +308,10 @@
   function traceFor(data) {
     const hi = (data.goal ? data.goal.detected_language !== "English" : lastLang !== "en");
     const t = [];
+    const c = data.classification;
+    if (c && typeof c.confidence === "number" && c.confidence >= 0 && c.confidence <= 1 && c.label) {
+      t.push(`${c.label} · ${Math.round(c.confidence * 100)}%`);
+    }
     if (data.goal) {
       t.push(hi ? `${data.goal.detected_language || "Hinglish"} samjha` : `Understood (${data.goal.detected_language || "English"})`);
       if (["new_goal", "update_goal", "corrected", "agent_plan"].includes(data.relation)) t.push(`${hi ? "Goal" : "Goal"}: ${data.goal.title}`);
@@ -591,6 +613,11 @@
           addMachine(data.reply, [hi ? "Agent ne kaam kiya" : "Agent did the work"]);
           renderAgents(data.agents);
           showOptions(data.options || []);
+      showGuestLimit(data.guest_remaining);
+      if (queuedAttachment) {
+        queuedAttachment = null;
+        addMachine("Use the Sheetu file card to attach your file, or start a new chat about your file.", [], true);
+      }
         } catch (err) { addMachine(err.message, [], true); go.disabled = false; go.textContent = run ? w.again : w.start; }
       });
       acts.append(go);
@@ -1720,6 +1747,10 @@
       if (latest && latest.status !== "uploading") showFile(latest);
     };
     box._refresh(a);
+    if (queuedAttachment) {
+      const selected = queuedAttachment; queuedAttachment = null;
+      go(selected);
+    }
     return box;
   }
 
@@ -2315,7 +2346,7 @@
                 el("span", "lbl", T(hi, "Kaise baat karein?", "How should we reach you?")), how, phoneField, emailField, trap, consentRow, go, err);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      go.disabled = true; err.hidden = true;
+      go.disabled = true; err.hidden = true; form.setAttribute("aria-busy", "true");
       try {
         await api("/api/expert", { method: "POST", body: JSON.stringify({ goal_id: goal.id, need: need.value, name: name.value,
           phone: phone.value, email: email.value, contact, consent: consent.checked, website: trap.value }) });
@@ -2338,9 +2369,30 @@
     return b;
   }
 
+  function showGuestLimit(remaining) {
+    if (typeof remaining === "number") guestRemaining = remaining;
+    if (window.GE_me || guestRemaining !== 0) return;
+    if ($("#guest-limit-card")) return;
+    const card = el("section", "guest-limit");
+    card.id = "guest-limit-card";
+    card.append(el("h3", null, "Save this and keep solving — create your free workspace"),
+                el("p", null, "Your conversation will be waiting when you sign up or sign in."));
+    const actions = el("div", "acts");
+    for (const [view, label] of [["signup", "Sign up"], ["login", "Sign in"]]) {
+      const b = el("button", view === "signup" ? "btn solid" : "btn", label);
+      b.type = "button"; b.dataset.account = view; actions.append(b);
+    }
+    card.append(actions);
+    (body.dataset.state === "active" ? thread : slot).append(card);
+    if (body.dataset.state === "active") card.scrollIntoView({block: "nearest"});
+  }
+
   async function sendMessage(text) {
     text = text.trim();
-    if (!text) return;
+    if (!text || sending) return;
+    if (!window.GE_me && guestRemaining === 0) { showGuestLimit(0); return; }
+    sending = true;
+    if (!member && !guestFirstProblem) guestFirstProblem = text.slice(0, 2000);
     addUser(text);
     input.value = "";
     wordTarget = 0;
@@ -2383,13 +2435,29 @@
       updateWordcount();
     } catch (err) {
       wait.remove();
-      addMachine(err.message, [], true);
+      queuedAttachment = null;
+      if (err.data?.guest_remaining === 0) showGuestLimit(0);
+      else addMachine(err.message, [], true);
     } finally {
+      sending = false;
       send.disabled = false;
       typeExamples();
       input.focus();
     }
   }
+
+  $("#attach").addEventListener("click", () => {
+    if (sending) return;
+    if (!window.GE_me && guestRemaining === 0) { showGuestLimit(0); return; }
+    $("#attachment").click();
+  });
+  $("#attachment").addEventListener("change", (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file || sending) return;
+    const kind = /\.docx?$/i.test(file.name) ? "Word document" : /\.(csv|txt)$/i.test(file.name) ? "CSV file" : "Excel spreadsheet";
+    queuedAttachment = file;
+    sendMessage(input.value.trim() || `Please check my ${kind} for problems.`);
+  });
 
   // ---------------------------------------------------------------- live status strip on the home screen
   async function refreshStatus() {
@@ -2772,6 +2840,8 @@
   const drawer = $("#drawer");
   const drawerBody = $("#drawer-body");
   function openDrawer(nodes) {
+    drawer.classList.remove("account-screen");
+    drawer.removeAttribute("role"); drawer.removeAttribute("aria-modal"); drawer.removeAttribute("aria-labelledby");
     drawerBody.replaceChildren(...nodes);
     drawer.hidden = false;
     drawer.querySelector("[data-close]").focus();
@@ -2779,9 +2849,22 @@
   // a form in the panel (signup, login, codes): only the X closes it, so a stray click outside never loses what was typed
   const drawerHasForm = () => !!drawerBody.querySelector("form");
   drawer.addEventListener("click", (e) => {
-    if (e.target.closest("[data-close]") || (e.target === drawer && !drawerHasForm())) drawer.hidden = true;
+    if (e.target.closest("[data-close]") || (e.target === drawer && !drawerHasForm())) {
+      if (body.dataset.authView || (!member && window.GE_me)) {
+        location.assign(window.GE_me && guestFirstProblem ? "/?resume=1" : "/");
+      } else drawer.hidden = true;
+    }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawerHasForm()) drawer.hidden = true; });
+
+  drawer.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || !drawer.classList.contains("account-screen")) return;
+    const focusable = [...drawer.querySelectorAll("button, a[href], input, textarea, select")].filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length-1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   // ---------------------------------------------------------------- free account
   let me = null;
@@ -2836,8 +2919,8 @@
     try { await run(); } catch (ex) {
       err.textContent = ex.message; err.hidden = false; go.disabled = false;
       const bad = ex.data && ex.data.field && fields[ex.data.field];
-      if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); }
-    }
+      if (bad) { if (form._reveal) form._reveal(ex.data.field); bad.setAttribute("aria-invalid", "true"); bad.focus(); }
+    } finally { form.removeAttribute("aria-busy"); }
   }
   function accTabs(active) {
     const row = el("div", "how acc-tabs");
@@ -2849,43 +2932,116 @@
     return row;
   }
 
+  function steps(active) {
+    const row = el("ol", "signup-steps");
+    ["Your account", "About you", "Start solving"].forEach((name, i) => {
+      const li = el("li", i === active - 1 ? "current" : i < active - 1 ? "complete" : "", name);
+      if (i === active - 1) li.setAttribute("aria-current", "step");
+      row.append(li);
+    });
+    return row;
+  }
+
   function signupView() {
-    const form = accForm();
+    const form = accForm("stepped-signup");
     const f = {
-      full_name: accInput("text", "name", "full_name"), phone: accInput("tel", "tel", "phone", 20),
+      full_name: accInput("text", "given-name", "full_name"), phone: accInput("tel", "tel", "phone", 20),
       email: accInput("email", "email", "email", 190), location: accInput("text", "address-level2", "location"),
       username: accInput("text", "username", "username", 30), password: accInput("password", "new-password", "password", 128),
-      why: el("textarea"),
+      why: el("textarea"), terms_accepted: el("input")
     };
+    const family = accInput("text", "family-name", "family_name");
+    const fullName = () => [f.full_name.value.trim(), family.value.trim()].filter(Boolean).join(" ");
+    for (const field of Object.values(f)) field.required = true;
     f.phone.placeholder = "+91 98xxx xxxxx"; f.why.maxLength = 2000; f.why.name = "why";
-    f.why.placeholder = "e.g. I run a clothing shop and keep stock and sales in Excel. Our website uses MySQL.";
+    f.why.value = guestFirstProblem;
+    f.why.placeholder = "Tell us what you work with and what you want to solve.";
+    f.terms_accepted.type = "checkbox";
     const trap = el("input"); trap.name = "website"; trap.tabIndex = -1; trap.autocomplete = "off"; trap.className = "trap"; trap.setAttribute("aria-hidden", "true");
-    const go = el("button", "btn go", "Create free account"); go.type = "submit";
+    const go = el("button", "btn go", "Continue"); go.type = "submit";
+    const back = el("button", "btn", "Back"); back.type = "button";
     const err = el("p", "note err"); err.hidden = true; err.setAttribute("role", "alert");
-    form.append(
-      accField("Full name", f.full_name), accField("Phone", f.phone), accField("Email", f.email, "We'll send a 6-digit code to confirm it."),
-      accField("City or country", f.location), accField("Username", f.username),
-      accPassField("Password", f.password, "At least 10 characters. Tap Show to check it."),
-      accField("Why are you here?", f.why, "Your work or business, in a sentence or two. The agents use it to fit their answers to you."),
-      trap, err, go, el("p", "fine", "Free. No card, no UPI."));
+    const progress = el("div"); progress.append(steps(1));
+    const one = el("div", "signup-fields");
+    const two = el("div", "signup-fields"); two.hidden = true;
+    const strength = el("div", "strength", "Password strength: enter at least 10 characters");
+    strength.setAttribute("aria-live", "polite");
+    f.password.addEventListener("input", () => {
+      const value = f.password.value;
+      const valid = value.length >= 10 && new Set(value).size >= 4;
+      strength.textContent = "Password strength: " + (!valid ? "Too weak" : value.length >= 14 && new Set(value).size >= 8 ? "Strong" : "Good");
+      strength.dataset.valid = String(valid);
+    });
+    const names = el("div", "name-fields");
+    names.append(accField("First name", f.full_name), accField("Last name (optional)", family));
+    one.append(names, accField("Email", f.email, "We’ll send a 6-digit code."),
+      accPassField("Password", f.password, "At least 10 characters."), strength);
+    const consent = el("label", "signup-consent");
+    const words = el("span", null, "I agree to the ");
+    for (const [label, url] of [["Terms", "/terms"], ["Privacy Policy", "/privacy"]]) {
+      if (label === "Privacy Policy") words.append(document.createTextNode(" and "));
+      const link = el("a", null, label); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; words.append(link);
+    }
+    consent.append(f.terms_accepted, words);
+    two.append(accField("Phone", f.phone), accField("City or country", f.location), accField("Username", f.username),
+      accField("Why are you here?", f.why, "Your work or business, in a sentence or two (at least five words)."), consent);
+    let active = 1;
+    function setStep(step) {
+      active = step; one.hidden = step !== 1; two.hidden = step !== 2;
+      progress.replaceChildren(steps(step)); back.hidden = step === 1;
+      go.textContent = step === 1 ? "Continue" : "Create my workspace";
+    }
+    form._reveal = field => setStep(["full_name", "email", "password"].includes(field) ? 1 : 2);
+    back.addEventListener("click", () => { err.hidden = true; setStep(1); f.full_name.focus(); });
+    const actions = el("div", "signup-actions"); actions.append(back, go);
+    form.append(progress, one, two, trap, err, actions);
+    setStep(1);
+    function validate(field, ok, message) {
+      if (ok) return true;
+      err.textContent = message; err.hidden = false; f[field].setAttribute("aria-invalid", "true"); f[field].focus(); return false;
+    }
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (go.disabled) return;
+      err.hidden = true;
+      for (const field of Object.values(f)) field.removeAttribute("aria-invalid");
+      if (active === 1) {
+        if (!validate("full_name", fullName().length >= 2, "Please enter your full name.")) return;
+        if (!validate("email", /^[^@\s]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/.test(f.email.value.trim()), "Please enter a valid email address.")) return;
+        if (!validate("password", f.password.value.length >= 10 && new Set(f.password.value).size >= 4, "Choose a password with at least 10 characters and four distinct characters.")) return;
+        setStep(2); f.phone.focus(); return;
+      }
+      const phone = f.phone.value.trim();
+      if (!validate("phone", /^\+?[0-9][0-9 -]{6,19}$/.test(phone) && phone.replace(/\D/g,"").length >= 7 && phone.replace(/\D/g,"").length <= 15, "Please enter a valid phone number.")) return;
+      if (!validate("location", f.location.value.trim().length >= 2, "Please enter your city or country.")) return;
+      if (!validate("username", /^[a-z0-9][a-z0-9_.]{2,29}$/.test(f.username.value.trim().toLowerCase()), "Enter a username of 3–30 letters, digits, dots or underscores.")) return;
+      if (!validate("why", f.why.value.trim().split(/\s+/).length >= 5, "Tell us a little about your work (at least five words).")) return;
+      if (!validate("terms_accepted", f.terms_accepted.checked, "Please agree to the Terms and Privacy Policy.")) return;
       accSubmit(form, go, err, f, async () => {
-        const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value]));
-        body.website = trap.value;
-        const d = await api("/api/account/signup", { method: "POST", body: JSON.stringify(body) });
+        const data = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value]));
+        data.full_name = fullName(); data.terms_accepted = f.terms_accepted.checked; data.website = trap.value;
+        const d = await api("/api/account/signup", { method: "POST", body: JSON.stringify(data) });
         showMe(d.user);
-        openAccount("verify", { sent: d.code_sent });
+        openAccount("verify", { sent: d.code_sent, onboarding: true });
       });
     });
-    return [el("h2", "acc-h", "Your free account"), el("p", "acc-sub", "Keep your chats on every device. Connect your database and get answers checked on it."),
-            accTabs("signup"), form];
+    const layout = el("div", "signup-layout");
+    const agents = el("aside", "onboarding-agents");
+    for (const tile of document.querySelectorAll(".brain-tile")) {
+      const pill = el("div", "onboarding-agent " + (tile.classList.contains("xl") ? "sheetu" : "dbaba"));
+      pill.append(tile.querySelector("svg").cloneNode(true), el("span", null, tile.classList.contains("xl") ? "Sheetu · Files" : "DBaba · Database"));
+      agents.append(pill);
+    }
+    agents.append(el("p", null, "One workspace for both agents."));
+    layout.append(form, agents);
+    return [el("h2", "acc-h", "Build your problem-solving workspace."),
+      el("p", "acc-sub", "One account for DBaba, Sheetu and everything you solve."), accTabs("signup"), layout];
   }
 
   function loginView() {
     const form = accForm();
     const f = { login: accInput("text", "username", "login", 190), password: accInput("password", "current-password", "password", 128) };
-    const go = el("button", "btn go", "Log in"); go.type = "submit";
+    const go = el("button", "btn go", "Open my workspace"); go.type = "submit";
     const err = el("p", "note err"); err.hidden = true; err.setAttribute("role", "alert");
     const forgot = el("button", "linkish", "Forgot password?"); forgot.type = "button";
     forgot.addEventListener("click", () => openAccount("forgot"));
@@ -2895,7 +3051,7 @@
       accSubmit(form, go, err, f, async () => {
         const d = await api("/api/account/login", { method: "POST", body: JSON.stringify({ login: f.login.value, password: f.password.value }) });
         showMe(d.user);
-        location.reload();          // this account's chats
+        location.assign(guestFirstProblem ? "/?resume=1" : (body.dataset.next === "/?resume=1" ? "/?resume=1" : "/"));
       });
     });
     return [el("h2", "acc-h", "Welcome back"), accTabs("login"), form];
@@ -2919,7 +3075,8 @@
     const form = codeForm(async (code) => {
       const d = await api("/api/account/verify", { method: "POST", body: JSON.stringify({ code }) });
       showMe(d.user);
-      openAccount("me", { welcome: true });
+      if (opts.onboarding) openAccount("ready");
+      else openAccount("me", { welcome: true });
     }, "Confirm email");
     const again = el("button", "linkish", "Send the code again"); again.type = "button";
     again.addEventListener("click", async () => {
@@ -2928,7 +3085,14 @@
       catch (ex) { note.textContent = ex.message; }
       setTimeout(() => { again.disabled = false; }, 30000);
     });
-    return [el("h2", "acc-h", "Confirm your email"), note, form, again];
+    return [...(opts.onboarding ? [steps(3)] : []), el("h2", "acc-h", "Confirm your email"), note, form, again];
+  }
+
+  function readyView() {
+    const go = el("button", "btn go", "Open my workspace"); go.type = "button";
+    go.addEventListener("click", () => location.assign(guestFirstProblem ? "/?resume=1" : "/"));
+    return [steps(3), el("h2", "acc-h", "DBaba and Sheetu are ready"),
+      el("p", "acc-sub", guestFirstProblem ? "Your conversation is saved and waiting for you." : "Start solving in your workspace."), go];
   }
 
   function forgotView() {
@@ -2980,16 +3144,29 @@
       dl.append(el("dt", null, label), el("dd", null, me[k] || ""));
     }
     const out2 = el("button", "btn", "Log out"); out2.type = "button";
-    out2.addEventListener("click", async () => { await api("/api/account/logout", { method: "POST" }); location.href = "/"; });
+    out2.addEventListener("click", async () => { await api("/api/account/logout", { method: "POST" }); try { localStorage.removeItem("ge_chat"); } catch (_) {} location.href = "/"; });
     out.push(dl, out2);
     return out;
   }
 
-  const ACC_VIEWS = { signup: signupView, login: loginView, verify: verifyView, forgot: forgotView, reset: resetView, me: meView };
+  const ACC_VIEWS = { signup: signupView, login: loginView, verify: verifyView, ready: readyView, forgot: forgotView, reset: resetView, me: meView };
   function openAccount(view, opts) {
     if (!view) view = me ? "me" : "signup";
     if (view === "me" && !me) view = "login";
+    if (!Object.hasOwn(ACC_VIEWS, view)) return;
     openDrawer(ACC_VIEWS[view](opts || {}));
+    if (["signup", "login", "verify", "ready", "forgot", "reset"].includes(view)) {
+      drawer.classList.add("account-screen");
+      drawer.dataset.view = view;
+      drawer.setAttribute("role", "dialog");
+      drawer.setAttribute("aria-modal", "true");
+      const heading = drawerBody.querySelector("h2");
+      if (heading) { heading.id = "account-heading"; drawer.setAttribute("aria-labelledby", heading.id); }
+      const brand = el("a", "account-brand");
+      brand.href = "/";
+      brand.append($(".bar .mark svg").cloneNode(true), el("strong", null, "Qerycel"));
+      drawerBody.prepend(brand);
+    }
     const first = drawerBody.querySelector("input:not(.trap)");
     if (first && view !== "verify") setTimeout(() => first.focus(), 30);
   }
@@ -3003,7 +3180,7 @@
     if (u && (u.classList.contains("folded") || u.classList.contains("open"))) { u.classList.toggle("open"); markFolded(); }
   });
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-account]");
+    const t = e.target.closest("button[data-account], a[data-account]");
     if (t) { e.preventDefault(); openAccount(t.dataset.account || undefined); }
   });
 
@@ -3018,12 +3195,22 @@
     let last = null;
     for (const m of data.messages) {
       if (m.role === "user") thread.append(el("p", "turn-user", m.text));
-      else { const b = addConceptAnswer(m.text); b._agents = agentsAsOf(data.agents, m.at); last = b; }
+      else { const b = addConceptAnswer(m.text, traceFor(m)); b._agents = agentsAsOf(data.agents, m.at); last = b; }
     }
     renderUnderstood(data.goal);
     renderAgents(data.agents || []);
     if (last) { last._agents = data.agents || []; liveBox = last; viewing = null; }
     if (last && last._card) renderConcept(last._card, last);
+  }
+
+  for (const link of document.querySelectorAll("[data-chat-id]")) {
+    link.addEventListener("click", async e => {
+      e.preventDefault();
+      try { await openGoal(Number(link.dataset.chatId)); } catch (err) { addMachine(err.message, [], true); }
+    });
+  }
+  for (const prompt of document.querySelectorAll("[data-example-prompt]")) {
+    prompt.addEventListener("click", () => { input.value = prompt.dataset.examplePrompt; autosize(); input.focus(); });
   }
 
   // an empty Goals or Agents panel says what it is for and offers one thing to try
@@ -3132,6 +3319,24 @@
     input.focus();
     try {
       const state = await api("/api/state");
+      guestFirstProblem = state.guest_problem || "";
+      if (typeof state.guest_remaining === "number") guestRemaining = state.guest_remaining;
+      if (body.dataset.authView) {
+        setIdle();
+        await window.GE_meReady;
+        openAccount(body.dataset.authView);
+        return;
+      }
+      if (member && body.dataset.resumeGoal) {
+        await openGoal(Number(body.dataset.resumeGoal));
+        return;
+      }
+      const resume = new URLSearchParams(location.search).get("resume") === "1";
+      if (member && body.dataset.state === "idle" && !resume) {
+        if (state.messages.length) await api("/api/new-chat", {method:"POST"});
+        refreshCount();
+        return;
+      }
       for (const g of state.goals || []) savedShown.add(g.id);   // already saved: no "Saved" line for these
       if (!state.messages.length) setIdle();          // remembered a chat that isn't there any more (new chat, logout, deleted)
       if (state.messages.length) {
@@ -3143,7 +3348,7 @@
         for (const m of state.messages) {
           if (m.role === "user") thread.append(el("p", "turn-user", m.text));
           else {
-            const b = addConceptAnswer(m.text);
+            const b = addConceptAnswer(m.text, traceFor(m));
             if (goalNow && m.goal_id === goalNow) b._agents = agentsAsOf(state.agents, m.at);
             last = b;
           }
@@ -3158,7 +3363,8 @@
         if (last && last._card) renderConcept(last._card, last);
         typeExamples();
       }
-    } catch (_) { /* offline first load: the page still works */ }
+    } catch (_) { if (body.dataset.authView) openAccount(body.dataset.authView); }
+    showGuestLimit(guestRemaining);
     refreshCount();
   })();
 })();

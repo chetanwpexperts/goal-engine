@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_DB}"
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["GROQ_API_KEY"] = ""
 os.environ["VISITOR_DAILY_CAP"] = "5"
+# Keep long-standing engine/flood regression tests exercising the engine; guest-limit tests explicitly use 8.
+os.environ["GUEST_MESSAGE_LIMIT"] = "10000"
 os.environ["AI_DAILY_CAP"] = "8"
 os.environ["ENGINE_MODE"] = "ai"   # AI-path tests; ML tests switch it on per test
 os.environ["AGENT_SCHEDULER"] = "off"

@@ -50,6 +50,7 @@ class Settings(BaseModel):
     # Safety limits so a public demo can never run up a bill or be abused.
     ai_daily_cap: int = _int("AI_DAILY_CAP", 400)              # all visitors together
     visitor_daily_cap: int = _int("VISITOR_DAILY_CAP", 25)     # one visitor
+    guest_message_limit: int = max(1, _int("GUEST_MESSAGE_LIMIT", 8))
     max_message_chars: int = _int("MAX_MESSAGE_CHARS", 10000)
 
     cookie_secure: bool = os.getenv("COOKIE_SECURE", "false").lower() == "true"
@@ -78,3 +79,4 @@ def db_connections_enabled() -> bool:
     import os
 
     return os.getenv("DB_CONNECT", "on").strip().lower() != "off"
+

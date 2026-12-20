@@ -68,9 +68,17 @@ def messages(db: Session, visitor: str, goal_id: int | None = None, limit: int =
     if since:
         query = query.where(Message.id > since)
     rows = list(db.scalars(query.order_by(Message.id.desc()).limit(limit)))
-    return [{"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id,
-             "at": m.created_at.isoformat() if m.created_at else None}
-            for m in reversed(rows)]
+    result = []
+    classification = None
+    for m in reversed(rows):
+        if m.role == "user":
+            classification = {"label": m.intent.replace("_", " "), "confidence": m.confidence} if m.intent and m.confidence is not None and 0 <= m.confidence <= 1 else None
+        entry = {"role": m.role, "text": m.text, "relation": m.relation, "goal_id": m.goal_id,
+                 "at": m.created_at.isoformat() if m.created_at else None}
+        if m.role == "assistant" and classification:
+            entry["classification"] = classification
+        result.append(entry)
+    return result
 
 
 def is_hindi_goal(db: Session, goal_id: int) -> bool:
@@ -112,3 +120,9 @@ def goal_hints(db: Session, visitor: str, goal_ids) -> dict[int, str]:
         line = " ".join(text.split())
         out[gid] = line if len(line) <= 90 else line[:89].rstrip() + "\u2026"
     return out
+
+
+def first_user_message(db: Session, visitor: str) -> str:
+    text = db.scalar(select(Message.text).where(Message.visitor_id == visitor, Message.role == "user")
+                     .order_by(Message.id).limit(1))
+    return (text or "")[:2000]

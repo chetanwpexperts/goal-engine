@@ -3,6 +3,8 @@
 // per page load and can be closed like any other dialog.
 (function () {
   "use strict";
+  // Account onboarding and the signed-in workspace are not marketing surfaces.
+  if (document.body && (document.body.dataset.account === "member" || document.body.dataset.authView)) return;
   var KEY = "ge_beta_notice_seen";
   try { if (localStorage.getItem(KEY) === "1" || sessionStorage.getItem(KEY) === "1") return; } catch (e) { /* storage blocked: show it, it's harmless */ }
 

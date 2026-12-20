@@ -149,6 +149,12 @@ async def visitor_cookie(request: Request, call_next):
         visitor = secrets.token_urlsafe(24)
     request.state.visitor_id = visitor
     await run_in_threadpool(accounts.resolve, request)
+    if request.state.user is None and not fresh and not request.url.path.startswith("/static/"):
+        # An anonymous cookie used at signup must not unlock the account after its session expires.
+        if await run_in_threadpool(accounts.account_owned_visitor, visitor):
+            visitor = secrets.token_urlsafe(24)
+            request.state.visitor_id = visitor
+            fresh = True
     if request.state.user is not None:
         # logged in: the account's own chats, on every device (the guest cookie is left as it is)
         request.state.visitor_id = request.state.user.visitor_id
@@ -171,3 +177,4 @@ async def visitor_cookie(request: Request, call_next):
 
 # Register last so blocked requests do not reach visitor or site-mode checks.
 app.add_middleware(CrawlerMiddleware)
+

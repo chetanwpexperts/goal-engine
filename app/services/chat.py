@@ -9,7 +9,7 @@ from app.services import accounts, privacy_rules as privacy
 from app.core.config import get_settings
 from app.services.goals import InvalidMessage, all_goals, handle_message
 from app.ai.router import AIUnavailable
-from app.services.limits import LimitReached, usage_today
+from app.services.limits import LimitReached, usage_today, guest_remaining, reserve_guest, release_guest
 from app.products.shared.core import agent_dict, goal_agents
 from app.data import goals as goal_data
 from app.domain.schemas.chat import MessageIn, StatusIn
@@ -66,7 +66,11 @@ def state(db: Session, visitor: str, request: Request | None = None) -> dict:
     since = chat_since(request, visitor) if request is not None else 0
     messages = _messages(db, visitor, limit=40, since=since)
     shown = goals if messages or not since else []          # a new chat shows no earlier goal on screen
+    guest = request is not None and accounts.current_user(request) is None
     return public({
+        "guest_remaining": guest_remaining(db, visitor, settings) if guest else None,
+        "guest_problem": goal_data.first_user_message(db, visitor) if guest else "",
+        "recent_chats": [g.summary() for g in goals[:3]] if not guest and request is not None else [],
         "goals": _with_hints(db, visitor, [g.summary() for g in goals]),
         "current": shown[0].as_dict() if shown else None,
         "agents": [agent_dict(a, db, _goal_hi(shown[0]), runs=40) for a in goal_agents(db, shown[0].id)] if shown else [],
@@ -78,21 +82,33 @@ def state(db: Session, visitor: str, request: Request | None = None) -> dict:
 
 
 def post_message(body: MessageIn, request: Request, db: Session, visitor: str):
+    settings = get_settings()
+    guest = accounts.current_user(request) is None
+    reserved = False
     try:
+        if guest:
+            reserve_guest(db, visitor, settings)
+            reserved = True
         fresh = body.goal_id is None and is_fresh_chat(db, request, visitor)
-        result = handle_message(db, visitor, body.text, request.app.state.router, get_settings(),
+        result = handle_message(db, visitor, body.text, request.app.state.router, settings,
                                 brain=request.app.state.brain, goal_id=body.goal_id, client_ip=accounts.client_ip(request),
                                 fresh=fresh)
-    except InvalidMessage as exc:
-        return JSONResponse({"error": str(exc)}, status_code=400)
-    except LimitReached as exc:
-        return JSONResponse({"error": str(exc)}, status_code=429)
-    except AIUnavailable:
+    except (InvalidMessage, LimitReached, AIUnavailable) as exc:
+        if reserved:
+            release_guest(db, visitor)
+        if isinstance(exc, InvalidMessage):
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        if isinstance(exc, LimitReached):
+            return JSONResponse({"error": str(exc), "guest_remaining": guest_remaining(db, visitor, settings) if guest else None}, status_code=429)
         logging.getLogger(__name__).exception("AI unavailable")
-        return JSONResponse({"error": "I couldn't think about that right now. Please try again in a minute."},
-                            status_code=503)
+        return JSONResponse({"error": "I couldn't think about that right now. Please try again in a minute."}, status_code=503)
+    except Exception:
+        if reserved:
+            release_guest(db, visitor)
+        raise
     used = usage_today(db, visitor)
-    result["remaining_today"] = max(0, get_settings().visitor_daily_cap - used["visitor"])
+    result["remaining_today"] = max(0, settings.visitor_daily_cap - used["visitor"])
+    result["guest_remaining"] = guest_remaining(db, visitor, settings) if guest else None
     return public(result)
 
 
@@ -121,3 +137,4 @@ def set_status(goal_id: int, body: StatusIn, db: Session,
     goal.status = body.status
     db.commit()
     return public({"goal": goal.as_dict(), "goals": [g.summary() for g in all_goals(db, visitor)]})
+

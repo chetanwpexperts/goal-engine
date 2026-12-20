@@ -1,9 +1,16 @@
 """Public website pages and preview entry."""
 
 import hmac
+from datetime import datetime
+from html import escape
+import re
 
-from fastapi import APIRouter, Depends
-from fastapi.responses import FileResponse, Response
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from sqlalchemy.orm import Session
+from app.core.db import get_db
+from app.services import accounts
+from app.data.goals import all_goals
 
 from app.core.config import get_settings
 from app.core.paths import STATIC
@@ -66,6 +73,75 @@ def enquiry_page() -> FileResponse:
     return FileResponse(STATIC / "enquiry.html", headers={"Content-Security-Policy": ENQUIRY_CSP, "X-Frame-Options": "DENY"})
 
 
+def greeting(name: str | None, hour: int) -> str:
+    daypart = "morning" if hour < 12 else "afternoon" if hour < 17 else "evening"
+    first = (name or "").split()
+    return f"Good {daypart}, {first[0]}." if first else f"Good {daypart}."
+
+
+def safe_next(value: str) -> str:
+    # The account flow only opens this workspace; reject protocol-relative,
+    # external, encoded, and unexpected internal destinations.
+    return value if value in ("/", "/?resume=1") else "/"
+
+
+def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
+    user = accounts.current_user(request)
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    if user:
+        first = (user.full_name or "").split()
+        name = first[0] if first else ""
+        hero = (
+            '<div class="hero workspace-hero" id="hero">'
+            f'<h1 class="workspace-greeting" id="workspace-greeting" data-first-name="{escape(name, quote=True)}">'
+            f'{escape(greeting(user.full_name, datetime.now().hour))}</h1>'
+            '<p class="workspace-question">What should we solve?</p></div>'
+        )
+        page = re.sub(r"<!-- hero:start -->.*?<!-- hero:end -->", lambda _: hero, page, flags=re.S)
+        goals = all_goals(db, user.visitor_id)[:3]
+        cards = []
+        for goal in goals:
+            cards.append(f'<a class="recent-chat" data-chat-id="{goal.id}" href="/?chat={goal.id}">{escape(goal.title)}</a>')
+        if cards:
+            heading = "Continue where you left off"
+        else:
+            heading = "Try a problem"
+            for prompt in ("Why is my SQL query slow?", "Find duplicate rows in my spreadsheet", "Explain a LEFT JOIN with an example"):
+                cards.append(f'<button type="button" class="recent-chat" data-example-prompt="{escape(prompt, quote=True)}">{escape(prompt)}</button>')
+        recent = (f'<section class="workspace-recent" aria-labelledby="recent-heading"><h2 id="recent-heading">{heading}</h2>'
+                  f'<div class="recent-grid">{"".join(cards)}</div></section>'
+                  '<p class="workspace-trust">Own models · Tested knowledge · No outside AI</p>')
+        page = re.sub(r"<!-- note:start -->.*?<!-- note:end -->", lambda _: recent, page, flags=re.S)
+        page = re.sub(r"<!-- marketing:start -->.*?<!-- marketing:end -->", "", page, flags=re.S)
+        page = page.replace('data-account="guest"', 'data-account="member"')
+        page = page.replace('data-resume-goal=""', f'data-resume-goal="{request.query_params.get("chat", "") if request.query_params.get("chat", "").isdigit() else ""}"')
+        page = page.replace('for databases</span>', '· Database</span>').replace('for Excel &amp; Word</span>', '· Files</span>')
+        page = page.replace('<nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it works</a><a href="/self-hosted">Self-hosted</a></nav>', '<nav class="site-links" aria-label="Workspace"><a href="/">Workspace</a></nav>')
+    if auth_view:
+        page = page.replace('data-auth-view=""', f'data-auth-view="{auth_view}"')
+        page = page.replace('data-next="/"', f'data-next="{safe_next(request.query_params.get("next", "/"))}"')
+    return HTMLResponse(page, headers={"Cache-Control": "no-store", "Vary": "Cookie"})
+
+
 @router.get("/", dependencies=[Depends(require("public"))])
-def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    return _home(request, db)
+
+
+@router.get("/signup", dependencies=[Depends(require("public"))])
+def signup_page(request: Request, db: Session = Depends(get_db)):
+    if accounts.current_user(request):
+        return RedirectResponse("/", status_code=303)
+    return _home(request, db, "signup")
+
+
+@router.get("/login", dependencies=[Depends(require("public"))])
+def login_page(request: Request, db: Session = Depends(get_db)):
+    if accounts.current_user(request):
+        return RedirectResponse("/", status_code=303)
+    return _home(request, db, "login")
+
+
+@router.get("/terms", dependencies=[Depends(require("public"))])
+def terms_page() -> FileResponse:
+    return FileResponse(STATIC / "terms.html")

@@ -295,12 +295,13 @@ def test_how_many_sheets_gets_the_number(client, open_file):  # noqa: F811
     assert all(o.startswith(("Show ", "dikhao")) or o.endswith(" dikhao") for o in r["options"])   # only the sheets, one tap each
 
 
-def test_what_it_could_not_answer_directly_goes_to_learning(client, open_file):  # noqa: F811
+def test_what_it_could_not_answer_directly_goes_to_learning(client, open_file, verify_learning_account):  # noqa: F811
     from sqlalchemy.orm import Session
 
     from app.core.db import get_engine
     from app.domain.models import LearnRequest
 
+    verify_learning_account(client)
     r = say(client, "blorp the quarterly zingers", open_file)
     assert r["options"] and r["next"] == [], "a question back, no suggestions next to it"
     with Session(get_engine()) as db:

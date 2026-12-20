@@ -140,3 +140,20 @@ def _no_flood_limits_between_tests():
     yield
     limits.BURST.clear(); limits.BURST.update(old)
     accounts.LIMITS["upload-ip"] = up
+
+
+@pytest.fixture
+def verify_learning_account(monkeypatch):
+    from tests.test_accounts import FakeMailer, new_user
+    from app.services import accounts
+
+    mailer = FakeMailer()
+    monkeypatch.setattr(accounts, "_mailer", mailer)
+    monkeypatch.setenv("APP_SECRET", "t" * 32)
+    def verify(client):
+        n = 9501
+        r = client.post("/api/account/signup", json=new_user(n=n))
+        assert r.status_code == 200, r.text
+        r = client.post("/api/account/verify", json={"code": mailer.last_code(f"asha{n}@example.com")})
+        assert r.status_code == 200, r.text
+    return verify

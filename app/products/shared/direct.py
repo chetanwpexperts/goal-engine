@@ -136,6 +136,10 @@ def _rate_limit(visitor_id: str, client_ip: str = "", target: str = "") -> None:
 
 
 def _open(details: dict):
+    from app.core.config import db_connections_enabled
+
+    if not db_connections_enabled():
+        raise DirectError("Database connections are disabled")
     port = int(details.get("port") or (3306 if details["type"] == "mysql" else 5432))
     cfg = {**details, "host": public_ip(details["host"], port), "port": port}
     try:
@@ -253,6 +257,10 @@ def run_job(job_id: int) -> None:
         job = db.get(ConnectorJob, job_id)
         connector = db.get(Connector, job.connector_id) if job else None
         if job is None or connector is None or job.status != "queued":
+            return
+        from app.core.config import db_connections_enabled
+
+        if not db_connections_enabled():
             return
         job.status, job.claimed_at = "claimed", utcnow()
         db.commit()

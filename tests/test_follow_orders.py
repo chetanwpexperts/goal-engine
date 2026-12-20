@@ -81,7 +81,8 @@ def test_small_talk_and_database_go_elsewhere(client, open_file):
     assert "Answer" not in r["reply"]
 
 
-def test_not_understood_can_be_sent_to_learning(client, open_file):
+def test_not_understood_can_be_sent_to_learning(client, open_file, verify_learning_account):
+    verify_learning_account(client)
     r = say(client, "is sheet ka mausam kaisa hai", open_file)
     assert "Agent ko sikhao" in r["options"], r
     r = say(client, "Agent ko sikhao", open_file)

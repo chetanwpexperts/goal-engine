@@ -18,6 +18,11 @@ from app.services.urls import _public_base
 from app.services.db_reports import _after_db_job
 
 
+def _require_connections():
+    if not dbarea.connect_open():
+        raise HTTPException(503, "Database connections are disabled")
+
+
 def _connector_from(request: Request, db: Session):
     auth = request.headers.get("authorization", "")
     token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
@@ -40,6 +45,7 @@ def api_key_allowed(request: Request) -> bool:
 
 
 async def connector_hello(request: Request, db: Session):
+    _require_connections()
     connector = _connector_from(request, db)
     info = await request.json()
     dbagent.hello(db, connector, info if isinstance(info, dict) else {})
@@ -52,6 +58,7 @@ async def connector_hello(request: Request, db: Session):
 async def connector_poll(request: Request, db: Session):
     """Long poll: the connector's request waits here (up to ?wait= seconds, max 25) until a job arrives,
     so a job starts the moment it's queued instead of on the next 4-second check."""
+    _require_connections()
     connector = await run_in_threadpool(_connector_from, request, db)
     try:
         wait = max(0.0, min(25.0, float(request.query_params.get("wait", "0"))))
@@ -59,10 +66,12 @@ async def connector_poll(request: Request, db: Session):
         wait = 0.0
     deadline = time.monotonic() + wait
     while True:
+        _require_connections()
         jobs = await run_in_threadpool(dbagent.claim, db, connector)
         if jobs or time.monotonic() >= deadline or await request.is_disconnected():
             break
         await asyncio.sleep(0.4)
+    _require_connections()
     return {"jobs": [{"id": j.id, "kind": j.kind, "payload": loads(j.payload, {})} for j in jobs]}
 
 
@@ -70,6 +79,7 @@ async def connector_upload(job_id: int, request: Request, db: Session):
     """The connector streams an export here (gzip). Written to disk piece by piece, never held in memory."""
     from app.domain.models import ConnectorJob
 
+    _require_connections()
     connector = await run_in_threadpool(_connector_from, request, db)
     job = await run_in_threadpool(db.get, ConnectorJob, job_id)
     if job is None or job.connector_id != connector.id or job.kind != "export" or job.status != "claimed":
@@ -79,10 +89,14 @@ async def connector_upload(job_id: int, request: Request, db: Session):
     try:
         with open(path, "wb") as fh:
             async for chunk in request.stream():
+                _require_connections()
                 size += len(chunk)
                 if size > dbagent.MAX_UPLOAD_BYTES:
                     raise ValueError("too big")
                 fh.write(chunk)
+    except HTTPException:
+        path.unlink(missing_ok=True)
+        raise
     except ValueError:
         path.unlink(missing_ok=True)
         return JSONResponse({"error": "The export is too big. Add a WHERE condition or fewer columns"}, status_code=413)
@@ -92,6 +106,7 @@ async def connector_upload(job_id: int, request: Request, db: Session):
 
 
 async def connector_result(job_id: int, request: Request, db: Session):
+    _require_connections()
     connector = _connector_from(request, db)
     data = await request.json()
     try:
@@ -103,6 +118,7 @@ async def connector_result(job_id: int, request: Request, db: Session):
 
 
 def create_connector(body: ConnectorIn, request: Request, db: Session, visitor: str):
+    _require_connections()
     try:
         connector, token = dbagent.create_connector(db, visitor, body.name)
     except dbagent.DatabaseError as exc:
@@ -119,6 +135,7 @@ def create_connector(body: ConnectorIn, request: Request, db: Session, visitor: 
 
 
 def connect_direct(body: DirectIn, request: Request, db: Session, visitor: str):
+    _require_connections()
     # the address nginx saw (the right-most forwarded one); the left-most part can be faked by the client
     fwd = [x.strip() for x in (request.headers.get("x-forwarded-for") or "").split(",") if x.strip()]
     client_ip = fwd[-1] if fwd else (request.client.host if request.client else "")

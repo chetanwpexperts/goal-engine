@@ -354,6 +354,16 @@ def add_chunk(db: Session, f: OfficeFile, offset: int, data: bytes) -> OfficeFil
 def finish_upload(db: Session, f: OfficeFile) -> OfficeFile:
     if f.received != f.size:
         raise OfficeAgentError("The file didn't arrive completely. Start the upload again; it carries on from where it stopped.")
+    from app.products.sheetu.office.archive import validate_archive
+
+    try:
+        validate_archive(f.path)
+    except office.OfficeError as exc:
+        # Rejected archives must not remain available to the retry/fix routes.
+        _rm(f.path)
+        f.status, f.error = "error", str(exc)
+        db.commit()
+        return f
     try:
         kind = office.kind_of(f.path)
         if kind == "convert":
@@ -1097,7 +1107,10 @@ def ask_task(db: Session, agent: Agent, f: OfficeFile, text: str, hi: bool):
     if (text or "").strip() in TEACH and pending:
         from app.products.shared import learn as learning
 
-        learning.ask_to_learn(db, "office", pending)
+        counted = learning.ask_to_learn(db, "office", pending)
+        if not counted:
+            return ("Seekhne mein madad karne ke liye pehle email verify karein." if hi else
+                    "Verify your email to help the agent learn.")
         agent.inputs = dumps(inputs)
         db.commit()
         return ("Note kar liya. Ye kaam agent ki learning list mein chala gaya; seekhte hi ye bhi karega. Tab tak koi aur kaam bolo."

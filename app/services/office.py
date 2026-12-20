@@ -37,8 +37,23 @@ def office_start(body: OfficeStartIn, request: Request, db: Session, visitor: st
 async def office_chunk(token: str, offset: int, request: Request, db: Session, visitor: str):
     from app.products.sheetu import office_agent as oa
 
-    data = await request.body()
-    return _office_call(lambda: oa.file_dict(oa.add_chunk(db, oa.own_file(db, token, visitor), offset, data)))
+    f = _office_call(lambda: oa.own_file(db, token, visitor))
+    # Reject oversized requests before reading, and enforce the same bound even
+    # with absent or inaccurate Content-Length (chunked transfer).
+    length = request.headers.get("content-length")
+    if length is not None:
+        try:
+            if not 0 <= int(length) <= oa.CHUNK_MAX:
+                raise HTTPException(413, "Upload chunk is too large")
+        except ValueError:
+            raise HTTPException(400, "Invalid Content-Length")
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > oa.CHUNK_MAX:
+            raise HTTPException(413, "Upload chunk is too large")
+        data.extend(chunk)
+    db.refresh(f)
+    return _office_call(lambda: oa.file_dict(oa.add_chunk(db, f, offset, data)))
 
 
 def office_done(token: str, db: Session, visitor: str):

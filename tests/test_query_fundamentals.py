@@ -82,13 +82,14 @@ def test_explain_after_a_slow_query_still_says_why(client, ml_mode):
                                                or "Your query, optimised" in r["reply"])
 
 
-def test_saying_it_was_wrong_is_still_kept_to_learn(client, ml_mode):
+def test_saying_it_was_wrong_is_still_kept_to_learn(client, ml_mode, verify_learning_account):
     """learn-from-misses (PR #14) keeps working after the merge with the stage-by-stage reading."""
     from app.core.db import _SessionLocal
     from app.domain.models import LearnMiss
 
     client.post("/api/new-chat")
     client.cookies.clear()
+    verify_learning_account(client)
     say_sql(client, "SELECT name FROM customers WHERE city = 'Pune'")
     r = say(client, "this answer is wrong, not what i wanted")
     assert "values hidden" in r["reply"]

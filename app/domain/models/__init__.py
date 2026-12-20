@@ -241,6 +241,7 @@ class LearnRequest(Base):
 
     __tablename__ = "learn_requests"
 
+    verified: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # legacy signals are unverified
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     brain: Mapped[str] = mapped_column(String(20), index=True)          # database / php / office / general
     fingerprint: Mapped[str] = mapped_column(String(64), unique=True)  # brain + normalized text
@@ -260,6 +261,7 @@ class LearnMiss(Base):
 
     __tablename__ = "learn_misses"
 
+    verified: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # legacy signals are unverified
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     brain: Mapped[str] = mapped_column(String(20), index=True)
     fingerprint: Mapped[str] = mapped_column(String(64), unique=True)  # brain + normalized detail
@@ -279,6 +281,7 @@ class LearnVote(Base):
     __tablename__ = "learn_votes"
     __table_args__ = (UniqueConstraint("phrase_fp", "voter"),)
 
+    verified: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # legacy signals are unverified
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     brain: Mapped[str] = mapped_column(String(20))
     phrase_fp: Mapped[str] = mapped_column(String(64), index=True)
@@ -294,6 +297,7 @@ class LearnedPhrase(Base):
     __tablename__ = "learned_phrases"
     __table_args__ = (UniqueConstraint("brain", "phrase_fp"),)
 
+    verified: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # legacy signals are unverified
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     brain: Mapped[str] = mapped_column(String(20), index=True)
     phrase_fp: Mapped[str] = mapped_column(String(64))

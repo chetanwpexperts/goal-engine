@@ -31,12 +31,13 @@ def test_builtin_jobs():
     assert brain.recognize("मेरी शीट का डेटा साफ़ कर दो")["id"] == "clean"
 
 
-def test_users_can_teach_the_office_brain(client):
+from tests.test_learning import _client_as, mail  # noqa: F401
+
+def test_users_can_teach_the_office_brain(client, mail):
     text = "hisaab kitaab wali file ka jod galat aa raha"
     label = "issue:numbers-stored-as-text"
     for n in range(3):
-        client.cookies.clear()
-        client.cookies.set("ge_vid", f"office-{n}-0000000000000000")
+        _client_as(client, mail, n)
         assert client.post("/api/learn/choice", json={"brain": "office", "text": text, "label": label}).status_code == 200
     learning._version_cache.clear()
     brain.recognize(text)                   # notices the new teaching and learns it in the background

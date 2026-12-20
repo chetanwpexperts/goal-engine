@@ -1,4 +1,4 @@
-"""Direct database connection: the user types the details on Goal Engine and our server connects.
+"""Direct database connection: the user types the details on Qerycel and our server connects.
 
 * Uses the same read-only code as the connector (connector/goal_connector.py): only SELECT/SHOW/EXPLAIN,
   read-only transactions, time limits.
@@ -106,10 +106,10 @@ def public_ip(host: str, port: int) -> str:
         if not allow_private and (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
                                   or ip.is_unspecified or not ip.is_global   # e.g. 100.64.0.0/10 (shared, carrier NAT)
                                   or (ip.version == 6 and ip.ipv4_mapped and not ip.ipv4_mapped.is_global)):
-            raise DirectError("That's a private network address, so Goal Engine can't reach it from outside. "
+            raise DirectError("That's a private network address, so Qerycel can't reach it from outside. "
                               "Use the one-command option below instead", use_command=True)
         if not allow_private and str(ip) in _own_addresses():
-            raise DirectError("That's Goal Engine's own server, so it can't be connected this way. Use the one-command option below",
+            raise DirectError("That's Qerycel's own server, so it can't be connected this way. Use the one-command option below",
                               use_command=True)
         ips.append(ip)
     ips.sort(key=lambda ip: ip.version)          # IPv4 first
@@ -154,7 +154,7 @@ def _open(details: dict):
             raise DirectError("No database with that name on this server") from exc
         if "1130" in msg or "is not allowed to connect" in msg or "no pg_hba.conf entry" in msg:
             ip = server_ip()
-            raise DirectError("The database is blocking Goal Engine's server. Allow remote access for "
+            raise DirectError("The database is blocking Qerycel's server. Allow remote access for "
                               + (f"IP {ip}" if ip else "our server's IP") + " (cPanel: Remote MySQL), then try again") from exc
         if any(w in msg.lower() for w in ("timed out", "timeout", "can't connect", "connection refused", "2003", "could not connect")):
             ip = server_ip()
@@ -238,7 +238,7 @@ def _write_job(db: Session, connector: Connector, job: ConnectorJob) -> dict:
         if job.kind == "change":
             record, info = conn.apply_change(payload.get("sql", ""), payload.get("expected"))
             job.undo_blob = privacy.encrypt(record, "undo")
-            return {**info, "undo": {"available": True, "where": "Goal Engine, encrypted"}}
+            return {**info, "undo": {"available": True, "where": "Qerycel, encrypted"}}
         change = db.get(ConnectorJob, payload.get("change_job_id") or 0)
         if change is None or not change.undo_blob:
             raise ValueError("The saved copy for this change is gone, so it can't be undone")

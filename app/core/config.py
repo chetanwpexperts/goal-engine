@@ -20,7 +20,7 @@ def _int(name: str, default: int) -> int:
 
 
 class Settings(BaseModel):
-    app_name: str = os.getenv("APP_NAME", "Goal Engine")
+    app_name: str = os.getenv("APP_NAME", "Qerycel")
 
     @property
     def expose_internals(self) -> bool:

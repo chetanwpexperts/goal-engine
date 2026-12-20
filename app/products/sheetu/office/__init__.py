@@ -179,12 +179,12 @@ def sheet_names(path: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ small helpers
-CHANGES_SHEET = "Changes by Goal Engine"
-_OWN = re.compile(r"^Answer \d+ - |\(Goal Engine\)$|^Changes by Goal Engine$")
+CHANGES_SHEET = "Changes by Qerycel"
+_OWN = re.compile(r"^Answer \d+ - |\((?:Qerycel|Goal Engine)\)$|^Changes by (?:Qerycel|Goal Engine)$")  # old name: files saved before the rename
 
 
 def is_own_sheet(name: str) -> bool:
-    """Sheets Goal Engine added (answers, duplicate lists, the change log): never the person's data to scan or count."""
+    """Sheets Qerycel added (answers, duplicate lists, the change log): never the person's data to scan or count."""
     return bool(_OWN.search(name or ""))
 _ROWNO = re.compile(r"^\s*(record\s*id|s\.?\s*no\.?|sr\.?\s*no\.?|sl\.?\s*no\.?|serial(\s*no\.?)?|row(\s*no\.?)?|#|no\.?|id)\s*$", re.I)
 
@@ -569,8 +569,10 @@ def _fix_full(path, out, ops, only_sheets=None):
             _dedupe_sheet(wb, ws, log)
     if REASONED_OPS & set(ops):
         _reasoned_fixes(path, wb, ops, log, only_sheets)
-    if "remove_duplicates" in ops and "Duplicates (Goal Engine)" in wb.sheetnames and log.counts.get("remove_duplicates"):
-        del wb["Duplicates (Goal Engine)"]               # the list is out of date once they're removed
+    if "remove_duplicates" in ops and log.counts.get("remove_duplicates"):
+        for dup in OLD_DUP_SHEETS:
+            if dup in wb.sheetnames:
+                del wb[dup]                          # the list is out of date once they're removed
     had = CHANGES_SHEET in wb.sheetnames
     _changes_sheet(wb[CHANGES_SHEET] if had else wb.create_sheet(CHANGES_SHEET), log, fresh=not had)
     wb.save(out)
@@ -656,7 +658,7 @@ def _fix_stream(path, out, ops, only_sheets=None):
         if name == CHANGES_SHEET:
             continue
         ws = wb_out.create_sheet(name)
-        if name == "Duplicates (Goal Engine)":
+        if name in OLD_DUP_SHEETS:
             for row in rows:
                 ws.append(list(row or ()))
             continue
@@ -723,7 +725,8 @@ def _changes_sheet(ws, log, earlier=(), fresh=True):
 
 
 # ------------------------------------------------------------------ find duplicates and put them in their own sheet (changes nothing)
-DUP_SHEET = "Duplicates (Goal Engine)"
+DUP_SHEET = "Duplicates (Qerycel)"
+OLD_DUP_SHEETS = (DUP_SHEET, "Duplicates (Goal Engine)")  # files saved before the rename
 _KEYCOL = re.compile(r"(\bid\b|\bno\.?$|\bnumber\b|\bcode\b|e-?mail|invoice|phone|mobile|sku|pan\b|gst|aadhaar|roll)", re.I)
 
 

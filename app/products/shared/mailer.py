@@ -31,7 +31,7 @@ class SmtpMailer:
         if not self.configured:
             raise RuntimeError("Email sending isn't set up on the server yet (SMTP settings)")
         msg = EmailMessage()
-        msg["From"] = formataddr((from_name or "Goal Engine", self.sender))
+        msg["From"] = formataddr((from_name or "Qerycel", self.sender))
         msg["To"] = to
         msg["Subject"] = subject
         msg["Message-ID"] = make_msgid(domain=self.sender.split("@")[-1])

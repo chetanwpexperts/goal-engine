@@ -17,7 +17,7 @@ from app.products.sheetu.office import CHANGES_SHEET, FULL_MODE_MAX, clean_space
 
 MAX_CELLS = 12
 EVIDENCE_MAX = 8 * 1024 * 1024      # bigger files: the formula checks run as a job (not yet), so they say "not checked"
-SKIP = {CHANGES_SHEET, "Duplicates (Goal Engine)"}
+SKIP = {CHANGES_SHEET, "Duplicates (Qerycel)", "Changes by Goal Engine", "Duplicates (Goal Engine)"}  # old names too
 REF = r"(?:(?:'[^']+'|[A-Za-z0-9_.]+)!)?\$?[A-Z]{1,3}\$?\d*(?::\$?[A-Z]{1,3}\$?\d*)?"
 DATE_TEXT = re.compile(r"^\s*(\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[ \-][A-Za-z]{3,9}[ \-,]+\d{2,4})\s*$")
 

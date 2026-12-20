@@ -167,15 +167,15 @@ def send_code(db: Session, user: User, purpose: str, ip: str) -> None:
     db.commit()
     what = {"verify": "confirm your email", "reset": "set a new password", "database": "open your database area"}[purpose]
     body = (f"Hi {user.full_name.split()[0] if user.full_name else ''},\n\n"
-            f"Your Goal Engine code is {code}\n\n"
+            f"Your Qerycel code is {code}\n\n"
             f"Use it to {what}. It works for 10 minutes, once.\n"
             "If you didn't ask for this, you can ignore this email. Nobody can get in without the code.\n\n"
-            "Goal Engine")
+            "Qerycel")
     if not getattr(m, "configured", True):
         log.warning("AUTH_DEV_CODES: code for %s (%s): %s", user.email, purpose, code)
         return
     try:
-        m.send(user.email, f"Your Goal Engine code: {code}", body)
+        m.send(user.email, f"Your Qerycel code: {code}", body)
     except Exception:  # noqa: BLE001 - never show SMTP details to the visitor
         log.exception("Sending the %s code failed", purpose)
         raise AccountError("We couldn't send the email. Please try again in a minute.", 503)

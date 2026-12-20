@@ -172,7 +172,7 @@ def test_one_upload_many_tasks_from_chat_and_undo(client, ml_mode):
     wb = load_workbook(io.BytesIO(d.content))
     ws = wb["Sales"]
     assert ws["B2"].value == "Cust 1" and ws["D4"].value == 1200          # both tasks are in one file
-    changes = [r[0] for r in wb["Changes by Goal Engine"].iter_rows(min_row=2, values_only=True)]
+    changes = [r[0] for r in wb["Changes by Qerycel"].iter_rows(min_row=2, values_only=True)]
     assert any(c.startswith("Extra space") for c in changes) and any(c.startswith("Text ko number") for c in changes)
 
     r = say(client, "undo karo", goal_id)
@@ -199,8 +199,8 @@ def test_find_in_a_named_sheet_with_typos_then_yes(client, ml_mode):
     assert res["task"] == "extract" and res["rows"] == 2 and res["values"] == 0   # Item Code / Invoice No. repeat normally there
     assert f["report"]["summary"]["duplicate_rows"] == 2           # listing changed nothing
     wb = load_workbook(io.BytesIO(client.get(f"/api/office/files/{f['id']}/download").content))
-    assert wb.sheetnames[0] == "Duplicates (Goal Engine)"
-    listed = list(wb["Duplicates (Goal Engine)"].iter_rows(min_row=2, values_only=True))
+    assert wb.sheetnames[0] == "Duplicates (Qerycel)"
+    listed = list(wb["Duplicates (Qerycel)"].iter_rows(min_row=2, values_only=True))
     assert ("Messy Data", 6, 2) in [r[:3] for r in listed]
 
     r = say(client, "yes", goal_id)
@@ -234,7 +234,7 @@ def test_chetans_hinglish_requests_never_delete(client, ml_mode):
     assert "Sales Data mein koi duplicate nahi" in r["reply"] and "Messy Data: 2" in r["reply"], r["reply"]
     for text in ("muej alag se sheet me do dalke muje chekc krna hai kon c values duplicate hai", "poori file ke duplicate dikhao"):
         r = say(client, text, goal_id)
-        assert "2 duplicate mile" in r["reply"] and "Duplicates (Goal Engine)" in r["reply"], (text, r["reply"])
+        assert "2 duplicate mile" in r["reply"] and "Duplicates (Qerycel)" in r["reply"], (text, r["reply"])
         f = _wait(client, f["id"])
         assert f["result"]["task"] == "extract" and f["report"]["summary"]["duplicate_rows"] == 2, text
     r = say(client, "duplicate hatao", goal_id)
@@ -307,7 +307,7 @@ def test_old_answers_can_still_be_viewed_and_the_sheet_stays_in_focus(client, ml
     assert v["name"] == name and v["rows"] and "Sales" in str(v["rows"])                      # the first answer, after newer ones
     assert client.get(f"/api/office/answer?goal_id={goal}&name=Sales Data").status_code == 400   # only answer sheets
     dup = say(client, "show duplicates", goal)["reply"]
-    assert "Answer" not in dup.split("Duplicates (Goal Engine)")[0]                            # its own sheets aren't data
+    assert "Answer" not in dup.split("Duplicates (Qerycel)")[0]                            # its own sheets aren't data
 
 
 def test_one_column_compared_with_another(client, ml_mode):
@@ -369,3 +369,10 @@ def test_clean_up_list_on_a_file_without_calc_settings(client, ml_mode):
     assert "Needs your look" in reply or "Dates written one way" in reply or "Text-numbers" in reply
     assert "Duplicate rows: not deleted" in reply or "Duplicate rows" not in reply
     assert say(client, "make a pivot of qty by region", goal)["reply"] and "AttributeError" not in say(client, "total qty by region", goal)["reply"]
+
+
+def test_sheets_named_before_the_rename_are_still_recognised_as_its_own():
+    from app.products.sheetu.office import _OWN
+    for name in ("Changes by Goal Engine", "Duplicates (Goal Engine)", "Changes by Qerycel", "Duplicates (Qerycel)"):
+        assert _OWN.search(name), name
+    assert not _OWN.search("Sales")

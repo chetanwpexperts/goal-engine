@@ -5617,8 +5617,8 @@
       {
         "cause": "full_scans",
         "action": "approved_change",
-        "steps_en": "Take the top query from the checks, run EXPLAIN on it, and add the index it is missing (Goal Engine shows the CREATE INDEX for approval, with Undo).",
-        "steps_hi": "Checks ki sabse upar wali query par EXPLAIN chalao aur jo index missing hai woh lagao (Goal Engine CREATE INDEX approval ke liye dikhata hai, Undo ke saath)."
+        "steps_en": "Take the top query from the checks, run EXPLAIN on it, and add the index it is missing (Qerycel shows the CREATE INDEX for approval, with Undo).",
+        "steps_hi": "Checks ki sabse upar wali query par EXPLAIN chalao aur jo index missing hai woh lagao (Qerycel CREATE INDEX approval ke liye dikhata hai, Undo ke saath)."
       },
       {
         "cause": "traffic",
@@ -5902,8 +5902,8 @@
       {
         "cause": "missing_index",
         "action": "approved_change",
-        "steps_en": "Paste the page's query into Goal Engine ('optimize this query'); it runs EXPLAIN and proposes the index for approval.",
-        "steps_hi": "Page ki query Goal Engine mein daalo ('is query ko optimize karo'); woh EXPLAIN chala kar index approval ke liye dikhata hai."
+        "steps_en": "Paste the page's query into Qerycel ('optimize this query'); it runs EXPLAIN and proposes the index for approval.",
+        "steps_hi": "Page ki query Qerycel mein daalo ('is query ko optimize karo'); woh EXPLAIN chala kar index approval ke liye dikhata hai."
       },
       {
         "cause": "n_plus_one",
@@ -6038,8 +6038,8 @@
       {
         "cause": "no_index",
         "action": "approved_change",
-        "steps_en": "Add indexes on the columns used in WHERE, JOIN and ORDER BY of the slow queries (Goal Engine proposes them for approval).",
-        "steps_hi": "Slow queries ke WHERE, JOIN aur ORDER BY columns par index lagao (Goal Engine approval ke liye dikhata hai)."
+        "steps_en": "Add indexes on the columns used in WHERE, JOIN and ORDER BY of the slow queries (Qerycel proposes them for approval).",
+        "steps_hi": "Slow queries ke WHERE, JOIN aur ORDER BY columns par index lagao (Qerycel approval ke liye dikhata hai)."
       },
       {
         "cause": "memory",
@@ -6178,8 +6178,8 @@
       {
         "cause": "no_index",
         "action": "approved_change",
-        "steps_en": "Create an index on the filtered/joined column(s): CREATE INDEX idx_<table>_<col> ON <table> (<col>). Goal Engine shows it for approval, with Undo (DROP INDEX).",
-        "steps_hi": "Filter/join wale column par index banao: CREATE INDEX idx_<table>_<col> ON <table> (<col>). Goal Engine approval ke liye dikhata hai, Undo (DROP INDEX) ke saath."
+        "steps_en": "Create an index on the filtered/joined column(s): CREATE INDEX idx_<table>_<col> ON <table> (<col>). Qerycel shows it for approval, with Undo (DROP INDEX).",
+        "steps_hi": "Filter/join wale column par index banao: CREATE INDEX idx_<table>_<col> ON <table> (<col>). Qerycel approval ke liye dikhata hai, Undo (DROP INDEX) ke saath."
       },
       {
         "cause": "function_on_column",
@@ -7215,8 +7215,8 @@
       {
         "cause": "many_slow",
         "action": "approved_change",
-        "steps_en": "Start with the query with the highest total time; Goal Engine runs EXPLAIN on it and proposes indexes for approval.",
-        "steps_hi": "Sabse zyada total time wali query se shuru karo; Goal Engine us par EXPLAIN chala kar index approval ke liye dikhata hai."
+        "steps_en": "Start with the query with the highest total time; Qerycel runs EXPLAIN on it and proposes indexes for approval.",
+        "steps_hi": "Sabse zyada total time wali query se shuru karo; Qerycel us par EXPLAIN chala kar index approval ke liye dikhata hai."
       },
       {
         "cause": "one_heavy",
@@ -7464,8 +7464,8 @@
       {
         "cause": "slow_query",
         "action": "approved_change",
-        "steps_en": "Make the query faster first: Goal Engine runs EXPLAIN and proposes the index for approval.",
-        "steps_hi": "Pehle query fast karo: Goal Engine EXPLAIN chala kar index approval ke liye dikhata hai."
+        "steps_en": "Make the query faster first: Qerycel runs EXPLAIN and proposes the index for approval.",
+        "steps_hi": "Pehle query fast karo: Qerycel EXPLAIN chala kar index approval ke liye dikhata hai."
       },
       {
         "cause": "limit_too_low",

@@ -77,7 +77,7 @@ from app.api.routes.db_reports import schedule_db_report
 
 
 logging.basicConfig(level=logging.INFO)
-app = FastAPI(title="Goal Engine", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app = FastAPI(title="Qerycel", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.state.permission_checks = {"api_key": connector_routes.service.api_key_allowed}
 app.include_router(accounts.router)
 app.include_router(dbarea.router)
@@ -127,7 +127,7 @@ async def coming_soon(request: Request, call_next):
     if _site_open() or _has_preview(request) or path.startswith(OPEN_PATHS):
         response = await call_next(request)
     elif path.startswith("/api/"):
-        response = JSONResponse({"error": "Goal Engine is coming soon"}, status_code=503)
+        response = JSONResponse({"error": "Qerycel is coming soon"}, status_code=503)
     else:
         response = FileResponse(STATIC / "coming-soon.html", status_code=200)
     if not _site_open():

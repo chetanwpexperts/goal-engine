@@ -1,5 +1,5 @@
 """Human expert hand-off: when an agent can't do the job (or the user just wants a person),
-Goal Engine asks "Expert se baat karni hai?", collects a contact, and emails Chetan at once
+Qerycel asks "Expert se baat karni hai?", collects a contact, and emails Chetan at once
 with a one-tap WhatsApp reply link."""
 
 import os
@@ -81,9 +81,9 @@ def whatsapp_link(req: ExpertRequest) -> str:
     if not req.phone:
         return ""
     first = req.name.split()[0] if req.name else ""
-    text = (f"Namaste {first}, main Chetan, Goal Engine se. Aapne \"{req.topic}\" ke baare mein expert help maangi thi. Kab baat kar sakte hain?"
+    text = (f"Namaste {first}, main Chetan, Qerycel se. Aapne \"{req.topic}\" ke baare mein expert help maangi thi. Kab baat kar sakte hain?"
             if req.lang != "en" else
-            f"Hi {first}, this is Chetan from Goal Engine. You asked for expert help with \"{req.topic}\". When can we talk?")
+            f"Hi {first}, this is Chetan from Qerycel. You asked for expert help with \"{req.topic}\". When can we talk?")
     return f"https://wa.me/{req.phone.lstrip('+')}?text={urllib.parse.quote(text)}"
 
 
@@ -95,7 +95,7 @@ def notify(req: ExpertRequest, mailer, base_url: str) -> bool:
     lines = [
         f"New expert request #{req.id}",
         "",
-        f"Topic (what Goal Engine understood): {req.topic}",
+        f"Topic (what Qerycel understood): {req.topic}",
         f"Problem type: {req.intent or '-'}",
         "",
         "In their words:",
@@ -110,8 +110,8 @@ def notify(req: ExpertRequest, mailer, base_url: str) -> bool:
         lines += ["", f"Reply on WhatsApp (one tap): {whatsapp_link(req)}", f"Call: tel:{req.phone}"]
     lines += ["", f"All requests: {base_url}/admin"]
     try:
-        mailer.send(to, f"Goal Engine: expert request · {req.topic[:60]}", "\n".join(lines), reply_to=req.email or None,
-                    from_name="Goal Engine")
+        mailer.send(to, f"Qerycel: expert request · {req.topic[:60]}", "\n".join(lines), reply_to=req.email or None,
+                    from_name="Qerycel")
         return True
     except Exception:  # noqa: BLE001 - the request is saved; it shows on the admin page anyway
         return False

@@ -1,4 +1,4 @@
-"""How much each part of Goal Engine is used, per day: numbers only, never what anyone typed or saw.
+"""How much each part of Qerycel is used, per day: numbers only, never what anyone typed or saw.
 
 Stored in usage_counters as scope 'use:<name>' and day 'YYYY-MM-DD' (the flood counters there use 'burst:').
 """

@@ -23,7 +23,7 @@
     try { localStorage.setItem("ge_console_theme", light ? "light" : "dark"); } catch (_) { /* ignore */ }
   });
 
-  // ---------------------------------------------------------------- talking to Goal Engine
+  // ---------------------------------------------------------------- talking to Qerycel
   async function api(path, body) {
     const res = await fetch(path, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store",
                                     headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -60,7 +60,7 @@
     let me = null;
     try { me = (await api("/api/account/me")).user; } catch (_) { /* treated as logged out */ }
     if (!me) {
-      const a = el("a", "primary", "Log in on Goal Engine"); a.href = "/";
+      const a = el("a", "primary", "Log in on Qerycel"); a.href = "/";
       return setCard(el("h1", null, "Log in first"), el("p", "muted", "The DBaba workspace opens inside your account, so only you can see it."), a);
     }
     if (!me.email_verified) {
@@ -127,7 +127,7 @@
     const ipNote = el("p", "fine", "Tip: a database user that can only SELECT is the safest choice.");
     api("/api/connector-info").then((d) => {
       if (!d.server_ip) return;
-      ipNote.replaceChildren(document.createTextNode("Your database must accept connections from Goal Engine's server: "),
+      ipNote.replaceChildren(document.createTextNode("Your database must accept connections from Qerycel's server: "),
         el("span", "ip", d.server_ip), document.createTextNode(" (cPanel: Remote MySQL; cloud: allowed IPs). A SELECT-only user is safest."));
     }).catch(() => {});
     form.append(r1, field("Host", host), r2, field("User", user), field("Password", pass), go, err, ipNote);

@@ -311,7 +311,7 @@ def start_upload(db: Session, visitor_id: str, agent_id: int | None, name: str, 
     if not 0 < size <= MAX_SIZE or memory_mb(name, size) > memory_budget_mb():
         ext = os.path.splitext(name)[1].lower()
         kind = "CSV" if ext in (".csv", ".txt") else "Word" if ext in (".docx", ".doc") else "Excel"
-        raise OfficeAgentError(f"This file is too big for Goal Engine right now: {kind} files up to {max_file_mb(name)} MB. "
+        raise OfficeAgentError(f"This file is too big for Qerycel right now: {kind} files up to {max_file_mb(name)} MB. "
                                + ("Save it as CSV (that allows bigger files), split it, or remove sheets you don't need."
                                   if kind == "Excel" else "Split it into smaller files."))
     DATA.mkdir(parents=True, exist_ok=True)
@@ -731,7 +731,7 @@ def answer_sheet(db: Session, goal: Goal, name: str) -> dict:
     if f is None or not f.path or not os.path.exists(f.path):
         raise OfficeAgentError("That file has been removed (files are deleted an hour after you last use them). Upload it again to see answers.")
     if not name.startswith("Answer ") or not is_own_sheet(name):
-        raise OfficeAgentError("Only Goal Engine's answer sheets can be opened here.")
+        raise OfficeAgentError("Only Qerycel's answer sheets can be opened here.")
     for path in [p for p in (f.result_path, f.path) if p and os.path.exists(p) and p.lower().endswith((".xlsx", ".xlsm"))]:
         wb = load_workbook(path, read_only=True, data_only=True)
         try:
@@ -837,10 +837,10 @@ def chat_task(db: Session, agent: Agent, text: str, hi: bool) -> str | None:
             if f.status == "ready" and r.get("task") == "extract":
                 return _extract_reply(f, r, sheets, report, hi)
         _start(db, f, "extract", {"sheets": sheets})
-        return (f"{f.name}{where} ke saare duplicate ek nayi sheet \"Duplicates (Goal Engine)\" mein daal raha hoon: kaunsi row, "
+        return (f"{f.name}{where} ke saare duplicate ek nayi sheet \"Duplicates (Qerycel)\" mein daal raha hoon: kaunsi row, "
                 "kis row jaisi, aur kaunsa ID/invoice/email do baar aaya. Aapka data nahi badlega. Ready hote hi card pe Download karo. "
                 "Baad mein hatane hain to 'duplicate hatao' likho." if hi else
-                f"Putting every duplicate in {f.name}{where} into a new sheet \"Duplicates (Goal Engine)\": which row, which row it repeats, "
+                f"Putting every duplicate in {f.name}{where} into a new sheet \"Duplicates (Qerycel)\": which row, which row it repeats, "
                 "and any ID/invoice/email used twice. Your data isn't changed. Download it from the card when it's ready. "
                 "To remove them later, type 'remove duplicates'.")
     if not wants_do(text):
@@ -910,8 +910,8 @@ def _clean_now(db: Session, f: OfficeFile, ops: list[str], sheets: list[str], hi
             (f"Done in {f.name}:" if lines else f"Nothing in {f.name} needed fixing."))
     out = [head, *lines]
     if flags:
-        out += [("Ye aap dekho, main andaza nahi lagata (sab 'Changes by Goal Engine' sheet mein):" if hi else
-                 "Needs your look, I don't guess these (all listed in the 'Changes by Goal Engine' sheet):"), *flags]
+        out += [("Ye aap dekho, main andaza nahi lagata (sab 'Changes by Qerycel' sheet mein):" if hi else
+                 "Needs your look, I don't guess these (all listed in the 'Changes by Qerycel' sheet):"), *flags]
     left = (loads(f.report, {}) or {}).get("summary", {})
     errs = left.get("errors") or 0
     if errs:
@@ -1001,9 +1001,9 @@ def _extract_reply(f: OfficeFile, r: dict, sheets: list[str], report: dict, hi: 
         parts.append((f"{g['sheet']}: {g['count']} poori rows do baar" if hi else f"{g['sheet']}: {g['count']} whole rows repeated")
                      if g["what"] == "row" else
                      (f"{g['sheet']}: {g['count']} baar same {g['what']}" if hi else f"{g['sheet']}: same {g['what']} {g['count']} times"))
-    return ((f"{r['count']} duplicate mile ({'; '.join(parts)}). Sab ek nayi sheet \"Duplicates (Goal Engine)\" mein daal diye: kaunsi row, "
+    return ((f"{r['count']} duplicate mile ({'; '.join(parts)}). Sab ek nayi sheet \"Duplicates (Qerycel)\" mein daal diye: kaunsi row, "
              "kis row jaisi. Aapka data nahi badla. Card pe Download karo. Hatane hain to 'duplicate hatao' likho.") if hi else
-            (f"Found {r['count']} duplicates ({'; '.join(parts)}). They're all in a new sheet \"Duplicates (Goal Engine)\": which row, "
+            (f"Found {r['count']} duplicates ({'; '.join(parts)}). They're all in a new sheet \"Duplicates (Qerycel)\": which row, "
              "and which row it repeats. Your data wasn't changed. Download it from the card. To remove them, type 'remove duplicates'."))
 
 

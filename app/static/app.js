@@ -1,4 +1,4 @@
-// Goal Engine UI. All user and machine text is inserted with textContent (never innerHTML).
+// Qerycel UI. All user and machine text is inserted with textContent (never innerHTML).
 (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const el = (tag, cls, text) => {
@@ -751,13 +751,13 @@
     const ipHint = el("p", "fine", T(hi, "Sirf-SELECT wala user sabse safe hai. Password encrypt karke rakha jaata hai.", "A SELECT-only user is safest. The password is stored encrypted."));
     const allowStep = el("p", "fine strong-hint");
     if (opts.hosting) {
-      allowStep.textContent = T(hi, "Ek baar: apni hosting ke cPanel → Remote MySQL (Hostinger: hPanel → Databases → Remote MySQL) mein Goal Engine ka IP add karo. Ye Goal Engine ke server ka address hai, sabke liye same; isse aapki hosting Goal Engine ko andar aane deti hai. Phir neeche wahi details bharo jo aapki website ki config mein hain; host mein localhost ki jagah apni website ka naam.",
-        "Once: in your hosting's cPanel → Remote MySQL (Hostinger: hPanel → Databases → Remote MySQL), add Goal Engine's IP. It is Goal Engine's server address, the same for everyone; it lets your hosting accept Goal Engine. Then fill in the same details your website's config has; for host, your website's name instead of localhost.");
+      allowStep.textContent = T(hi, "Ek baar: apni hosting ke cPanel → Remote MySQL (Hostinger: hPanel → Databases → Remote MySQL) mein Qerycel ka IP add karo. Ye Qerycel ke server ka address hai, sabke liye same; isse aapki hosting Qerycel ko andar aane deti hai. Phir neeche wahi details bharo jo aapki website ki config mein hain; host mein localhost ki jagah apni website ka naam.",
+        "Once: in your hosting's cPanel → Remote MySQL (Hostinger: hPanel → Databases → Remote MySQL), add Qerycel's IP. It is Qerycel's server address, the same for everyone; it lets your hosting accept Qerycel. Then fill in the same details your website's config has; for host, your website's name instead of localhost.");
       form.prepend(allowStep);
     }
     api("/api/connector-info").then((d) => {
       if (!d.server_ip) return;
-      if (opts.hosting) allowStep.textContent = allowStep.textContent.replace(T(hi, "Goal Engine ka IP", "Goal Engine's IP"), T(hi, `Goal Engine ka IP ${d.server_ip}`, `Goal Engine's IP ${d.server_ip}`));
+      if (opts.hosting) allowStep.textContent = allowStep.textContent.replace(T(hi, "Qerycel ka IP", "Qerycel's IP"), T(hi, `Qerycel ka IP ${d.server_ip}`, `Qerycel's IP ${d.server_ip}`));
       else ipHint.textContent += T(hi, ` Provider ke "allowed IPs" mein ye daalo: ${d.server_ip}`, ` Add this to your provider's allowed IPs: ${d.server_ip}`);
     }).catch(() => {});
     const go = el("button", "btn solid", T(hi, "Jodo", "Connect")); go.type = "submit";
@@ -1281,7 +1281,7 @@
             if (j.status !== "done") throw new Error(j.error || "The change failed. Nothing was changed");
             const done = el("div", "change-done");
             done.append(el("p", null, T(hi, `${j.result.rows} rows badal di. Purani copy ${j.result.undo.where === "your server" ? "aapke server" : j.result.undo.where === "your hosting" ? "aapki hosting" : "encrypted"} pe hai; 7 din tak Undo kar sakte ho.`,
-                                        `${j.result.rows} rows changed. The old copy is kept ${j.result.undo.where === "Goal Engine, encrypted" ? "encrypted" : "on " + j.result.undo.where}; you can Undo for 7 days.`)),
+                                        `${j.result.rows} rows changed. The old copy is kept ${j.result.undo.where === "Qerycel, encrypted" ? "encrypted" : "on " + j.result.undo.where}; you can Undo for 7 days.`)),
                         undoButton(c, { id: j.id, undo: { available: true } }, hi));
             result.replaceChildren(done);
             addMachine(T(hi, `${j.result.rows} rows badli (${j.result.table}). Undo card mein hai.`, `Changed ${j.result.rows} rows in ${j.result.table}. Undo is on the card.`),
@@ -1613,7 +1613,7 @@
           ? T(hi, `${g.sheet}: ${fmt(g.count)} rows poori ki poori do baar`, `${g.sheet}: ${fmt(g.count)} whole rows repeated`)
           : T(hi, `${g.sheet}: ${fmt(g.count)} baar same ${g.what}`, `${g.sheet}: same ${g.what} used ${fmt(g.count)} more times`)));
         if (!r.count) ul.append(el("li", null, T(hi, "Koi duplicate nahi mila.", "No duplicates found.")));
-        parts.push(ul, el("p", "fine small", T(hi, "Aapka data nahi badla. \"Duplicates (Goal Engine)\" sheet file ki pehli sheet hai.", "Your data wasn't changed. The \"Duplicates (Goal Engine)\" sheet is the first sheet in the file.")));
+        parts.push(ul, el("p", "fine small", T(hi, "Aapka data nahi badla. \"Duplicates (Qerycel)\" sheet file ki pehli sheet hai.", "Your data wasn't changed. The \"Duplicates (Qerycel)\" sheet is the first sheet in the file.")));
       }
       if (r.task === "ask") {
         parts.push(el("p", "cap", T(hi, "Jawab", "Answer")), el("p", "answer", r.say));
@@ -1692,8 +1692,8 @@
       });
       acts.append(cmpBtn, cmpInp);
       parts.push(acts, el("p", "fine small", T(hi,
-        "File khuli hai: agla kaam chat mein likho (jaise \"duplicate bhi hatao\") ya upar chuno. Har badlav file ki \"Changes by Goal Engine\" sheet mein likha hai. Kuch na karo to 1 ghante baad file apne aap delete.",
-        "The file stays open: type the next task in the chat (like \"remove duplicates too\") or pick above. Every change is listed in the file's \"Changes by Goal Engine\" sheet. Left alone, it's deleted after an hour.")));
+        "File khuli hai: agla kaam chat mein likho (jaise \"duplicate bhi hatao\") ya upar chuno. Har badlav file ki \"Changes by Qerycel\" sheet mein likha hai. Kuch na karo to 1 ghante baad file apne aap delete.",
+        "The file stays open: type the next task in the chat (like \"remove duplicates too\") or pick above. Every change is listed in the file's \"Changes by Qerycel\" sheet. Left alone, it's deleted after an hour.")));
       // The answer, shown visually first; the full details sit in the second tab.
       const view = answerView(f, hi);
       view.visual.addEventListener("fix", async (ev) => {
@@ -1764,14 +1764,14 @@
     const fail = (err) => { out.replaceChildren(el("p", "note err", err.message)); };
     const meta = el("p", "access connector", `${c.name}${c.db_name && c.db_name !== c.name ? ` · ${c.db_name}` : ""}${c.db_type ? ` (${c.db_type})` : ""} · ${c.allow_changes ? T(hi, "padhna + approved changes (Undo ke saath)", "read + approved changes (with Undo)") : T(hi, "sirf read-only", "read-only")}`);
     card.append(meta);
-    if (c.can_write && !c.allow_changes) card.append(el("p", "note warn", T(hi, "Is database user ke paas data badalne ka haq hai. Goal Engine kabhi kuch badalta nahi, phir bhi sirf-SELECT wala user behtar hai.",
-                                                       "This database user can change data. Goal Engine never changes anything, but a SELECT-only user is safer.")));
+    if (c.can_write && !c.allow_changes) card.append(el("p", "note warn", T(hi, "Is database user ke paas data badalne ka haq hai. Qerycel kabhi kuch badalta nahi, phir bhi sirf-SELECT wala user behtar hai.",
+                                                       "This database user can change data. Qerycel never changes anything, but a SELECT-only user is safer.")));
     if (!c.online && c.kind !== "direct") {
       card.append(el("p", "note", T(hi, "Connector band hai. Server pe chalao: cd ~/goal-connector && .venv/bin/python goal_connector.py run &", "The connector isn't running. On your server: cd ~/goal-connector && .venv/bin/python goal_connector.py run &")));
       watchConnector(c.id, a.id);
     }
 
-    // Tabs: tables and tools / what the database is doing now / what Goal Engine did
+    // Tabs: tables and tools / what the database is doing now / what Qerycel did
     const tabs = el("div", "tabs");
     tabs.setAttribute("role", "tablist");
     const pane = el("div", "pane");
@@ -2307,8 +2307,8 @@
     const trap = el("input"); trap.name = "website"; trap.tabIndex = -1; trap.autocomplete = "off"; trap.className = "trap"; trap.setAttribute("aria-hidden", "true");
     const consentRow = el("label", "check");
     const consent = el("input"); consent.type = "checkbox";
-    consentRow.append(consent, el("span", null, T(hi, "Goal Engine team mujhse is baare mein contact kar sakti hai. Meri details sirf isi ke liye use hongi.",
-                                                    "The Goal Engine team may contact me about this. My details are used only for this.")));
+    consentRow.append(consent, el("span", null, T(hi, "Qerycel team mujhse is baare mein contact kar sakti hai. Meri details sirf isi ke liye use hongi.",
+                                                    "The Qerycel team may contact me about this. My details are used only for this.")));
     const go = el("button", "btn go", T(hi, "Request bhejo", "Send request")); go.type = "submit";
     const err = el("p", "note err"); err.hidden = true;
     form.append(field(T(hi, "Aapko kya chahiye?", "What do you need?"), need), field(T(hi, "Aapka naam", "Your name"), name),

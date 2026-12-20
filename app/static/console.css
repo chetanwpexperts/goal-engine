@@ -1,4 +1,4 @@
-/* SQL console: dark by default (developers), light on request. Goal Engine's ink + amber, monospace for code. */
+/* SQL console: dark by default (developers), light on request. Qerycel's ink + amber, monospace for code. */
 :root {
   --bg: #0F1424;
   --panel: #161C30;

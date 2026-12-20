@@ -25,13 +25,13 @@
     var badge = el("p", "bn-badge", "Open beta");
     var title = el("h2", "bn-title", "You're here early. Welcome!");
     title.id = "bn-title";
-    var p1 = el("p", "bn-text", "Goal Engine is in open beta. DBaba and Sheetu already find the real cause of database and spreadsheet problems, and every week they learn something new.");
+    var p1 = el("p", "bn-text", "Qerycel is in open beta. DBaba and Sheetu already find the real cause of database and spreadsheet problems, and every week they learn something new.");
     var p2 = el("p", "bn-text", "In the workshop right now:");
     var list = el("ul", "bn-list");
     ["One-click fixes you can always undo", "Nightly backups that are actually test-restored", "Alerts before a small problem becomes a 3 a.m. outage"].forEach(function (t) {
       list.appendChild(el("li", null, t));
     });
-    var p3 = el("p", "bn-text", "No outside AI is used: Goal Engine runs on its own models, so your data stays here. If something looks wrong, tell us; it gets fixed fast.");
+    var p3 = el("p", "bn-text", "No outside AI is used: Qerycel runs on its own models, so your data stays here. If something looks wrong, tell us; it gets fixed fast.");
 
     var row = el("div", "bn-row");
     var go = el("button", "bn-go", "Start exploring");

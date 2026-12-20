@@ -64,7 +64,7 @@ def _after_db_job(db: Session, job) -> None:
             text = f"{title}\n\nRows: {rows}\n{info['say']}\nAttached: the Excel workbook and the plain CSV."
         except Exception:  # noqa: BLE001 - the CSV still goes
             logging.getLogger(__name__).exception("Report workbook failed")
-        mailer().send(owner.email, f"{title} · {utcnow():%d %b}", text, from_name="Goal Engine", attachments=files)
+        mailer().send(owner.email, f"{title} · {utcnow():%d %b}", text, from_name="Qerycel", attachments=files)
     except Exception:  # noqa: BLE001 - the next run will try again
         logging.getLogger(__name__).exception("Database report email failed")
 

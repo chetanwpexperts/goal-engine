@@ -72,9 +72,9 @@ def request_code(db: Session, visitor_id: str, email: str, business: str, mailer
     owner.email, owner.business_name = email, (business or "").strip()[:120] or None
     owner.code_hash, owner.code_sent_at, owner.attempts, owner.verified_at = _hash(code), now, 0, None
     db.commit()
-    body = (f"Aapka Goal Engine code: {code}\n\nYe 15 minute tak valid hai. Agar aapne ye nahi maanga, to is email ko ignore karein."
-            if hi else f"Your Goal Engine code: {code}\n\nIt's valid for 15 minutes. If you didn't ask for it, ignore this email.")
-    mailer.send(email, f"Your code: {code}", body, from_name="Goal Engine")
+    body = (f"Aapka Qerycel code: {code}\n\nYe 15 minute tak valid hai. Agar aapne ye nahi maanga, to is email ko ignore karein."
+            if hi else f"Your Qerycel code: {code}\n\nIt's valid for 15 minutes. If you didn't ask for it, ignore this email.")
+    mailer.send(email, f"Your code: {code}", body, from_name="Qerycel")
 
 
 def verify_code(db: Session, visitor_id: str, code: str) -> OwnerContact:
@@ -174,7 +174,7 @@ def execute(db: Session, agent: Agent, hi: bool, *, preview: bool, mailer: Maile
                          + ", ".join(missing) + (". Aapke columns: " if hi else ". Your columns: ") + ", ".join(table.columns))
     rows = select_rows(table, fields, spec["rule"], spec.get("days", 3), today=today)
     owner = owner_of(db, agent.visitor_id)
-    sender_name = (owner.business_name if owner and owner.business_name else "") or "Goal Engine"
+    sender_name = (owner.business_name if owner and owner.business_name else "") or "Qerycel"
     result = {"ok": True, "preview": preview, "total_rows": len(table.rows), "matched": len(rows),
               "mapping": {FIELD_LABELS.get(f, f): c for f, c in fields.items() if c}}
 
@@ -185,7 +185,7 @@ def execute(db: Session, agent: Agent, hi: bool, *, preview: bool, mailer: Maile
         if not preview:
             if not owner or not owner.verified_at:
                 raise AutomationError("Verify your email first, so the report has somewhere to go")
-            (mailer or SmtpMailer()).send(owner.email, f"{subject} · {utcnow():%d %b}", body, from_name="Goal Engine")
+            (mailer or SmtpMailer()).send(owner.email, f"{subject} · {utcnow():%d %b}", body, from_name="Qerycel")
             result["sent"] = 1
         return result
 
@@ -237,7 +237,7 @@ def execute(db: Session, agent: Agent, hi: bool, *, preview: bool, mailer: Maile
     if sent or failed:
         try:
             mailer.send(owner.email, summary[:150], summary + ("\n\nBheje gaye: " if hi else "\n\nSent to: ") + ", ".join(sent[:50]),
-                        from_name="Goal Engine")
+                        from_name="Qerycel")
         except Exception:  # noqa: BLE001 - the summary is a courtesy
             pass
     return result

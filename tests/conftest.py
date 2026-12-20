@@ -149,6 +149,7 @@ def verify_learning_account(monkeypatch):
 
     mailer = FakeMailer()
     monkeypatch.setattr(accounts, "_mailer", mailer)
+    monkeypatch.setenv("APP_SECRET", "t" * 32)
     def verify(client):
         n = 9501
         r = client.post("/api/account/signup", json=new_user(n=n))

@@ -217,7 +217,8 @@ def test_dbaba_knowledge_view(admin):
     assert any(i.startswith("P") for i in ids) and "10A" in ids        # inserted nights and project blueprints count too
     assert "sqlaggs" in k["dbaba"]["checkers"]
     db = next(get_db())
-    learning.report_miss(db, "database", "still wrong", "SELECT * FROM t WHERE a = '<v>'", "looked fine")
+    from app.data.learning import record_miss
+    record_miss(db, "database", "test-miss", "still wrong", "SELECT * FROM t WHERE a = '<v>'", "looked fine")
     miss = admin.get("/api/admin/knowledge").json()["said_wrong"][0]
     assert miss["said"] == "still wrong" and miss["count"] == 1
     assert admin.post(f"/api/admin/knowledge/miss/{miss['id']}", json={"status": "learned"}).json() == {"ok": True}

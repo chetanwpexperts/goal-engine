@@ -6,6 +6,7 @@ from datetime import timedelta
 from app.security.admin import _is_admin
 from app.security.audit import record
 from app.core.redact import scrub
+from app.core.learning_identity import verified_visitor
 from app.core.text import normalize, fingerprint
 from app.engine import learning as rules
 from app.data import learning as storage
@@ -25,10 +26,10 @@ def learn_choice(body: LearnVoteIn, db: Session, visitor: str):
 
 def learn_ask(body: LearnAskIn, db: Session):
     try:
-        ask_to_learn(db, body.brain, body.text, body.guess, body.confidence)
+        counted = ask_to_learn(db, body.brain, body.text, body.guess, body.confidence)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    return {"ok": True}
+    return {"ok": True, "counted": counted}
 
 
 def admin_learning(request: Request, status: str, db: Session):
@@ -54,6 +55,8 @@ def vote(db, brain, text, label, visitor_id):
     clean = scrub(text)
     if len(normalize(clean)) < 3:
         raise ValueError("too short")
+    if verified_visitor.get() != visitor_id or not visitor_id:
+        return {"learned": False, "counted": False}
     voter = voter_fingerprint(f"learn:{visitor_id}")
     if storage.votes_today(db, voter, utcnow() - timedelta(days=1)) >= rules.VOTES_PER_DAY:
         return {"learned": False, "counted": False}
@@ -63,7 +66,7 @@ def vote(db, brain, text, label, visitor_id):
     learned = False
     if top is not None:
         phrase = storage.find_phrase(db, brain, fp)
-        if not phrase or (phrase["status"] != "rejected" and phrase["label"] != top):
+        if not phrase or (phrase["status"] == "auto" and (not phrase["verified"] or phrase["label"] != top)):
             storage.save_phrase(db, brain, fp, clean, top)
             rules._version_cache.clear()
             learned = True

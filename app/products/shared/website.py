@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
-from app.products.shared.safety import Page, UnsafeURL, fetch, normalize_url
+from app.products.shared.safety import Page, UnsafeURL, assert_public_host, fetch, normalize_url
 
 
 WP_RE = re.compile(r"WordPress\s+(\d+(?:\.\d+){0,2})", re.I)
@@ -46,7 +46,8 @@ def _ver(value: str) -> tuple[int, ...]:
 def ssl_days_left(host: str, timeout: float = 8.0) -> int | None:
     try:
         context = ssl.create_default_context()
-        with socket.create_connection((host, 443), timeout=timeout) as sock:
+        ip = assert_public_host(host)
+        with socket.create_connection((ip, 443), timeout=timeout) as sock:
             with context.wrap_socket(sock, server_hostname=host) as tls:
                 cert = tls.getpeercert()
         expires = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
@@ -122,7 +123,8 @@ def check_website(raw_url: str, *, fetcher: Callable[..., Page] = fetch,
     except UnsafeURL as exc:
         return {"ok": False, "url": raw_url, "error": str(exc), "findings": []}
     host = urlparse(url).hostname or ""
-    https_url = f"https://{host}/"
+    authority = f"[{host}]" if ":" in host else host
+    https_url = f"https://{authority}/"
     findings: list[Finding] = []
 
     page = fetcher(https_url, verify=True)
@@ -139,7 +141,7 @@ def check_website(raw_url: str, *, fetcher: Callable[..., Page] = fetch,
                                 "SSL certificate renew ya install karo (Let's Encrypt free hai)."))
         page = fetcher(https_url, verify=False)
     elif page.error in ("connect", "timeout"):
-        plain = fetcher(f"http://{host}/", verify=True)
+        plain = fetcher(f"http://{authority}/", verify=True)
         if plain.status and not plain.error:
             findings.append(Finding("no_https", 3, "Website is marked \"Not secure\"", "Website pe \"Not secure\" dikhta hai",
                                     f"https://{host} doesn't respond, http:// works", "Turn on HTTPS with a free SSL certificate.",

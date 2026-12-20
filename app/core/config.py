@@ -71,3 +71,10 @@ class Settings(BaseModel):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def db_connections_enabled() -> bool:
+    """Hosted connection kill switch; does not affect the self-hosted local DBaba."""
+    import os
+
+    return os.getenv("DB_CONNECT", "on").strip().lower() != "off"

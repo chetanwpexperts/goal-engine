@@ -46,12 +46,10 @@ def enabled() -> bool:
 
 
 def connect_open(user=None) -> bool:
-    """DB_CONNECT=off: connecting databases is closed (launch fallback); paste answers keep working.
-    DB_CONNECT_TESTERS=a@x.com,b@y.com: those confirmed accounts can still connect, to test it before it opens."""
-    if os.getenv("DB_CONNECT", "on").strip().lower() != "off":
-        return True
-    testers = {e.strip().lower() for e in os.getenv("DB_CONNECT_TESTERS", "").split(",") if e.strip()}
-    return bool(user is not None and getattr(user, "email_verified", False) and (user.email or "").lower() in testers)
+    """DB_CONNECT=off is a global stop, including previously allowlisted accounts."""
+    from app.core.config import db_connections_enabled
+
+    return db_connections_enabled()
 
 
 NOT_FOUND = JSONResponse({"detail": "Not Found"}, status_code=404)

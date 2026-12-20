@@ -413,13 +413,14 @@ def test_two_child_tables_multiply_a_parent_total():
     assert not [f for f in sqlcorrect.check(one_child)["findings"] if "multiplied" in f["title_en"]]
 
 
-def test_a_wrong_answer_is_kept_to_learn_from_with_values_hidden(client, ml_mode):
+def test_a_wrong_answer_is_kept_to_learn_from_with_values_hidden(client, ml_mode, verify_learning_account):
     """'Still not right' after a check: the query is kept for the nightly learning, every value hidden, one row per miss."""
     from app.services import learning_rules as learning
     from app.core.db import _SessionLocal
     from app.domain.models import LearnMiss
     from tests.test_ml import say, say_sql
 
+    verify_learning_account(client)
     q = "SELECT name FROM customers WHERE email = 'ravi@example.in' AND phone = '9876543210' AND city = 'Delhi' AND id = 1234567"
     r = say(client, "check the query I have")
     g = r["goal"]["id"]

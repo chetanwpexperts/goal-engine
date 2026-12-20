@@ -152,8 +152,15 @@ async def visitor_cookie(request: Request, call_next):
     if request.state.user is not None:
         # logged in: the account's own chats, on every device (the guest cookie is left as it is)
         request.state.visitor_id = request.state.user.visitor_id
-    blocked = await run_in_threadpool(dbarea.guard, request)     # the locked database area
-    response = blocked if blocked is not None else await call_next(request)
+    from app.core.learning_identity import verified_visitor
+
+    user = request.state.user
+    token = verified_visitor.set(user.visitor_id if user is not None and user.email_verified else None)
+    try:
+        blocked = await run_in_threadpool(dbarea.guard, request)     # the locked database area
+        response = blocked if blocked is not None else await call_next(request)
+    finally:
+        verified_visitor.reset(token)
     if fresh:
         response.set_cookie(COOKIE, visitor, max_age=60 * 60 * 24 * 180, httponly=True,
                             samesite="lax", secure=get_settings().cookie_secure)

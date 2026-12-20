@@ -159,13 +159,15 @@ def default_summary(kind: str, payload: dict) -> str:
 
 def queue(db: Session, connector: Connector, kind: str, payload: dict | None = None, agent_id: int | None = None,
           summary: str | None = None) -> ConnectorJob:
+    from app.services import dbarea
+
+    if not dbarea.connect_open():
+        raise DatabaseError("Database connections are disabled")
     if connector.status == "disconnected":
         raise DatabaseError("This connector is disconnected")
     if kind not in JOB_KINDS:
         raise DatabaseError("Unknown job")
     if connector.kind == "direct":
-        from app.services import dbarea
-
         if dbarea.enabled():
             dbarea.check_queue(db, connector.visitor_id)       # jobs run on our server: per-account and total limits
     payload = dict(payload or {})
@@ -265,6 +267,10 @@ def save_upload_path(job: ConnectorJob) -> Path:
 
 
 def claim(db: Session, connector: Connector, limit: int = 3) -> list[ConnectorJob]:
+    from app.services import dbarea
+
+    if not dbarea.connect_open():
+        return []
     now = utcnow()
     connector.last_seen_at = now
     if connector.status == "waiting":
@@ -1571,8 +1577,7 @@ def continue_turn(db, goal, agent, text: str):
         try:
             from app.products.shared import learn as learning
 
-            learning.report_miss(db, "database", text, mask_values(raw), (last_run.summary if last_run is not None else "") or "")
-            saved = True
+            saved = learning.report_miss(db, "database", text, mask_values(raw), (last_run.summary if last_run is not None else "") or "")
         except Exception:  # noqa: BLE001 - learning is an extra; it never breaks the answer
             db.rollback()
     hi = detect_language(text) in ("Hinglish", "Hindi") or (goal.detected_language in ("Hinglish", "Hindi") and len(text.split()) < 6)

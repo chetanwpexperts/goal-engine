@@ -1100,13 +1100,19 @@
       }
       const none = el("button", "chip ghost", T(hi, "Inmein se koi nahi", "None of these")); none.type = "button";
       none.addEventListener("click", async () => {
-        try { await api("/api/learn/ask", { method: "POST", body: JSON.stringify({ brain: "database", text, guess: `${r.kind}:${r.id}`, confidence: r.confidence }) }); } catch (_) { /* still fine */ }
-        body2.replaceChildren(el("p", "fine", T(hi, "Note kar liya. Agent ise seekh raha hai. Tab tak Health check chalao, ya expert se baat karo.",
-          "Noted. The agent is learning this one. Meanwhile run Health check, or talk to an expert.")));
+        let counted = false;
+        try {
+          const result = await api("/api/learn/ask", { method: "POST", body: JSON.stringify({ brain: "database", text, guess: `${r.kind}:${r.id}`, confidence: r.confidence }) });
+          counted = result.counted === true;
+        } catch (_) { /* still fine */ }
+        body2.replaceChildren(el("p", "fine", counted
+          ? T(hi, "Note kar liya. Agent ise seekh raha hai. Tab tak Health check chalao, ya expert se baat karo.",
+            "Noted. The agent is learning this one. Meanwhile run Health check, or talk to an expert.")
+          : T(hi, "Agent ko sikhane ke liye email verify karein.", "Verify your email to help the agent learn.")));
       });
       row.append(none);
       body2.append(row, el("p", "fine small", T(hi, "Aapka jawab agent ko sikhata hai. Sirf sawaal ki line rakhi jaati hai, bina naam, email ya number ke.",
-        "Your pick teaches the agent. Only the sentence is kept, without names, emails or numbers.")));
+        "Verified accounts can help the agent learn. Learning examples are scrubbed to reduce personal details.")));
     };
 
     const issueFlow = (id) => {

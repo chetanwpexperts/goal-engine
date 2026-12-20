@@ -8,6 +8,7 @@ from app.products.dbaba import database as dbagent
 from app.products.shared.mailer import SmtpMailer
 from app.domain.models import Agent, Goal, Message, dumps, loads, utcnow
 from app.domain.schemas.db_jobs import DbReportIn
+from app.services import dbarea
 from app.services.agents import own_agent, _goal_hi, _agent_payload
 
 # Composition root supplies the legacy mailer override at runtime.
@@ -15,6 +16,8 @@ mailer = SmtpMailer
 
 
 def _run_db_report(db: Session, agent: Agent) -> None:
+    if not dbarea.connect_open():
+        return
     from app.products.shared.spec import next_run
     from app.domain.models import Connector
 
@@ -23,12 +26,14 @@ def _run_db_report(db: Session, agent: Agent) -> None:
     agent.next_run_at = next_run(inputs.get("schedule") or {"every": "day", "at": "09:00"}, utcnow())
     agent.last_run_at = utcnow()
     db.commit()
-    if connector is not None and connector.status != "disconnected":
+    if dbarea.connect_open() and connector is not None and connector.status != "disconnected":
         dbagent.queue(db, connector, "export", {"sql": inputs.get("sql", "")}, agent_id=agent.id)
 
 
 def _after_db_job(db: Session, job) -> None:
     """A scheduled database report finished: email the CSV to the verified owner."""
+    if not dbarea.connect_open():
+        return
     if not job.agent_id or job.status != "done" or not job.file_path:
         return
     agent = db.get(Agent, job.agent_id)
@@ -65,6 +70,8 @@ def _after_db_job(db: Session, job) -> None:
 
 
 def schedule_db_report(agent_id: int, body: DbReportIn, db: Session, visitor: str):
+    if not dbarea.connect_open():
+        raise HTTPException(503, "Database connections are disabled")
     agent = own_agent(db, agent_id, visitor)
     inputs = loads(agent.inputs, {}) or {}
     try:

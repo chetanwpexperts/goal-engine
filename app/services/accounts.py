@@ -25,7 +25,9 @@ from app.domain.schemas.accounts import (
     ResetIn,
 )
 from sqlalchemy import delete, func, or_, select
+from app.data import guest as guest_data
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
 from app.core.db import get_db
@@ -253,6 +255,32 @@ def current_user(request: Request) -> User | None:
     return getattr(request.state, "user", None)
 
 
+def account_owned_visitor(visitor: str) -> bool:
+    return guest_data.account_owned_visitor(visitor)
+
+
+def _adopt_guest(db: Session, request: Request, user: User) -> bool:
+    """Move only this browser's unowned guest conversation, not another account."""
+    guest = getattr(request.state, "visitor_id", "")
+    if current_user(request) is not None or not guest or guest == user.visitor_id:
+        return False
+    return guest_data.adopt(db, guest, user.visitor_id)
+
+
+def _same_site(request: Request) -> None:
+    """JSON account mutations retain SameSite cookies and reject cross-origin browser posts."""
+    from urllib.parse import urlsplit
+
+    origin = request.headers.get("origin")
+    try:
+        mismatch = bool(origin and (urlsplit(origin).scheme not in ("http", "https")
+                        or urlsplit(origin).netloc.lower() != request.url.netloc.lower()))
+    except ValueError:
+        mismatch = True
+    if request.headers.get("sec-fetch-site") in ("cross-site", "same-site") or mismatch:
+        raise AccountError("Please submit this form from Qerycel.", 403)
+
+
 def as_dict(user: User) -> dict:
     return {"full_name": user.full_name, "username": user.username, "email": user.email, "phone": user.phone,
             "location": user.location, "why": user.why, "email_verified": bool(user.email_verified)}
@@ -301,9 +329,12 @@ def signup(body: SignupIn, request: Request, response: Response, db: Session = D
     if current_user(request):
         return _err(AccountError("You're already logged in."))
     try:
+        _same_site(request)
         if body.website:
             raise AccountError("Please try again.")
         d = _clean(body)                  # a typo in the form doesn't use up the limit
+        if not body.terms_accepted:
+            raise AccountError("Please agree to the Terms and Privacy Policy.", field="terms_accepted")
         _limit(db, "signup-ip", client_ip(request))
         if db.scalar(select(User.id).where(User.email == d["email"])):
             raise AccountError("An account with this email already exists. Log in instead.", field="email")
@@ -315,7 +346,15 @@ def signup(body: SignupIn, request: Request, response: Response, db: Session = D
             visitor = secrets.token_urlsafe(24)
         user = User(**d, password_hash=hash_password(body.password), visitor_id=visitor)
         db.add(user)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if db.scalar(select(User.id).where(User.email == d["email"])):
+                raise AccountError("An account with this email already exists. Log in instead.", field="email")
+            if db.scalar(select(User.id).where(User.username == d["username"])):
+                raise AccountError("This username is taken. Try another.", field="username")
+            raise
         _start_session(db, user, request, response)
         try:
             send_code(db, user, "verify", client_ip(request))
@@ -334,6 +373,7 @@ def verify(body: CodeIn, request: Request, db: Session = Depends(get_db)):
         return _err(AccountError("Please log in first.", 401))
     user = db.get(User, user.id)
     try:
+        _same_site(request)
         if not user.email_verified:
             check_code(db, user, "verify", body.code)
             user.email_verified = True
@@ -352,6 +392,7 @@ def resend(request: Request, db: Session = Depends(get_db)):
     if user.email_verified:
         return {"ok": True, "already": True}
     try:
+        _same_site(request)
         send_code(db, user, "verify", client_ip(request))
         return {"ok": True}
     except AccountError as exc:
@@ -364,6 +405,7 @@ WRONG_LOGIN = "Wrong email/username or password."
 @router.post("/api/account/login")
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     try:
+        _same_site(request)
         try:
             _limit(db, "login-ip", client_ip(request))
         except AccountError as exc:
@@ -390,7 +432,11 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
             raise AccountError(WRONG_LOGIN, 401)
         user.failed_logins, user.locked_until = 0, None
         db.commit()
+        adopted = _adopt_guest(db, request, user)
         _start_session(db, user, request, response)
+        if adopted:
+            _new_guest_cookie(response)
+            response.delete_cookie("ge_prev")
         return {"ok": True, "user": as_dict(user)}
     except AccountError as exc:
         return _err(exc)
@@ -406,6 +452,10 @@ def _new_guest_cookie(response: Response) -> None:
 
 @router.post("/api/account/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    try:
+        _same_site(request)
+    except AccountError as exc:
+        return _err(exc)
     s = getattr(request.state, "user_session", None)
     if s is not None:
         from app.services import dbarea
@@ -418,6 +468,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
         db.commit()
     response.delete_cookie(SESSION_COOKIE)
     _new_guest_cookie(response)
+    response.delete_cookie("ge_prev")
+    response.delete_cookie("ge_since")
     return {"ok": True}
 
 
@@ -432,6 +484,7 @@ def me(request: Request):
 @router.post("/api/account/forgot")
 def forgot(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
     try:
+        _same_site(request)
         _limit(db, "forgot-ip", client_ip(request))
     except AccountError as exc:
         return _err(exc)
@@ -448,6 +501,7 @@ def forgot(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
 def reset(body: ResetIn, request: Request, response: Response, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     try:
+        _same_site(request)
         if user is None:
             raise AccountError("This code has expired. Ask for a new one.", field="code")
         _check_new_password(body.password, user.username, user.email)
@@ -479,3 +533,4 @@ def delete_account(db: Session, user_id: int, ip: str = "") -> int:
 
 def account_visitors(db: Session) -> set[str]:
     return set(db.scalars(select(User.visitor_id)))
+

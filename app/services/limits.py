@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.domain.models import UsageCounter
+from app.data import guest as guest_data
 
 
 class LimitReached(RuntimeError):
@@ -18,11 +19,11 @@ def _today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
-def _counter(db: Session, day: str, scope: str) -> UsageCounter:
+def _counter(db: Session, day: str, scope: str, initial: int = 0) -> UsageCounter:
     row = db.scalar(select(UsageCounter).where(UsageCounter.day == day, UsageCounter.scope == scope))
     if row:
         return row
-    row = UsageCounter(day=day, scope=scope, count=0)
+    row = UsageCounter(day=day, scope=scope, count=initial)
     db.add(row)
     try:
         db.commit()
@@ -97,3 +98,26 @@ def usage_today(db: Session, visitor_id: str) -> dict[str, int]:
     day = _today()
     rows = {r.scope: r.count for r in db.scalars(select(UsageCounter).where(UsageCounter.day == day))}
     return {"all": rows.get("all", 0), "visitor": rows.get(f"visitor:{visitor_id}", 0)}
+
+
+
+# A lifetime guest allowance, separate from daily provider and burst quotas.
+_GUEST_DAY = guest_data.GUEST_DAY
+GUEST_LIMIT_MESSAGE = "Save this and keep solving — create your free workspace"
+
+
+def guest_remaining(db: Session, visitor: str, settings: Settings) -> int:
+    return max(0, settings.guest_message_limit - guest_data.used(db, visitor))
+
+
+def reserve_guest(db: Session, visitor: str, settings: Settings) -> None:
+    row = _counter(db, _GUEST_DAY, f"guest:{visitor}", guest_data.used(db, visitor))
+    # Atomic even when two tabs send at once. Reserve before solving, never
+    # interrupt a response after it has been accepted.
+    accepted = guest_data.reserve(db, row.id, settings.guest_message_limit)
+    if not accepted:
+        raise LimitReached(GUEST_LIMIT_MESSAGE)
+
+
+def release_guest(db: Session, visitor: str) -> None:
+    guest_data.release(db, visitor)

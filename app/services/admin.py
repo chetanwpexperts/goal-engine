@@ -1,7 +1,7 @@
-"""The admin panel's data: who is using Goal Engine and how much, the enquiries, and what DBaba knows.
+"""The admin panel's data: who is using Qerycel and how much, the enquiries, and what DBaba knows.
 
 Every endpoint is the owner's only (the admin cookie, app/main.py); anyone else gets 404, as if nothing were here.
-Numbers are counted from what Goal Engine keeps anyway; the private DBaba workspace adds only per-day counts (app/services/usage.py).
+Numbers are counted from what Qerycel keeps anyway; the private DBaba workspace adds only per-day counts (app/services/usage.py).
 """
 
 import glob

@@ -166,15 +166,15 @@ def tell_owner(user: User, host: str, database: str, ip: str) -> None:
     """An email for every database connected, so a stolen login can't connect one quietly."""
     when = utcnow().strftime("%d %b %Y, %H:%M UTC")
     body = (f"Hi {user.full_name.split()[0] if user.full_name else ''},\n\n"
-            f"A database was just connected to your Goal Engine account:\n\n"
+            f"A database was just connected to your Qerycel account:\n\n"
             f"  Database: {database}\n  Server: {host}\n  When: {when}\n  From address: {ip or 'unknown'}\n\n"
             "If this was you, there's nothing to do.\n"
             "If it wasn't, change your password now (Log in > Forgot password) and change that database user's password too.\n\n"
-            "Goal Engine")
+            "Qerycel")
     try:
         m = accounts.mailer()
         if getattr(m, "configured", True):
-            m.send(user.email, "A database was connected to your Goal Engine account", body)
+            m.send(user.email, "A database was connected to your Qerycel account", body)
     except Exception:  # noqa: BLE001 - the connect itself already succeeded
         log.exception("Couldn't send the database-connected email")
 
@@ -190,7 +190,7 @@ def check_queue(db: Session, visitor_id: str) -> None:
     total = db.scalar(select(func.count()).select_from(ConnectorJob).join(Connector, Connector.id == ConnectorJob.connector_id)
                       .where(Connector.kind == "direct", *waiting))
     if total >= JOBS_WAITING_TOTAL:
-        raise DatabaseError("Goal Engine is busy right now. Please try again in a minute.")
+        raise DatabaseError("Qerycel is busy right now. Please try again in a minute.")
 
 
 # ---------------------------------------------------------------- endpoints

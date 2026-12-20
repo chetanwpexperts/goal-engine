@@ -1,4 +1,4 @@
-"""The enquiry form: people interested in Goal Engine (DBaba, Sheetu, the website checker, automation agents) tell us who
+"""The enquiry form: people interested in Qerycel (DBaba, Sheetu, the website checker, automation agents) tell us who
 they are and what they need. Each enquiry lands in the admin panel and emails the owner.
 
 Spam: our own picture captcha (app/services/captcha.py, no outside service), a hidden field bots fill, a minimum time on the
@@ -106,8 +106,8 @@ def notify(e: Enquiry, mailer, base_url: str) -> bool:
              f"Has an account: {'yes' if e.user_id else 'no'}", "", "Their message:", e.message or "-", "",
              f"All enquiries: {base_url}/admin#enquiries"]
     try:
-        mailer.send(to, f"Goal Engine enquiry · {e.name}{' · ' + e.company if e.company else ''}", "\n".join(lines),
-                    reply_to=e.email, from_name="Goal Engine")
+        mailer.send(to, f"Qerycel enquiry · {e.name}{' · ' + e.company if e.company else ''}", "\n".join(lines),
+                    reply_to=e.email, from_name="Qerycel")
         return True
     except Exception:  # noqa: BLE001 - the enquiry is saved either way
         log.exception("Couldn't send the enquiry email")

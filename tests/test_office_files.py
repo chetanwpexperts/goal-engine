@@ -48,7 +48,7 @@ def test_fix_makes_a_copy_and_lists_changes(tmp_path):
     assert ws["D3"].value == 1200
     assert ws["B2"].value == "Customer 2"
     assert ws["B4"].font.bold
-    assert wb["Changes by Goal Engine"].max_row > 10
+    assert wb["Changes by Qerycel"].max_row > 10
 
 
 def test_text_number_keeps_ids_and_phones():
@@ -124,7 +124,7 @@ def test_same_word_different_capitals_is_found_and_fixed(tmp_path):
     assert res["changes"]["fix_case"] == 2
     got = [c.value for c in load_workbook(out)["Messy"]["B"]][1:]
     assert got == ["Finance", "Finance", "Finance", "Sales", "Sales", "Sales", "IT"]
-    first = list(load_workbook(out)["Changes by Goal Engine"].iter_rows(values_only=True))[1]
+    first = list(load_workbook(out)["Changes by Qerycel"].iter_rows(values_only=True))[1]
     assert first[0].startswith("Capital/small letters")
 
 

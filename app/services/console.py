@@ -2,7 +2,7 @@
 
 What the server keeps, and what it never keeps:
 * Never kept: the queries typed and the rows they return. A query runs while the request is open and the rows go back
-  in the same reply. Nothing is written to Goal Engine's database, files, logs or learning feed. History lives only in
+  in the same reply. Nothing is written to Qerycel's database, files, logs or learning feed. History lives only in
   the developer's own browser tab.
 * Kept while connected: the connection details, encrypted (app/services/privacy_rules.py), so each query can open the database.
   They are wiped on Disconnect, after IDLE without typing or running anything, when the database area locks
@@ -224,7 +224,7 @@ def run(body: SqlIn, db: Session = Depends(get_db), visitor: str = Depends(_visi
     _touch(db, c)
     details = direct.decrypt(c.secret or "")
     if not direct._slots.acquire(timeout=15):
-        return _error("Goal Engine is busy running other queries. Please try again in a moment.", 503)
+        return _error("Qerycel is busy running other queries. Please try again in a moment.", 503)
     try:
         started = time.monotonic()
         try:
@@ -550,7 +550,7 @@ def ask(body: AskIn, db: Session = Depends(get_db), visitor: str = Depends(_visi
     try:
         blocks, engine = answer(text, c)
     except BusyError:
-        return _error("Goal Engine is busy running other checks. Please try again in a moment.", 503)
+        return _error("Qerycel is busy running other checks. Please try again in a moment.", 503)
     usage.count(db, "workspace_ask")
     return _reply({"blocks": blocks, "engine": engine, "connected": c is not None,
                    "seconds_left": _seconds_left(c) if c is not None else None})

@@ -220,7 +220,7 @@ class ExpertRequest(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     visitor_id: Mapped[str] = mapped_column(String(64), index=True)
     goal_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    topic: Mapped[str] = mapped_column(String(200))             # what Goal Engine understood (goal title)
+    topic: Mapped[str] = mapped_column(String(200))             # what Qerycel understood (goal title)
     intent: Mapped[str | None] = mapped_column(String(40), nullable=True)
     need: Mapped[str] = mapped_column(Text)                     # in the user's words
     name: Mapped[str] = mapped_column(String(80))
@@ -458,7 +458,7 @@ class DbConnectLog(Base):
 
 
 class Enquiry(Base):
-    """Someone interested in Goal Engine filled the enquiry form. Kept to reply to them; deleted on request or after
+    """Someone interested in Qerycel filled the enquiry form. Kept to reply to them; deleted on request or after
     a year (app/services/enquiry.py)."""
     __tablename__ = "enquiries"
 

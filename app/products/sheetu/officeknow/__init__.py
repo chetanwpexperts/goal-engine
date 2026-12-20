@@ -1,4 +1,4 @@
-"""Goal Engine's Microsoft brain: Excel, Word, PowerPoint, Outlook, OneDrive, Teams and Windows problems. No AI.
+"""Qerycel's Microsoft brain: Excel, Word, PowerPoint, Outlook, OneDrive, Teams and Windows problems. No AI.
 
 Plain JSON files, grown every night (docs/office-knowledge/README.md):
 

@@ -1,5 +1,5 @@
 """The full database audit on the website: the same read-only report as DBaba's own app (local/report.py), on a
-database connected to Goal Engine.
+database connected to Qerycel.
 
 * Typed details (direct): our server opens the database read-only and runs report.scan_conn on it, once.
 * A connector on the person's server: the connector only runs single read-only statements ("checks" jobs, up to 10 a

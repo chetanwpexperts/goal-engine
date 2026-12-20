@@ -82,7 +82,7 @@ def checks_memory():
 
 
 def scan_conn(conn, engine: str, db: dict, thresholds: dict | None = None, ram: int | None = None):
-    """Every check on an open connection (the local app's, Goal Engine's server-side one, or a connector's replay);
+    """Every check on an open connection (the local app's, Qerycel's server-side one, or a connector's replay);
     returns (items by section, server version)."""
     items: dict[str, list] = {k: [] for k, _ in SECTIONS}
     for _ in (1,):                              # (one pass; kept as a block so the checks read top to bottom)

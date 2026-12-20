@@ -52,7 +52,7 @@ def reserve_burst(db: Session, visitor_id: str, client_ip: str = "") -> None:
         if row.count >= most:
             raise LimitReached("You're sending messages very fast. Please wait a minute and try again."
                                if not row.scope.startswith("burst:all") else
-                               "Goal Engine is very busy right now. Please try again in a minute.")
+                               "Qerycel is very busy right now. Please try again in a minute.")
     for row, _ in rows:
         row.count += 1
     db.commit()

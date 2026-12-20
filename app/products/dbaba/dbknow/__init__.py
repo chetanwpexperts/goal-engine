@@ -1,4 +1,4 @@
-"""Goal Engine's own database knowledge: the 'brain' that lets the database agent solve problems without AI.
+"""Qerycel's own database knowledge: the 'brain' that lets the database agent solve problems without AI.
 
 Plain JSON files, grown a little every night from official documentation (see docs/db-knowledge/README.md):
 

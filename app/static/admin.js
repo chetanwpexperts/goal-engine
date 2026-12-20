@@ -1,4 +1,4 @@
-/* Goal Engine admin panel: overview, enquiries, people, expert requests, DBaba knowledge and learning.
+/* Qerycel admin panel: overview, enquiries, people, expert requests, DBaba knowledge and learning.
    Owner only (the admin cookie); every call answers 404 to anyone else. */
 (() => {
   "use strict";
@@ -158,7 +158,7 @@
       for (const i of e.interest) tags.append(el("span", "tag warn", i));
       for (const x of [e.role, e.team && `team ${e.team}`, e.user_id && "has an account", e.source && `from ${e.source}`]) if (x) tags.append(el("span", "tag", x));
       const acts = el("div", "acts");
-      const mail = el("a", null, e.email); mail.href = `mailto:${e.email}?subject=${encodeURIComponent("Goal Engine: your enquiry")}`; acts.append(mail);
+      const mail = el("a", null, e.email); mail.href = `mailto:${e.email}?subject=${encodeURIComponent("Qerycel: your enquiry")}`; acts.append(mail);
       if (e.phone) {
         const digits = e.phone.replace(/[^\d]/g, "");
         const wa = el("a", "wa", "WhatsApp"); wa.href = `https://wa.me/${digits.length === 10 ? "91" + digits : digits}`; wa.target = "_blank"; wa.rel = "noopener"; acts.append(wa);
@@ -231,7 +231,7 @@
       const acts = el("div", "acts");
       if (q.whatsapp) { const a = el("a", "wa", "WhatsApp"); a.href = q.whatsapp; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
       if (q.phone) { const a = el("a", null, q.phone); a.href = `tel:${q.phone}`; acts.append(a); }
-      if (q.email) { const a = el("a", null, q.email); a.href = `mailto:${q.email}?subject=${encodeURIComponent("Goal Engine: " + q.topic)}`; acts.append(a); }
+      if (q.email) { const a = el("a", null, q.email); a.href = `mailto:${q.email}?subject=${encodeURIComponent("Qerycel: " + q.topic)}`; acts.append(a); }
       const sel = el("select"); sel.setAttribute("aria-label", "Status");
       for (const s of ["new", "talking", "done", "spam"]) { const o = el("option", null, EXP[s]); o.value = s; o.selected = s === q.status; sel.append(o); }
       const saved = el("span", "saved");

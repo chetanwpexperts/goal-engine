@@ -3153,6 +3153,7 @@
   function openAccount(view, opts) {
     if (!view) view = me ? "me" : "signup";
     if (view === "me" && !me) view = "login";
+    if (!Object.hasOwn(ACC_VIEWS, view)) return;
     openDrawer(ACC_VIEWS[view](opts || {}));
     if (["signup", "login", "verify", "ready", "forgot", "reset"].includes(view)) {
       drawer.classList.add("account-screen");
@@ -3179,7 +3180,7 @@
     if (u && (u.classList.contains("folded") || u.classList.contains("open"))) { u.classList.toggle("open"); markFolded(); }
   });
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-account]");
+    const t = e.target.closest("button[data-account], a[data-account]");
     if (t) { e.preventDefault(); openAccount(t.dataset.account || undefined); }
   });
 

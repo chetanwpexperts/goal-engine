@@ -167,7 +167,8 @@ _SQLWORD = {"select", "from", "where", "and", "or", "not", "null", "set", "updat
             "on", "as", "in", "is", "by", "group", "order", "having", "limit", "true", "false", "now", "exists", "between",
             "like", "case", "when", "then", "else", "end", "distinct", "count", "sum", "max", "min", "avg", "the", "a", "an",
             "each", "every", "all", "one", "my", "our", "this", "that", "it", "them", "same", "table", "column", "row", "rows",
-            "for", "with", "to", "of", "only", "some", "any", "new", "old", "date", "year", "interval", "day", "using"}
+            "for", "with", "to", "of", "only", "some", "any", "new", "old", "date", "year", "interval", "day", "using",
+            "top", "percent", "ties"}
 
 
 def _word_ok(w: str) -> bool:

@@ -41,7 +41,8 @@ OPS = r"(=|<>|!=|<=|>=|<|>)"
 _STARTS = re.compile(r"(?:\bwhere|\band|\bor|\bnot|\(|\bon)\s*$", re.I)
 _ENDS = re.compile(r"^\s*(?:$|\)|;|\b(?:and|or|order|group|limit|having|union|offset|fetch|for|window|returning)\b)", re.I)
 NOT_COLUMN = {"null", "true", "false", "and", "or", "not", "case", "when", "then", "else", "end", "select", "from", "where", "date",
-              "interval", "current_date", "current_timestamp", "now", "exists", "in", "is", "like", "between", "distinct"}
+              "interval", "current_date", "current_timestamp", "now", "exists", "in", "is", "like", "between", "distinct",
+              "top", "percent", "ties"}
 
 
 def _C():

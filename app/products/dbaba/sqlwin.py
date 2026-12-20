@@ -205,7 +205,10 @@ def _items(s: str, sql: str, a: int, b: int) -> list[dict]:
         return []
     x, y = cl["select"]
     out = []
-    for off, part in C._split_top(text[x:y]):
+    for index, (off, part) in enumerate(C._split_top(text[x:y])):
+        if index == 0:
+            prefix, part = C._without_select_modifiers(part)
+            off += prefix
         t = part.strip()
         if not t:
             continue

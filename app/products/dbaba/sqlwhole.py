@@ -24,14 +24,14 @@ from __future__ import annotations
 import re
 from types import SimpleNamespace
 
-from app.products.dbaba.sqlcorrect import AGG, _clauses, _depths, _mask, _split_top
+from app.products.dbaba.sqlcorrect import AGG, _clauses, _depths, _mask, _split_top, _without_select_modifiers
 
 QREF = re.compile(r"\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b")
 SOURCE = re.compile(r"^\s*([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?([A-Za-z_]\w*))?\s*$", re.I)
 EQ = re.compile(r"^\s*\(?\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*\)?\s*$")
 CASE_CMP = re.compile(r"\b(upper|lower)\s*\(\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*\)\s*(not\s+)?(like|=)\s*('(?:[^']|'')*')", re.I)
 RESERVED = {"where", "join", "inner", "left", "right", "full", "cross", "on", "group", "order", "having", "limit", "natural",
-            "using", "union", "straight_join"}
+            "using", "union", "straight_join", "top", "percent", "ties"}
 
 
 def _f(kind, topic, en, hi, evidence, fix_en, fix_hi, applied=True) -> dict:
@@ -738,7 +738,10 @@ def _partial_group(q: str, out: dict, findings: list, assumptions: list, engine:
     gcols = {g.split(".")[-1] for g in gnorm}
     a, b = cl["select"]
     add, aggs = [], 0
-    for o, it in _split_top(s[a:b]):
+    for index, (o, it) in enumerate(_split_top(s[a:b])):
+        if index == 0:
+            prefix, it = _without_select_modifiers(it)
+            o += prefix
         raw = q[a + o:a + o + len(it)].strip()
         if AGG.search(it) and not _scalar_minmax(it):
             aggs += 1

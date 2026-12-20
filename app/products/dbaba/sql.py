@@ -10,7 +10,8 @@ from dataclasses import dataclass, field
 
 
 KEYWORDS = {"where", "on", "left", "right", "inner", "outer", "cross", "join", "group", "order", "limit",
-            "having", "union", "using", "set", "values", "select", "as", "natural", "straight_join"}
+            "having", "union", "using", "set", "values", "select", "as", "natural", "straight_join",
+            "top", "percent", "ties"}
 
 
 @dataclass

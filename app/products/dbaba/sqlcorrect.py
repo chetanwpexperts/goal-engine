@@ -18,7 +18,7 @@ recursive over partition rows range preceding following unbounded current row di
 binary unsigned signed char varchar int integer decimal date datetime time timestamp any some if ifnull coalesce
 nullif cast convert concat count sum avg min max lower upper trim substring round floor ceil abs length replace
 group_concat separator straight values set update delete insert into ignore duplicate key for share lock nowait skip
-locked window lateral""".split())
+locked window lateral top percent ties""".split())
 AGG = re.compile(r"\b(count|sum|avg|min|max|group_concat|string_agg|array_agg|bit_and|bit_or|std|stddev|variance)\s*\(", re.I)
 JOIN_RE = re.compile(r"\b(?:(natural)\s+)?(?:(left|right|full)(?:\s+outer)?\s+|(inner)\s+|(cross)\s+)?(join|straight_join)\b", re.I)
 CLAUSES = ["select", "from", "where", "group by", "having", "order by", "limit", "union", "for update", "window"]
@@ -135,6 +135,21 @@ def _split_top(text: str, sep: str = ",") -> list[tuple[int, str]]:
             last = i + 1
     parts.append((last, text[last:]))
     return parts
+
+
+def _without_select_modifiers(text: str) -> tuple[int, str]:
+    """Return the first SELECT expression without SQL Server's leading TOP clause.
+
+    The returned offset keeps callers' source positions exact.  TOP's count may be
+    a bare integer or a parenthesised expression; PERCENT and WITH TIES belong to
+    the clause too, not to the first output column.
+    """
+    m = re.match(
+        r"\s*(?:distinct\s+)?top\s*(?:\([^)]*\)|\d+)\s*(?:percent\s+)?(?:with\s+ties\s+)?",
+        text,
+        re.I,
+    )
+    return (m.end(), text[m.end():]) if m else (0, text)
 
 
 def _sources(s: str, dep, a: int, b: int) -> list[Source]:
@@ -1487,7 +1502,11 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
     has_sub = bool(re.search(r"\(\s*select\b", low))
     sel_a, sel_b = cl["select"]
     items = []
-    for off, txt in _split_top(s[sel_a:sel_b]):
+    for index, (off, txt) in enumerate(_split_top(s[sel_a:sel_b])):
+        prefix = 0
+        if index == 0:
+            prefix, txt = _without_select_modifiers(txt)
+            off += prefix
         t = txt.strip()
         if not t:
             continue

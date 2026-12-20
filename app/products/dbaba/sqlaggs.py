@@ -33,7 +33,7 @@ ANY_AGG = re.compile(r"\b(count|sum|avg|min|max|group_concat|string_agg|array_ag
 COMPARE = re.compile(r"<>|!=|<=|>=|(?<![<>!])=|<|>|\bis\b|\blike\b|\bin\b|\bbetween\b|\bregexp\b", re.I)
 NOT_COLS = set("""and or not null is in like between case when then else end as distinct true false interval asc desc over
 partition by order rows range groups unbounded preceding following current row filter where nulls first last exclude ties others
-no select from all""".split())
+no select from all top percent""".split())
 
 
 def _helpers():

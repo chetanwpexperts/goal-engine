@@ -36,6 +36,9 @@ class AIRouter:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "AIRouter":
+        # ENGINE_MODE=ml (the default and production): no outside AI at all, even if an old key is still in .env.
+        if settings.engine_mode != "ai":
+            return cls([])
         available = {
             "gemini": lambda: GeminiProvider(settings.gemini_api_key, settings.gemini_model, settings.ai_timeout_seconds,
                                    thinking=settings.gemini_thinking)

@@ -55,7 +55,7 @@ def test_http_error_raises_provider_error():
 
 
 def test_router_order_and_skips_missing_keys():
-    r = AIRouter.from_settings(Settings(gemini_api_key="", groq_api_key="g", ai_provider_order="gemini,groq"))
+    r = AIRouter.from_settings(Settings(engine_mode="ai", gemini_api_key="", groq_api_key="g", ai_provider_order="gemini,groq"))
     assert [p.name for p in r.providers] == ["groq"]
-    r = AIRouter.from_settings(Settings(gemini_api_key="a", groq_api_key="g", ai_provider_order="groq,gemini"))
+    r = AIRouter.from_settings(Settings(engine_mode="ai", gemini_api_key="a", groq_api_key="g", ai_provider_order="groq,gemini"))
     assert [p.name for p in r.providers] == ["groq", "gemini"]

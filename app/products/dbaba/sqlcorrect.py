@@ -137,6 +137,21 @@ def _split_top(text: str, sep: str = ",") -> list[tuple[int, str]]:
     return parts
 
 
+def _without_select_modifiers(text: str) -> tuple[int, str]:
+    """Return the first SELECT expression without SQL Server's leading TOP clause.
+
+    The returned offset keeps callers' source positions exact.  TOP's count may be
+    a bare integer or a parenthesised expression; PERCENT and WITH TIES belong to
+    the clause too, not to the first output column.
+    """
+    m = re.match(
+        r"\s*(?:distinct\s+)?top\s*(?:\([^)]*\)|\d+)\s*(?:percent\s+)?(?:with\s+ties\s+)?",
+        text,
+        re.I,
+    )
+    return (m.end(), text[m.end():]) if m else (0, text)
+
+
 def _sources(s: str, dep, a: int, b: int) -> list[Source]:
     body = s[a:b]
     bdep = dep[a:b]
@@ -1486,8 +1501,14 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
     nested_aliases |= {m.group(1).lower() for m in re.finditer(r"\)\s*(?:as\s+)?([A-Za-z_]\w*)", s, re.I) if m.group(1).lower() not in KW}
     has_sub = bool(re.search(r"\(\s*select\b", low))
     sel_a, sel_b = cl["select"]
+    select_modifier_size, _select_body = _without_select_modifiers(s[sel_a:sel_b])
+    select_modifier_end = sel_a + select_modifier_size
     items = []
-    for off, txt in _split_top(s[sel_a:sel_b]):
+    for index, (off, txt) in enumerate(_split_top(s[sel_a:sel_b])):
+        prefix = 0
+        if index == 0:
+            prefix, txt = _without_select_modifiers(txt)
+            off += prefix
         t = txt.strip()
         if not t:
             continue
@@ -1928,6 +1949,8 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
             for m in WORD.finditer(_no_subqueries(s[a0:b0])):
                 w = m.group(1)
                 wl = w.lower()
+                if clause == "select" and a0 + m.start() < select_modifier_end:
+                    continue                              # SQL Server TOP / PERCENT / WITH TIES, not output columns
                 before = s[a0:a0 + m.start()].rstrip().lower()
                 if wl in KW or before.endswith(" as") or before.endswith(".") or re.match(r"\s*\.", s[a0 + m.end():]):
                     continue

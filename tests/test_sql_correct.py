@@ -15,6 +15,51 @@ from tests.fuzz import sqlbugs
 BROKEN = (Path(__file__).parent / "data" / "broken_joins.sql").read_text()
 
 
+@pytest.mark.parametrize("top", ["TOP 5", "TOP (5)", "TOP 5 PERCENT", "TOP (5) WITH TIES"])
+@pytest.mark.parametrize("joined", [False, True])
+def test_sqlserver_top_clause_is_not_treated_as_a_column(top, joined):
+    if joined:
+        query = (f"SELECT {top} c.name FROM customers c JOIN orders o ON o.customer_id = c.id "
+                 "ORDER BY c.name")
+    else:
+        query = f"SELECT {top} c.name FROM customers c ORDER BY c.name"
+    result = sqlcorrect.check(query, engine="SQL Server")
+    assert result["corrected"] is None
+    assert not [f for f in result["findings"] if f["topic"] in ("alias", "column", "group_key")]
+
+
+def test_sqlserver_top_survives_where_to_having_repair():
+    query = ("SELECT TOP 5 c.name, SUM(o.amount) FROM customers c JOIN orders o ON o.customer_id=c.id "
+             "WHERE SUM(o.amount)>100 GROUP BY c.name")
+    result = sqlcorrect.check(query, engine="SQL Server")
+    assert result["corrected"] == ("SELECT TOP 5 c.name, SUM(o.amount) FROM customers c JOIN orders o ON o.customer_id=c.id "
+                                    "GROUP BY c.name HAVING SUM(o.amount)>100")
+    assert [(f["kind"], f["topic"]) for f in result["findings"]] == [("error", "where")]
+
+
+def test_ten_common_valid_sqlserver_queries_get_no_false_fixes():
+    queries = [
+        "SELECT TOP 10 id, name FROM customers ORDER BY id DESC",
+        "SELECT TOP (10) id, amount FROM orders ORDER BY amount DESC, id",
+        "SELECT TOP 10 PERCENT id, name FROM customers ORDER BY id",
+        "SELECT TOP (3) WITH TIES id, amount FROM orders ORDER BY amount DESC",
+        "SELECT DISTINCT TOP (5) city FROM customers WHERE city IS NOT NULL ORDER BY city",
+        ("WITH recent AS (SELECT TOP (5) id, customer_id FROM orders ORDER BY order_date DESC) "
+         "SELECT id, customer_id FROM recent"),
+        ("SELECT TOP (5) c.name, o.amount FROM customers c JOIN orders o ON o.customer_id = c.id "
+         "ORDER BY o.amount DESC"),
+        ("SELECT TOP (2) c.id, x.id FROM customers c CROSS APPLY "
+         "(SELECT TOP (1) o.id FROM orders o WHERE o.customer_id = c.id ORDER BY o.amount DESC) x ORDER BY c.id"),
+        ("SELECT c.name, SUM(o.amount) AS total FROM customers c JOIN orders o ON o.customer_id = c.id "
+         "GROUP BY c.name HAVING SUM(o.amount) > 100"),
+        "SELECT id, ISNULL(city, 'Unknown') AS city_name, DATEADD(DAY, 7, GETDATE()) AS next_week FROM customers",
+    ]
+    for query in queries:
+        result = analyze_sql(query, engine="SQL Server")["correct"]
+        assert result["corrected"] is None, (query, result)
+
+
+
 def test_every_kind_of_mistake_in_one_query_is_found():
     r = sqlcorrect.check(BROKEN)
     titles = " | ".join(f["title_en"] for f in r["findings"])

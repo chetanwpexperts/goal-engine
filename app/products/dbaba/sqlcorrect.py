@@ -1288,6 +1288,8 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
                         CHOSEN.reset(etok0)
             except Exception:  # noqa: BLE001 - the checker's own answer stands
                 pass
+            if not _SETTLING.get():
+                out = _settle(sql, out, intent, engine)
             etok = CHOSEN.set(engine) if engine is not None else None
             try:
                 from app.products.dbaba import sqlalts
@@ -1326,6 +1328,52 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
 
 
 _ALTS = contextvars.ContextVar("dbaba_alternatives", default=False)
+_SETTLING = contextvars.ContextVar("dbaba_settling", default=False)
+
+
+def _settle(sql: str, out: dict, intent: str, engine: str | None) -> dict:
+    """Our corrected SELECT, checked once more by the same checker: a fix one step makes can open the way to finishing
+    another (PostgreSQL: YEAR() becomes EXTRACT(YEAR FROM d), and only then can the date range replace it). Where the
+    second look only finishes fixes the answer already claims as done, that version is the answer, so a claimed fix is
+    really in it. Anything else the second look would change is left out (it would be a new change nobody explained),
+    and a second look that finds the corrected query can't run changes nothing."""
+    first = out.get("corrected")
+    if not first or first.strip() == sql.strip() or not re.match(r"\s*(select|with)\b", _mask(sql), re.I):
+        return out
+    claimed = {f.get("topic") for f in out.get("findings", []) if f.get("applied")}
+    if not claimed:
+        return out
+    tok, atok = _SETTLING.set(True), _ALTS.set(False)     # the whole answer again (whole-query fixes included), once
+    try:
+        again = check(first, intent=intent, engine=engine)
+    except Exception:  # noqa: BLE001 - the first answer stands
+        return out
+    finally:
+        _ALTS.reset(atok)
+        _SETTLING.reset(tok)
+    second = again.get("corrected")
+    if not second or second.strip() == first.strip() or any(f.get("kind") == "error" for f in again.get("findings", [])):
+        return out
+    finishing = {f.get("topic") for f in again.get("findings", []) if f.get("applied")}
+    if not finishing or not finishing <= claimed:
+        return out                                    # only the fixes the answer already claims are finished here
+    try:
+        still = check(second, _again=True, engine=engine)["findings"]
+    except Exception:  # noqa: BLE001
+        return out
+    if any(f.get("kind") == "error" for f in still):
+        return out
+    out = dict(out)
+    out["corrected"] = second
+    have = {f.get("topic") for f in out.get("findings", [])}
+    extra = [f for f in again.get("findings", []) if f.get("applied") and f.get("topic") not in have]
+    out["findings"] = list(out.get("findings", [])) + extra
+    if again.get("assumptions"):
+        seen = {a.get("en") for a in out.get("assumptions", []) if isinstance(a, dict)}
+        out["assumptions"] = list(out.get("assumptions", [])) + [a for a in again["assumptions"]
+                                                                  if not isinstance(a, dict) or a.get("en") not in seen]
+    out["left"] = again.get("left", out.get("left", []))
+    return out
 
 
 def _meaning_checks() -> set:

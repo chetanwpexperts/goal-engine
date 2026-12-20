@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noai, noimageai">
-  <title>Goal Engine: find the cause of every database problem</title>
-  <meta name="description" content="Goal Engine diagnoses database errors, slow SQL queries and spreadsheet problems in English, Hindi or Hinglish. It reads the query step by step, proves the cause on real MySQL, MariaDB and PostgreSQL engines, and gives a fix with Undo. Its own models, no outside AI service.">
+  <title>Goal Engine: describe your problem, get a solution</title>
+  <meta name="description" content="Describe a database error, a slow SQL query or a spreadsheet problem in English, Hindi or Hinglish. Goal Engine's own machine-learning models and tested knowledge find the cause, show the evidence and give the fix. No outside AI service.">
   <meta name="theme-color" content="#FFFFFF">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,8 +69,8 @@
     <section class="h-hero"><div class="wrap center">
       <div class="hero" id="hero">
         <a class="pill" href="/product#report"><b>New</b>The DBaba database health report →</a>
-        <h1 class="h1">Find the cause of every<br><span class="grad-text">database problem.</span></h1>
-        <p class="lead">Paste an error, a slow query or a spreadsheet problem, in English, Hindi or Hinglish. Goal Engine finds the cause, proves it on real database engines and gives a fix you can undo.</p>
+        <h1 class="h1">Describe your problem.<br><span class="grad-text">Get a solution.</span></h1>
+        <p class="lead">Paste a database error, a slow query, a spreadsheet or a Word file, in English, Hindi or Hinglish. Goal Engine finds the cause, shows the evidence and gives you the fix.</p>
       </div>
       <div id="composer-slot" class="composer-slot">
         <form id="composer" class="composer">
@@ -101,7 +101,7 @@
         </button>
       </section>
       <div id="scope" class="scope" hidden aria-live="polite"></div>
-      <p class="tiny h-note">Free to try · No sign-up · No outside AI service</p>
+      <p class="tiny h-note">Free to try · No sign-up · Its own models, no outside AI service</p>
       <div class="shot-frame h-shot"><img src="/static/img/shot-concept.webp" width="1920" height="1146" alt="Goal Engine answering 'what is a left join' with the explanation in the chat and a worked example beside it"></div>
     </div></section>
 
@@ -110,47 +110,97 @@
       <div class="works-row"><span>MySQL</span><span>MariaDB</span><span>PostgreSQL</span><span>SQLite</span><span>Excel</span><span>Word</span></div>
     </div></section>
 
-    <section class="band"><div class="wrap center">
-      <p class="kick">The problem</p>
-      <h2 class="h2">An error message tells you what failed, not why.</h2>
-      <div class="cards">
-        <article class="card"><span class="ic red"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg></span><h3>Errors without a reason</h3><p>"Duplicate entry", "deadlock", "access denied". The message is short and the real cause is somewhere else.</p></article>
-        <article class="card"><span class="ic red"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Slow queries nobody can explain</h3><p>The index exists, but the query still reads every row. Finding out why takes a senior DBA and an afternoon.</p></article>
-        <article class="card"><span class="ic red"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9.5 4v16M14 13l4 4M18 13l-4 4"/></svg></span><h3>Spreadsheets that break quietly</h3><p>A #REF! after one deleted column, totals that stop matching, numbers stored as text.</p></article>
-      </div>
-    </div></section>
-
-    <section class="band soft"><div class="wrap center">
-      <p class="kick">The solution</p>
-      <h2 class="h2">One place that finds the cause and proves it.</h2>
-      <div class="cards">
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg></span><h3>Understands your words</h3><p>Its own trained model reads English, Hindi and Hinglish, spelling slips included.</p><a class="more" href="/how-it-works">How it works →</a></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M9 13l2 2 4-4"/></svg></span><h3>Proves it on real engines</h3><p>Each answer is checked on MariaDB and PostgreSQL before you see it, and says how sure it is.</p><a class="more" href="/product">See the product →</a></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><h3>Watches your database</h3><p>Install DBaba on your server for a nightly health report. Read-only, and nothing leaves the machine.</p><a class="more" href="/self-hosted">Self-hosted →</a></article>
-      </div>
-    </div></section>
-
-    <section class="band"><div class="wrap">
-      <div class="center"><p class="kick">How it works</p><h2 class="h2">Three steps to the answer</h2></div>
+    <section class="band" id="how"><div class="wrap">
+      <div class="center"><p class="kick">How Goal Engine works</p><h2 class="h2">From your words to a tested solution.</h2></div>
       <div class="steps">
         <ol>
-          <li class="on"><b>Paste the problem</b><span>An error, a query, a question or a file, written the way you would tell a colleague.</span></li>
-          <li><b>Get the cause, with proof</b><span>The cause, the layer it comes from and the evidence, checked on a real engine.</span></li>
-          <li><b>Fix it, with Undo</b><span>See the change and the rows it touches first. Nothing runs without your approval.</span></li>
+          <li class="on"><b>Describe</b><span>Write the problem the way you would tell a colleague: an error, a query, a question or a file.</span></li>
+          <li><b>Understand</b><span>Goal Engine's own machine-learning model reads English, Hindi and Hinglish, spelling slips included, and works out what kind of problem it is.</span></li>
+          <li><b>Reason</b><span>The matching agent reads the query or file step by step and applies knowledge that was tested on real database engines before it went live.</span></li>
+          <li><b>Solve</b><span>You get the cause, the evidence and the fix. Spreadsheet fixes show the exact cells first and can be undone.</span></li>
         </ol>
-        <div class="shot-frame"><img src="/static/img/shot-error.webp" width="1920" height="1146" alt="DBaba explaining a duplicate-entry error with its cause, proof and fix" loading="lazy"></div>
+        <div class="shot-frame"><img src="/static/img/shot-error.webp" width="1920" height="1146" alt="DBaba explaining a duplicate-entry error with its cause, evidence and fix" loading="lazy"></div>
+      </div>
+    </div></section>
+
+    <section class="band soft" id="dbaba"><div class="wrap center">
+      <p class="kick">DBaba · databases</p>
+      <h2 class="h2">For MySQL, MariaDB and PostgreSQL.</h2>
+      <div class="cards">
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg></span><h3>Errors explained</h3><p>Paste an error such as 1062, a deadlock or "access denied". DBaba names the cause, where it comes from and the fix for your engine.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Slow and wrong queries</h3><p>It reads the query step by step, finds what keeps an index from being used or why rows go missing, and gives the corrected query.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg></span><h3>SQL from plain words</h3><p>Ask for a report in your own words. Joins, groups, top N per group and running totals, written for your database.</p></article>
+      </div>
+      <a class="more" href="/product#dbaba">More about DBaba →</a>
+    </div></section>
+
+    <section class="band" id="sheetu"><div class="wrap center">
+      <p class="kick">Sheetu · spreadsheets and Word documents</p>
+      <h2 class="h2">For Excel, CSV and Word files.</h2>
+      <div class="cards">
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9.5 4v16M14 13l4 4M18 13l-4 4"/></svg></span><h3>Broken formulas</h3><p>#REF!, #N/A and formulas that point at the wrong cells: which ones, and why they broke.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg></span><h3>Messy data</h3><p>Duplicate rows, totals that don't match and numbers stored as text, found cell by cell and fixed with Undo.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><h3>Word documents</h3><p>Upload a .docx and ask about its text and tables, or change it. You get a new version and the original stays as it was.</p></article>
+      </div>
+      <a class="more" href="/product#sheetu">More about Sheetu →</a>
+    </div></section>
+
+    <section class="band soft" id="evidence"><div class="wrap">
+      <div class="split2">
+        <div>
+          <p class="kick">Evidence-based reasoning</p>
+          <h2 class="h2">Tested knowledge, not guesses.</h2>
+          <ul class="list-check">
+            <li>Every database rule is reproduced on real MySQL, MariaDB and PostgreSQL engines in our lab before it goes live.</li>
+            <li>Thousands of generated test cases run on every change. A rule that raises a false alarm on a correct query is rejected.</li>
+            <li>Each answer shows why: the cause, the part of the query or file it comes from, and how sure it is.</li>
+            <li>The knowledge grows from official documentation and real problems, and only checked rules are added.</li>
+          </ul>
+        </div>
+<pre class="code-s"><span class="d"># you type</span>
+"mera query bahut slow chal rha"
+
+<span class="d"># it understands</span>
+slow query   <span class="g">0.91</span>
+lock wait    0.06
+error        0.03
+
+<span class="d"># then: read the query, apply tested rules</span></pre>
+      </div>
+    </div></section>
+
+    <section class="band" id="privacy"><div class="wrap center">
+      <p class="kick">Privacy and security</p>
+      <h2 class="h2">Your data stays yours.</h2>
+      <div class="cards">
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>No outside AI service</h3><p>Questions and files are handled by Goal Engine's own models on its own servers. Nothing is sent to an outside AI model.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Files are deleted</h3><p>An uploaded file is deleted an hour after you finish with it, and never kept longer than eight hours.</p></article>
+        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><h3>Delete everything</h3><p>One button removes all your data at once. Visitors inactive for 90 days are removed automatically.</p></article>
+      </div>
+      <a class="more" href="/privacy">Privacy and delete my data →</a>
+    </div></section>
+
+    <section class="band soft" id="faq"><div class="wrap">
+      <div class="center"><p class="kick">FAQ</p><h2 class="h2">Questions people ask</h2></div>
+      <div class="faq">
+        <details><summary>Does Goal Engine use a third-party AI?</summary><p>No. When you ask a question, Goal Engine uses its own machine-learning models and its own tested knowledge, running on its own servers. No outside AI model is called.</p></details>
+        <details><summary>How does it know the answer is right?</summary><p>The database knowledge is reproduced on real MySQL, MariaDB and PostgreSQL engines before it goes live, and every change to it must pass thousands of automated tests. Each answer also says how sure it is.</p></details>
+        <details><summary>Which databases and files does it work with?</summary><p>DBaba works with MySQL, MariaDB and PostgreSQL. Sheetu works with Excel, CSV and Word (.docx) files.</p></details>
+        <details><summary>Which languages can I write in?</summary><p>English, Hindi and Hinglish. Spelling slips are fine.</p></details>
+        <details><summary>Do I need an account?</summary><p>No. You can start solving right away. A free account keeps your agents and history in one place.</p></details>
+        <details><summary>What happens to my files and messages?</summary><p>Uploaded files are deleted within hours. You can delete all your data at any time from the Privacy page.</p></details>
       </div>
     </div></section>
 
     <section class="cta-band"><div class="wrap">
       <h2 class="h2">Start with your own problem.</h2>
       <p class="lead">Free to try, no sign-up. For your team or your servers, talk to us.</p>
-      <div class="row"><a class="btn-s pri" href="#hero" data-focus-input>Try it free</a><a class="btn-s sec" href="/enquiry?from=home-card">Talk to us</a></div>
+      <div class="row"><a class="btn-s pri" href="#hero" data-focus-input>Start solving</a><a class="btn-s sec" href="/enquiry?from=home-card">Talk to us</a></div>
     </div></section>
 
     <footer class="sfoot"><div class="wrap">
       <div class="cols">
-        <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Goal Engine</a><p class="blurb">Diagnostics for databases and spreadsheets, with its own models and no outside AI service.</p></div>
+        <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Goal Engine</a><p class="blurb">Machine-learning and knowledge-based problem solving for databases, spreadsheets and documents. No outside AI service.</p></div>
         <div><h4>Product</h4><ul><li><a href="/product#dbaba">DBaba</a></li><li><a href="/product#sheetu">Sheetu</a></li><li><a href="/product#report">Health report</a></li></ul></div>
         <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
         <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy &amp; delete my data</a></li></ul></div>

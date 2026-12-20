@@ -2325,7 +2325,7 @@ def learned_rules() -> list:
 
         out = []
         try:
-            for r in json.loads((Path(__file__).resolve().parents[1] / "knowledge" / "sql_rules" / "learned.json").read_text()):
+            for r in json.loads((Path(__file__).resolve().parents[2] / "knowledge" / "sql_rules" / "learned.json").read_text()):
                 if r.get("detect") and r.get("engines") and not _lab_trouble(r["engines"]):
                     try:
                         out.append({**r, "_rx": re.compile(r["detect"], re.I | re.S)})

@@ -101,7 +101,8 @@ def test_changes_come_with_a_preview_first():
 
 def test_unknown_concepts_are_said_honestly_and_kept_to_learn(client, ml_mode, verify_learning_account):
     verify_learning_account(client)
-    r = ask(client, "what is a tablespace in postgresql")      # (stored procedures were unknown here until night 5 taught them)
+    client.post("/api/new-chat")
+    r = say(client, "what is a tablespace in postgresql")      # (stored procedures were unknown here until night 5 taught them)
     assert r["relation"] == "concept" and "won't guess" in r["reply"] and not WRONG_PLACES.search(r["reply"])
     feed = client.get("/api/learning/feed").json() if False else None
     from app.core.db import _SessionLocal

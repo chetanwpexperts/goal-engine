@@ -432,7 +432,7 @@ class Brain:
         goal.title = short_title(text)
         _merge(goal, extract_all("general", text))
         turn = _next_step(goal, hi)
-        from app.products.dbaba.sqlwrite import FILE_RE
+        from app.engine.ml.filetalk import FILE_RE
         if FILE_RE.search(text):
             # They talk about a file of theirs but none came with the message: ask for it instead of guessing.
             turn.reply = ("File is message ke saath nahi aayi. Paperclip se apni Excel, CSV ya Word file jodo; "

@@ -306,8 +306,8 @@
   "engine_syntax": {
    "title_en": "Each database has its own syntax beyond standard SQL",
    "title_hi": "Har database ka standard SQL ke alawa apna syntax hai",
-   "rule_en": "SQL is the shared language, but each database adds its own words: MySQL/MariaDB have backtick names, LIMIT offset,count, IFNULL, GROUP_CONCAT, DATE_FORMAT; PostgreSQL has :: casts, ILIKE, DISTINCT ON, NULLS FIRST/LAST, string_agg; SQL Server has TOP n, [brackets], GETDATE(). A database refuses another one's words, so the answer depends on which database runs the query: name it, or DBaba reads it from the query.",
-   "rule_hi": "SQL sabki common language hai, par har database apne shabd jodta hai: MySQL/MariaDB mein backtick naam, LIMIT offset,count, IFNULL, GROUP_CONCAT; PostgreSQL mein :: cast, ILIKE, DISTINCT ON, NULLS FIRST/LAST; SQL Server mein TOP n, [brackets], GETDATE(). Ek database doosre ke shabd mana kar deta hai, isliye jawab is baat pe tika hai ki query kaunsa database chalayega.",
+   "rule_en": "SQL is the shared language, but each database adds its own words: MySQL/MariaDB have backtick names, LIMIT offset,count, IFNULL, GROUP_CONCAT, DATE_FORMAT; PostgreSQL has :: casts, ILIKE, DISTINCT ON, NULLS FIRST/LAST, string_agg; SQL Server has TOP n, [brackets], GETDATE(). A database refuses another one's words, so the answer depends on which database runs the query: name it, or DBaba reads it from the query. A misspelt keyword is refused by every database, whatever the dialect: in SELECT * FORM employee the word FORM is not FROM, so no table is named and the statement stops with a syntax error.",
+   "rule_hi": "SQL sabki common language hai, par har database apne shabd jodta hai: MySQL/MariaDB mein backtick naam, LIMIT offset,count, IFNULL, GROUP_CONCAT; PostgreSQL mein :: cast, ILIKE, DISTINCT ON, NULLS FIRST/LAST; SQL Server mein TOP n, [brackets], GETDATE(). Ek database doosre ke shabd mana kar deta hai, isliye jawab is baat pe tika hai ki query kaunsa database chalayega. Galat likha keyword har database mana kar deta hai, dialect koi bhi ho: SELECT * FORM employee mein FORM, FROM nahi hai, isliye koi table nahi bataya gaya aur query syntax error pe ruk jaati hai.",
    "topics": ["json", 
     "dialect",
     "update_join_syntax",
@@ -329,7 +329,8 @@
     "reserved_name",
     "varchar_length",
     "text_key",
-    "row_too_big"
+    "row_too_big",
+    "from_typo"
    ],
    "source": "https://www.postgresql.org/docs/current/features.html",
    "proven": [

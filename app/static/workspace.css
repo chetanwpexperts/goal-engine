@@ -69,7 +69,16 @@ body[data-account="member"] .turn-user { background:#f8eadf; color:#292521; }
 .guest-limit p { margin:0 0 12px;color:#625a55; }
 .guest-limit .acts { display:flex;flex-wrap:wrap; gap:10px; }
 .guest-limit button { min-height:44px; }
-body[data-auth-view]:not([data-auth-view=""]) .home, body[data-auth-view]:not([data-auth-view=""]) .stage { visibility:hidden; }
+/* Auth URLs are a separate screen: descendants cannot override display:none,
+   even when the guest marketing stylesheet explicitly shows its agent chips. */
+body[data-auth-view]:not([data-auth-view=""]) > :is(.bar, .home, .stage, .fineprint, #options) { display:none !important; }
+.auth-loading { display:none; }
+body[data-auth-view]:not([data-auth-view=""]):not(:has(#drawer:not([hidden]))) > .auth-loading {
+  display:grid; place-content:center; justify-items:center; text-align:center;
+  min-height:100vh; padding:24px; background:#faf7f4; color:#292521;
+}
+.auth-loading strong { font-size:28px; font-weight:700; }
+.auth-loading p { margin:12px 0 0; color:#615a55; }
 .account-screen { justify-content:center; align-items:start; padding:clamp(12px,4vh,44px) 16px; background:rgba(247,238,229,.96); overflow:auto; }
 .account-screen .drawer-inner { width:min(720px,100%); height:auto; max-height:none; min-height:0;
   margin:auto; padding:clamp(26px,5vw,50px); border:1px solid #e7dcd2; border-radius:22px;

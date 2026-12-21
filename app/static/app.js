@@ -38,7 +38,7 @@
   const optionsEl = $("#options");
   const wordcount = $("#wordcount");
   let currentGoalId = null;
-  let guestRemaining = null, guestFirstProblem = "", sending = false;
+  let guestRemaining = null, guestFirstProblem = body.dataset.guestProblem || "", sending = false;
   let queuedAttachment = null;
   const member = body.dataset.account === "member";
   const greeting = $("#workspace-greeting");
@@ -2786,9 +2786,11 @@
     box.replaceChildren(line);
     box.hidden = false;
   }
-  refreshStatus();
-  setInterval(refreshStatus, 30000);
-  document.addEventListener("visibilitychange", refreshStatus);
+  if (!body.dataset.authView) {
+    refreshStatus();
+    setInterval(refreshStatus, 30000);
+    document.addEventListener("visibilitychange", refreshStatus);
+  }
 
   // ---------------------------------------------------------------- home: the brain tiles and the living network
   // What each area can do today and what is still coming: said plainly before anyone starts
@@ -3206,7 +3208,10 @@
     }
     document.dispatchEvent(new CustomEvent("ge:account", { detail: user }));
   }
-  window.GE_meReady = api("/api/account/me").then((d) => { window.GE_dbSoon = d.db_connect === false; showMe(d.user); }).catch(() => {});
+  // Dedicated login/signup URLs already redirect members on the server.
+  // Do not let a late anonymous /me response overwrite a newly signed-in user.
+  window.GE_meReady = body.dataset.authView ? Promise.resolve() :
+    api("/api/account/me").then((d) => { window.GE_dbSoon = d.db_connect === false; showMe(d.user); }).catch(() => {});
   document.addEventListener("ge:dbarea", (e) => {
     if (e.detail === "soon") { window.GE_dbSoon = true; return; }
     if (e.detail === "verify") { openAccount("verify"); return; }
@@ -3765,6 +3770,11 @@
 
   // ---------------------------------------------------------------- start
   (async () => {
+    if (body.dataset.authView) {
+      setIdle();
+      openAccount(body.dataset.authView);
+      return;
+    }
     autosize();
     typeExamples();
     input.focus();
@@ -3772,12 +3782,6 @@
       const state = await api("/api/state");
       guestFirstProblem = state.guest_problem || "";
       if (typeof state.guest_remaining === "number") guestRemaining = state.guest_remaining;
-      if (body.dataset.authView) {
-        setIdle();
-        await window.GE_meReady;
-        openAccount(body.dataset.authView);
-        return;
-      }
       if (member && body.dataset.resumeGoal) {
         await openGoal(Number(body.dataset.resumeGoal));
         return;
@@ -3815,7 +3819,7 @@
         if (last && last._card) renderConcept(last._card, last);
         typeExamples();
       }
-    } catch (_) { if (body.dataset.authView) openAccount(body.dataset.authView); }
+    } catch (_) { /* The ordinary workspace can still be used. */ }
     showGuestLimit(guestRemaining);
     refreshCount();
   })();

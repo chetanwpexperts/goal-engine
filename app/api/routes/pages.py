@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.services import accounts
-from app.data.goals import all_goals
+from app.data.goals import all_goals, first_user_message
 
 from app.core.config import get_settings
 from app.core.paths import STATIC
@@ -126,6 +126,10 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
     if auth_view:
         page = page.replace('data-auth-view=""', f'data-auth-view="{auth_view}"')
         page = page.replace('data-next="/"', f'data-next="{safe_next(request.query_params.get("next", "/"))}"')
+        # The auth route already knows this visitor is a guest. Seed the existing
+        # signup prefill and resume hint without making the form wait for /api/state.
+        problem = first_user_message(db, request.state.visitor_id)
+        page = page.replace('data-guest-problem=""', f'data-guest-problem="{escape(problem, quote=True)}"', 1)
     return HTMLResponse(page, headers={"Cache-Control": "no-store", "Vary": "Cookie"})
 
 

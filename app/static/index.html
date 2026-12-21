@@ -20,8 +20,13 @@
   <script src="/static/nav.js" defer></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 </head>
-<body data-state="idle" data-account="guest" data-auth-view="" data-next="/" data-resume-goal="">
+<body data-state="idle" data-account="guest" data-auth-view="" data-next="/" data-resume-goal="" data-guest-problem="">
   <script>try { if (!document.body.dataset.authView && localStorage.getItem("ge_chat") === "1") document.body.dataset.state = "active"; } catch (e) {}</script>
+  <div class="auth-loading" role="status">
+    <strong>Qerycel</strong>
+    <p>Opening your workspace…</p>
+    <noscript><p>Enable JavaScript to sign in or <a href="/">return to Qerycel</a>.</p></noscript>
+  </div>
   <header class="bar">
     <a class="mark" href="/" aria-label="Qerycel">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>

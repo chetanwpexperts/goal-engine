@@ -3580,11 +3580,17 @@
       brand.href = "/";
       brand.append($(".bar .mark svg").cloneNode(true), el("strong", null, "Qerycel"));
       const top = el("header", "auth-top");
-      const parentBrand = el("a", "auth-parent", "ChetanBuilds");
-      parentBrand.href = "https://chetanbuilds.com";
-      const lockup = el("div", "auth-lockup");
-      lockup.append(parentBrand, el("span", "auth-separator", "/"), brand);
-      top.append(lockup);
+      // Standalone account pages share the guest header and its menu listeners.
+      if (body.dataset.authView && !member) {
+        const header = $(".bar");
+        drawer.querySelector(".drawer-inner").prepend(header);
+        for (const link of header.querySelectorAll(".guest-login, .guest-start")) {
+          if (link.pathname === "/" + view) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        }
+      } else {
+        top.append(brand);
+      }
       if (view === "signup" || view === "login") {
         const switcher = el("div", "auth-switch");
         const go = el("button", "auth-switch-btn", view === "signup" ? "Sign in" : "Create account");

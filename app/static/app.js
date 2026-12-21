@@ -154,10 +154,20 @@
   const slot = document.getElementById("composer-slot");
   if (slot && body.dataset.state === "idle") slot.appendChild(composerEl);
 
+  const voiceSwitch = $("#mic-lang");
+  const voiceMeta = voiceSwitch.parentElement;
+  const routingBar = $("#workspace-routing");
+  function placeVoice() {
+    if (member && body.dataset.state === "idle") routingBar.prepend(voiceSwitch);
+    else voiceMeta.append(voiceSwitch);
+  }
+  placeVoice();
+
   function setActive() {
     try { localStorage.setItem("ge_chat", "1"); } catch (_) { /* private mode: just no early chat view */ }
     if (body.dataset.state === "active" && composerEl.parentNode !== slot) return;
     body.dataset.state = "active";
+    placeVoice();
     document.body.insertBefore(composerEl, document.getElementById("options"));
     clearTimeout(typer);
     typeExamples();
@@ -166,6 +176,7 @@
     try { localStorage.removeItem("ge_chat"); } catch (_) { /* nothing to clear */ }
     if (body.dataset.state === "idle") return;
     body.dataset.state = "idle";
+    placeVoice();
     if (slot) slot.appendChild(composerEl);
     clearTimeout(typer);
     typeExamples();
@@ -2891,6 +2902,17 @@
   function accField(label, input, hint) {
     const l = el("label", "f"); l.append(el("span", null, label), input);
     if (hint) l.append(el("small", "hint", hint));
+    const fieldIcons = {
+      full_name: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"],
+      email: ["M3 5h18v14H3z", "m3 5 9 7 9-7"],
+      password: ["M5 10h14v11H5z", "M8 10V7a4 4 0 0 1 8 0v3", "M12 14v3"]
+    };
+    const kind = input.name === "family_name" ? "full_name" : input.name === "login" ? "email" : input.name;
+    if (Object.hasOwn(fieldIcons, kind)) {
+      l.classList.add("has-field-icon");
+      const glyph = el("span", "auth-field-icon"); glyph.setAttribute("aria-hidden", "true"); glyph.append(icon(fieldIcons[kind]));
+      l.append(glyph);
+    }
     return l;
   }
   function accInput(type, auto, name, max) {
@@ -2922,16 +2944,6 @@
       if (bad) { if (form._reveal) form._reveal(ex.data.field); bad.setAttribute("aria-invalid", "true"); bad.focus(); }
     } finally { form.removeAttribute("aria-busy"); }
   }
-  function accTabs(active) {
-    const row = el("div", "how acc-tabs");
-    for (const [k, label] of [["signup", "Create free account"], ["login", "Log in"]]) {
-      const b = el("button", "pill", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === active));
-      b.addEventListener("click", () => openAccount(k));
-      row.append(b);
-    }
-    return row;
-  }
-
   function steps(active) {
     const row = el("ol", "signup-steps");
     ["Your account", "About you", "Start solving"].forEach((name, i) => {
@@ -2961,7 +2973,7 @@
     const go = el("button", "btn go", "Continue"); go.type = "submit";
     const back = el("button", "btn", "Back"); back.type = "button";
     const err = el("p", "note err"); err.hidden = true; err.setAttribute("role", "alert");
-    const progress = el("div"); progress.append(steps(1));
+    const progress = el("div", "signup-progress"); progress.append(steps(1));
     const one = el("div", "signup-fields");
     const two = el("div", "signup-fields"); two.hidden = true;
     const strength = el("div", "strength", "Password strength: enter at least 10 characters");
@@ -2994,7 +3006,7 @@
     form._reveal = field => setStep(["full_name", "email", "password"].includes(field) ? 1 : 2);
     back.addEventListener("click", () => { err.hidden = true; setStep(1); f.full_name.focus(); });
     const actions = el("div", "signup-actions"); actions.append(back, go);
-    form.append(progress, one, two, trap, err, actions);
+    form.append(one, two, trap, err, actions);
     setStep(1);
     function validate(field, ok, message) {
       if (ok) return true;
@@ -3032,10 +3044,13 @@
       pill.append(tile.querySelector("svg").cloneNode(true), el("span", null, tile.classList.contains("xl") ? "Sheetu · Files" : "DBaba · Database"));
       agents.append(pill);
     }
-    agents.append(el("p", null, "One workspace for both agents."));
-    layout.append(form, agents);
+    const diagram = el("div", "agent-diagram");
+    diagram.append(el("span", "agent-connection"), el("span", "workspace-signal"));
+    diagram.setAttribute("aria-hidden", "true");
+    agents.append(diagram, el("p", null, "Your agents are ready."));
+    layout.append(progress, form, agents);
     return [el("h2", "acc-h", "Build your problem-solving workspace."),
-      el("p", "acc-sub", "One account for DBaba, Sheetu and everything you solve."), accTabs("signup"), layout];
+      el("p", "acc-sub", "One account for DBaba, Sheetu and everything you solve."), layout];
   }
 
   function loginView() {
@@ -3054,7 +3069,7 @@
         location.assign(guestFirstProblem ? "/?resume=1" : (body.dataset.next === "/?resume=1" ? "/?resume=1" : "/"));
       });
     });
-    return [el("h2", "acc-h", "Welcome back"), accTabs("login"), form];
+    return [el("h2", "acc-h", "Welcome back."), el("p", "acc-sub", "Pick up where you left off in your Qerycel workspace."), form];
   }
 
   function codeForm(onCode, label) {
@@ -3131,7 +3146,9 @@
   }
 
   function meView(opts) {
-    const out = [el("h2", "acc-h", opts && opts.welcome ? "You're all set" : `Hi, ${(me.full_name || "").split(" ")[0]}`)];
+    const first = (me.full_name || "").trim().split(/\s+/)[0];
+    const name = first ? first[0].toUpperCase() + first.slice(1) : "";
+    const out = [el("h2", "acc-h", opts && opts.welcome ? "You're all set" : name ? `Hi, ${name}` : "Your account")];
     if (!me.email_verified) {
       const b = el("button", "btn solid", "Confirm your email"); b.type = "button";
       b.addEventListener("click", () => openAccount("verify"));
@@ -3165,10 +3182,36 @@
       const brand = el("a", "account-brand");
       brand.href = "/";
       brand.append($(".bar .mark svg").cloneNode(true), el("strong", null, "Qerycel"));
-      drawerBody.prepend(brand);
+      const top = el("header", "auth-top");
+      const parentBrand = el("a", "auth-parent", "ChetanBuilds");
+      parentBrand.href = "https://chetanbuilds.com";
+      const lockup = el("div", "auth-lockup");
+      lockup.append(parentBrand, el("span", "auth-separator", "/"), brand);
+      top.append(lockup);
+      if (view === "signup" || view === "login") {
+        const switcher = el("div", "auth-switch");
+        const go = el("button", "auth-switch-btn", view === "signup" ? "Sign in" : "Create account");
+        go.type = "button";
+        go.addEventListener("click", () => openAccount(view === "signup" ? "login" : "signup"));
+        switcher.append(el("span", null, view === "signup" ? "Already have an account?" : "New to Qerycel?"), go);
+        top.append(switcher);
+      }
+      const intro = el("div", "auth-intro");
+      const introBrand = brand.cloneNode(true);
+      introBrand.className = "auth-intro-brand";
+      const signal = el("span", "workspace-signal"); signal.setAttribute("aria-hidden", "true");
+      intro.append(signal, introBrand);
+      if (heading && heading.parentNode === drawerBody) intro.append(heading);
+      const subtitle = drawerBody.querySelector(":scope > .acc-sub");
+      if (subtitle) intro.append(subtitle);
+      const content = el("div", "auth-content");
+      content.append(...drawerBody.childNodes);
+      const footer = el("footer", "auth-footer");
+      footer.append(el("p", null, "Own models · Tested knowledge · No outside AI"));
+      drawerBody.append(top, intro, content, footer);
     }
     const first = drawerBody.querySelector("input:not(.trap)");
-    if (first && view !== "verify") setTimeout(() => first.focus(), 30);
+    if (first && view !== "verify") { const heading = drawerBody.querySelector("h2"); if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); } }
   }
   window.GE_openAccount = openAccount;
   accountBtn.addEventListener("click", () => openAccount());

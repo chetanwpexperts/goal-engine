@@ -76,7 +76,7 @@ def enquiry_page() -> FileResponse:
 def greeting(name: str | None, hour: int) -> str:
     daypart = "morning" if hour < 12 else "afternoon" if hour < 17 else "evening"
     first = (name or "").split()
-    return f"Good {daypart}, {first[0]}." if first else f"Good {daypart}."
+    return f"Good {daypart}, {first[0][:1].upper() + first[0][1:]}." if first else f"Good {daypart}."
 
 
 def safe_next(value: str) -> str:
@@ -90,9 +90,9 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     if user:
         first = (user.full_name or "").split()
-        name = first[0] if first else ""
+        name = first[0][:1].upper() + first[0][1:] if first else ""
         hero = (
-            '<div class="hero workspace-hero" id="hero">'
+            '<div class="hero workspace-hero" id="hero"><span class="workspace-signal" aria-hidden="true"></span>'
             f'<h1 class="workspace-greeting" id="workspace-greeting" data-first-name="{escape(name, quote=True)}">'
             f'{escape(greeting(user.full_name, datetime.now().hour))}</h1>'
             '<p class="workspace-question">What should we solve?</p></div>'
@@ -101,13 +101,15 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
         goals = all_goals(db, user.visitor_id)[:3]
         cards = []
         for goal in goals:
-            cards.append(f'<a class="recent-chat" data-chat-id="{goal.id}" href="/?chat={goal.id}">{escape(goal.title)}</a>')
+            label = (goal.original_request or goal.title).strip() or goal.title
+            cards.append(f'<a class="recent-chat" data-chat-id="{goal.id}" href="/?chat={goal.id}">'
+                         f'<span class="recent-icon" aria-hidden="true"></span><span class="recent-label">{escape(label)}</span></a>')
         if cards:
             heading = "Continue where you left off"
         else:
             heading = "Try a problem"
             for prompt in ("Why is my SQL query slow?", "Find duplicate rows in my spreadsheet", "Explain a LEFT JOIN with an example"):
-                cards.append(f'<button type="button" class="recent-chat" data-example-prompt="{escape(prompt, quote=True)}">{escape(prompt)}</button>')
+                cards.append(f'<button type="button" class="recent-chat" data-example-prompt="{escape(prompt, quote=True)}"><span class="recent-icon" aria-hidden="true"></span><span class="recent-label">{escape(prompt)}</span></button>')
         recent = (f'<section class="workspace-recent" aria-labelledby="recent-heading"><h2 id="recent-heading">{heading}</h2>'
                   f'<div class="recent-grid">{"".join(cards)}</div></section>'
                   '<p class="workspace-trust">Own models · Tested knowledge · No outside AI</p>')

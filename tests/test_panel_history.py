@@ -20,6 +20,9 @@ def test_reopened_chat_has_times_for_each_answer(client, ml_mode):
     second = [x for x in runs if x["started_at"] <= answers[2]["at"]]
     assert len(first) == 1 and "NULL" in first[0]["summary"]
     assert len(second) == 2 and "users u" in second[0]["summary"]
+    # Original SQL is bound to the review, not the agent's later mutable input.
+    assert first[0]["result"]["reviewed_query"] == "SELECT * FROM users WHERE email = NULL"
+    assert second[0]["result"]["reviewed_query"] == "SELECT name FROM orders o, users u"
     state = client.get("/api/state").json()
     assert all("at" in m for m in state["messages"])
 

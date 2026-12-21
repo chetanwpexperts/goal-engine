@@ -257,6 +257,8 @@ def _run_website(inputs: dict) -> dict:
 def _run_sql(inputs: dict) -> dict:
     rec = inputs.get("engine_rule") or {}
     out = analyze_sql(inputs.get("query", ""), inputs.get("explain", ""), engine=rec.get("id") or None, said=inputs.get("said") or "")
+    # Keep the reviewed input with the run, not the mutable agent inputs, for the comparison UI.
+    out["reviewed_query"] = inputs.get("query", "")
     if rec:
         out["engine_rule"] = rec
         from app.products.dbaba.dbknow import engines

@@ -3585,18 +3585,24 @@
       brand.href = "/";
       brand.append($(".bar .mark svg").cloneNode(true), el("strong", null, "Qerycel"));
       const top = el("header", "auth-top");
-      // Standalone account pages share the guest header and its menu listeners.
-      if (body.dataset.authView && !member) {
+      // The dedicated guest pages use the shared header, not the overlay bar.
+      const fullPage = Boolean(body.dataset.authView && !member);
+      if (fullPage) {
         const header = $(".bar");
         drawer.querySelector(".drawer-inner").prepend(header);
-        for (const link of header.querySelectorAll(".guest-login, .guest-start")) {
-          if (link.pathname === "/" + view) link.setAttribute("aria-current", "page");
-          else link.removeAttribute("aria-current");
-        }
+        header.querySelector(".guest-login")?.remove();
+        const link = header.querySelector(".guest-start");
+        const signup = view === "signup" || (view !== "login" && body.dataset.authView === "signup");
+        link.classList.add("auth-page-switch");
+        link.href = (signup ? "/login" : "/signup") + (body.dataset.next === "/?resume=1" ? "?next=%2F%3Fresume%3D1" : "");
+        link.replaceChildren(
+          el("span", null, signup ? "Already have an account?" : "New to Qerycel?"),
+          el("strong", null, signup ? "Sign in" : "Create account")
+        );
       } else {
         top.append(brand);
       }
-      if (view === "signup" || view === "login") {
+      if (!fullPage && (view === "signup" || view === "login")) {
         const switcher = el("div", "auth-switch");
         const go = el("button", "auth-switch-btn", view === "signup" ? "Sign in" : "Create account");
         go.type = "button";
@@ -3608,7 +3614,7 @@
       const introBrand = brand.cloneNode(true);
       introBrand.className = "auth-intro-brand";
       const signal = el("span", "workspace-signal"); signal.setAttribute("aria-hidden", "true");
-      intro.append(signal, introBrand);
+      if (!fullPage) intro.append(signal, introBrand);
       if (heading && heading.parentNode === drawerBody) intro.append(heading);
       const subtitle = drawerBody.querySelector(":scope > .acc-sub");
       if (subtitle) intro.append(subtitle);
@@ -3616,7 +3622,8 @@
       content.append(...drawerBody.childNodes);
       const footer = el("footer", "auth-footer");
       footer.append(el("p", null, "Prama model · Tested knowledge · No outside AI"));
-      drawerBody.append(top, intro, content, footer);
+      if (!fullPage) drawerBody.append(top);
+      drawerBody.append(intro, content, footer);
     }
     const first = drawerBody.querySelector("input:not(.trap)");
     if (first && view !== "verify") { const heading = drawerBody.querySelector("h2"); if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); } }

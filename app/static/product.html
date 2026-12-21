@@ -6,34 +6,52 @@
   <meta name="robots" content="noai, noimageai">
   <title>Product · Qerycel</title>
   <meta name="description" content="DBaba for MySQL, MariaDB and PostgreSQL and Sheetu for Excel and Word: errors explained, slow queries, SQL from plain words, a full database health report.">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#FAF7F3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/inner-pages.css">
   <script src="/static/notice.js" defer></script>
   <script src="/static/nav.js" defer></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 </head>
-<body class="site">
+<body class="site inner-page product-page">
   <div class="site site-head"><header class="snav"><div class="wrap">
-    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Qerycel</a>
-    <nav class="snav-links" aria-label="Site"><a href="/product" aria-current="page">Product</a><a href="/how-it-works">How it works</a><a href="/self-hosted">Self-hosted</a></nav>
+    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><span class="inner-brand"><strong>Qerycel</strong><small>Query and cell intelligence</small></span></a>
+    <nav class="snav-links" aria-label="Site"><a href="/product" aria-current="page">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted">Self-hosted</a><a class="inner-mobile-contact" href="/enquiry?from=nav">Talk to us</a></nav>
     <a class="talk-s" aria-label="Talk to us" href="/enquiry?from=product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Talk to us</span></a>
+    <a class="inner-signin" href="/login">Sign in</a>
+    <a class="inner-start" href="/">Try free <span aria-hidden="true">→</span></a>
     <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
   </div></header></div>
   <main>
-    <section class="page-hero center"><div class="wrap">
-      <p class="kick">Product</p>
-      <h1 class="h1">Two agents. One for databases,<br>one for spreadsheets.</h1>
-      <p class="lead">DBaba works on MySQL, MariaDB and PostgreSQL. Sheetu works on Excel and Word files. Both explain the cause, show the proof and give a fix you can undo.</p>
-      <div class="shot-frame"><img src="/static/img/shot-query.webp" width="1920" height="1146" alt="DBaba writing a query from plain words, with the checked SQL beside the explanation"></div>
-      <p class="shot-cap">A real answer: a query written from plain words, checked before it is shown.</p>
+    <section class="page-hero"><div class="wrap inner-hero">
+      <div class="hero-copy">
+        <p class="kick">Product</p>
+        <h1 class="h1">Two specialists.<br><em>One workspace.</em></h1>
+        <p class="lead">DBaba works on MySQL, MariaDB and PostgreSQL. Sheetu works on Excel and Word files. See the cause, the evidence and a practical fix.</p>
+        <div class="inner-actions"><a class="btn-s pri" href="/">Start solving <span aria-hidden="true">→</span></a><a class="btn-s sec" href="#dbaba">Explore DBaba</a></div>
+        <div class="hero-links"><a href="#sheetu">Sheetu for files</a><a href="#report">Database health report</a></div>
+      </div>
+      <div class="product-specialists">
+        <a class="specialist-preview db-preview" href="#dbaba">
+          <div class="specialist-title"><span class="technical-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 3 14 3 14 0V6M5 12v6c0 3 14 3 14 0v-6"/></svg></span><div><h2>DBaba</h2><p>Database and SQL specialist</p></div><svg class="preview-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></div>
+          <div class="mini-code"><span>Example SQL</span><pre><code><b>SELECT</b> id, amount
+<b>FROM</b> orders
+<b>WHERE</b> status <b>IN</b> ('paid', 'shipped');</code></pre></div>
+        </a>
+        <a class="specialist-preview sheet-preview" href="#sheetu">
+          <div class="specialist-title"><span class="technical-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg></span><div><h2>Sheetu</h2><p>Spreadsheet and Word specialist</p></div><svg class="preview-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></div>
+          <div class="mini-sheet"><span>Example duplicate rows</span><table><thead><tr><th>Order</th><th>Customer</th><th>Amount</th></tr></thead><tbody><tr><td>ORD-01</td><td>Alex</td><td>1,200</td></tr><tr><td>ORD-02</td><td>Sam</td><td>800</td></tr><tr><td>ORD-01</td><td>Alex</td><td>1,200</td></tr></tbody></table></div>
+        </a>
+      </div>
     </div></section>
+    <div class="wrap"><div class="tech-strip"><strong>Works with</strong><span>MySQL</span><span>MariaDB</span><span>PostgreSQL</span><span>Excel</span><span>CSV</span><span>Word</span></div></div>
 
     <section class="band soft" id="dbaba"><div class="wrap">
       <p class="kick">DBaba · databases</p>
-      <h2 class="h2">From an error message to the real cause.</h2>
+      <h2 class="h2">From an error message<br>to the <em>real cause.</em></h2>
       <div class="cards">
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></span><h3>Errors explained</h3><p>Paste an error such as 1062, a deadlock or "access denied". DBaba names the cause, the layer it comes from and the fix for your engine.</p></article>
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></span><h3>Slow queries</h3><p>It reads the query step by step, finds what stops an index from being used and gives the rewritten query and the right index.</p></article>
@@ -54,7 +72,7 @@
         </div>
         <div class="shot-frame" style="margin:0"><img src="/static/img/shot-report.webp" width="1813" height="1124" alt="DBaba's health report on a test PostgreSQL database"></div>
       </div>
-      <table class="tbl">
+      <div class="report-table"><table class="tbl">
         <thead><tr><th>Section</th><th>What it checks</th></tr></thead>
         <tbody>
           <tr><td>Now</td><td>Connections against the limit, queries running over a minute, who waits on whom, deadlocks</td></tr>
@@ -66,12 +84,12 @@
           <tr><td>Security</td><td>Accounts that can change data, remote root, empty passwords, anonymous users, open network, old versions</td></tr>
           <tr><td>Server</td><td>Version and support status</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </div></section>
 
     <section class="band soft" id="sheetu"><div class="wrap">
       <p class="kick">Sheetu · Excel and Word</p>
-      <h2 class="h2">Spreadsheets that stopped adding up.</h2>
+      <h2 class="h2">Spreadsheets that<br><em>stopped adding up.</em></h2>
       <div class="cards">
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg></span><h3>Broken formulas</h3><p>#REF!, #N/A and formulas that point at the wrong cells: which ones, and why they broke.</p></article>
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/></svg></span><h3>Messy data</h3><p>Duplicate rows, totals that don't match and numbers stored as text, shown cell by cell.</p></article>
@@ -81,7 +99,7 @@
 
     <section class="band"><div class="wrap">
       <p class="kick">Example</p>
-      <h2 class="h2">What an answer looks like</h2>
+      <h2 class="h2">What an answer <em>looks like.</em></h2>
       <div class="ex">
         <div>
           <p class="lab">Question</p>
@@ -106,10 +124,10 @@ WHERE status = 'paid' OR 'shipped';</code></pre>
   </div></section>
   <footer class="sfoot"><div class="wrap">
     <div class="cols">
-      <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Qerycel</a><p class="blurb">Diagnostics for databases and spreadsheets, with its own models and no outside AI service.</p></div>
+      <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><span class="inner-brand"><strong>Qerycel</strong><small>Query and cell intelligence</small></span></a><p class="blurb">Diagnostics for databases and spreadsheets, with its own models and no outside AI service.</p></div>
       <div><h4>Product</h4><ul><li><a href="/product#dbaba">DBaba</a></li><li><a href="/product#sheetu">Sheetu</a></li><li><a href="/product#report">Health report</a></li></ul></div>
-      <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy</a></li></ul></div>
+      <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it learns</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
     </div>
     <div class="base"><span>© 2026 Qerycel</span><span>Please don't type passwords or card numbers into the chat.</span></div>
   </div></footer>

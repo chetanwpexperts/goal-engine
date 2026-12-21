@@ -6,34 +6,42 @@
   <meta name="robots" content="noai, noimageai">
   <title>Self-hosted · Qerycel</title>
   <meta name="description" content="Install DBaba on your own server: Linux, Docker, Windows, cPanel, desktop app, command line and API. Read-only, 127.0.0.1 only, nothing leaves the server.">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#FAF7F3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/inner-pages.css">
   <script src="/static/notice.js" defer></script>
   <script src="/static/nav.js" defer></script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 </head>
-<body class="site">
+<body class="site inner-page self-hosted-page">
   <div class="site site-head"><header class="snav"><div class="wrap">
-    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Qerycel</a>
-    <nav class="snav-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it works</a><a href="/self-hosted" aria-current="page">Self-hosted</a></nav>
+    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><span class="inner-brand"><strong>Qerycel</strong><small>Query and cell intelligence</small></span></a>
+    <nav class="snav-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted" aria-current="page">Self-hosted</a><a class="inner-mobile-contact" href="/enquiry?from=nav">Talk to us</a></nav>
     <a class="talk-s" aria-label="Talk to us" href="/enquiry?from=self-hosted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Talk to us</span></a>
+    <a class="inner-signin" href="/login">Sign in</a>
+    <a class="inner-start" href="/">Try free <span aria-hidden="true">→</span></a>
     <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
   </div></header></div>
   <main>
-    <section class="page-hero center"><div class="wrap">
-      <p class="kick">Self-hosted</p>
-      <h1 class="h1">Run DBaba on your own server.</h1>
-      <p class="lead">Install it next to your database. It connects with a read-only account, scans every night and keeps everything on your machine.</p>
-      <div class="shot-frame"><img src="/static/img/shot-report.webp" width="1813" height="1124" alt="DBaba's own screen showing a health report"></div>
-      <p class="shot-cap">DBaba's own screen on a test PostgreSQL database.</p>
+    <section class="page-hero"><div class="wrap inner-hero">
+      <div class="hero-copy"><p class="kick">Self-hosted</p>
+        <h1 class="h1">Your server.<br><em>Your database.</em></h1>
+        <p class="lead">Run DBaba next to your database. It connects with a read-only account, scans every night and keeps everything on your machine.</p>
+        <div class="inner-actions"><a class="btn-s pri" href="/enquiry?from=self-hosted">Talk to us <span aria-hidden="true">→</span></a><a class="btn-s sec" href="#install">Installation options</a></div>
+        <div class="hero-links"><span>Read-only account</span><span>127.0.0.1 only</span><span>No outside AI</span></div>
+      </div>
+      <figure class="host-preview"><figcaption>DBaba on your infrastructure</figcaption><div class="host-boundary"><p>Your server · Local boundary</p><div class="host-flow"><div><strong>DBaba</strong><small>Local checks</small></div><span aria-hidden="true">⇄</span><div><strong>Database</strong><small>Read-only connection</small></div></div><div class="host-terminal"><small>Example command</small><pre><code><b>$</b> dbaba status
+connected   postgresql · read-only
+
+<b>$</b> dbaba report</code></pre></div></div><p class="host-note">Local access. Findings and reports stay on your server.</p></figure>
     </div></section>
 
-    <section class="band soft"><div class="wrap">
+    <section class="band soft" id="install"><div class="wrap">
       <p class="kick">Install</p>
-      <h2 class="h2">Every way in.</h2>
+      <h2 class="h2">Install where <em>you work.</em></h2>
       <div class="cards">
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><h3>Linux installer</h3><p>One command on Ubuntu, Debian or AlmaLinux. Tested on clean machines for each.</p></article>
         <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><h3>Docker</h3><p>One container, its port published on the host's 127.0.0.1 only.</p></article>
@@ -44,11 +52,15 @@
       </div>
     </div></section>
 
+    <section class="band report-feature"><div class="wrap split2">
+      <div><p class="kick">Health report</p><h2 class="h2">See what your database <em>needs.</em></h2><p class="lead">Review DBaba's health report and investigate findings on your own infrastructure.</p><div class="inner-actions"><a class="btn-s sec" href="/product#report">Explore the health report</a></div></div>
+      <figure class="report-figure"><div class="shot-frame"><img src="/static/img/shot-report.webp" width="1813" height="1124" alt="DBaba's own screen showing a health report"></div><figcaption class="shot-cap">DBaba's own screen on a test PostgreSQL database.</figcaption></figure>
+    </div></section>
     <section class="band"><div class="wrap">
       <div class="split2">
         <div>
           <p class="kick">Security</p>
-          <h2 class="h2">Built to sit next to production.</h2>
+          <h2 class="h2">Built to sit next to <em>production.</em></h2>
           <ul class="list-check">
             <li>Listens on 127.0.0.1 only and refuses unknown host names.</li>
             <li>Connects with a read-only database account; it tells you if the account can change data.</li>
@@ -75,10 +87,10 @@
   </div></section>
   <footer class="sfoot"><div class="wrap">
     <div class="cols">
-      <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Qerycel</a><p class="blurb">Diagnostics for databases and spreadsheets, with its own models and no outside AI service.</p></div>
+      <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><span class="inner-brand"><strong>Qerycel</strong><small>Query and cell intelligence</small></span></a><p class="blurb">Diagnostics for databases and spreadsheets, with its own models and no outside AI service.</p></div>
       <div><h4>Product</h4><ul><li><a href="/product#dbaba">DBaba</a></li><li><a href="/product#sheetu">Sheetu</a></li><li><a href="/product#report">Health report</a></li></ul></div>
-      <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy</a></li></ul></div>
+      <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it learns</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
     </div>
     <div class="base"><span>© 2026 Qerycel</span><span>Please don't type passwords or card numbers into the chat.</span></div>
   </div></footer>

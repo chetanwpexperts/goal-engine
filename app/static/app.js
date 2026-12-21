@@ -2100,13 +2100,41 @@
     return ((say ? say.textContent : box.textContent) || "").trim();
   }
   function gistOf(box) {
+    return gistText(sayOf(box));
+  }
+  function gistText(text) {
+    let first = text.split("\n", 1)[0].trim();
+    let m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(?:I just need one thing|Bas ek cheez chahiye): (.+?)\.?$/);
+    if (m) return m[2].replace(/^(the|your)\s+/i, "").replace(/^./, (c) => c.toUpperCase()) +
+      (lastLang !== "en" ? " chahiye" : " needed");
+    m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(.*)$/);
+    if (m) first = `${m[1]}${m[2] ? `. ${m[2]}` : ""}`;
+    first = first.replace(/:\s*$/, "");
+    m = first.match(/^(\d+) to check$/);
+    if (m) first = lastLang !== "en" ? `${m[1]} cheez check karni hai` : `${m[1]} ${m[1] === "1" ? "thing" : "things"} to check`;
+    const more = text.split("\n").filter((l) => /^\s*[-•]\s/.test(l)).length;
+    if (/^Fixed \d+ mistakes?$/.test(first) && /\nAlso improved:/.test(text)) {
+      const after = text.split(/\nAlso improved:\n/)[1] || "";
+      const n = (after.split(/\n(?!\s*[-•]\s)/)[0].match(/^\s*[-•]\s/gm) || []).length;
+      if (n) first += lastLang !== "en" ? `, aur ${n} sudhaar` : `, improved ${n} more`;
+    } else if (!more && first.length < 3) first = "";
+    return first.length > 64 ? `${first.slice(0, 62).replace(/\s+\S*$/, "")}\u2026` : first;
+  }
+  function previewOf(box) {
     if (box.getAttribute("aria-busy") === "true") return "Understanding · Checking · Solving";
     const say = box.querySelector(".say");
     const text = say ? [...say.children].map(n =>
       n.classList.contains("code") ? "Code in workspace" :
       n.matches("ul") ? [...n.children].map(li => "• " + li.textContent.trim()).join("\n") :
       n.textContent.trim()).filter(Boolean).join("\n") : sayOf(box);
-    return text.length > 360 ? text.slice(0, 357).replace(/\s+\S*$/, "") + "…" : text;
+    // Keep the short, actionable summary when the answer has a known status heading.
+    // The rest of the reply stays visible; the complete answer is in the workspace.
+    const first = text.split("\n", 1)[0].trim();
+    const summary = gistText(text);
+    const concise = /^(?:\d+ to check:?|Fixed \d+ mistakes?:?)$/.test(first) ||
+      /^(?:Here's what I'll do|Main ye karunga): [^.]+\.\s*(?:I just need one thing|Bas ek cheez chahiye): .+?\.?$/.test(first);
+    const preview = concise && summary ? summary + text.slice(first.length) : text;
+    return preview.length > 360 ? preview.slice(0, 357).replace(/\s+\S*$/, "") + "…" : preview;
   }
   // an answer waits on the person when it asks for something (a missing input, a question at its end)
   function waitsOnYou(box) {
@@ -2125,7 +2153,7 @@
     if (who === "Sheetu") s.classList.add("sheetu");
     const content = el("span", "stub-body");
     const label = busy ? T(hi, "Kaam jaari hai", "Working…") : box.classList.contains("error") ? "Qerycel · Error" : who + (wait ? " · " + T(hi, "Aapka jawab chahiye", "Needs your reply") : "");
-    content.append(el("span", "stub-kind", label), el("span", "stub-gist", gistOf(box) || T(hi, "Jawab dekho", "See the answer")));
+    content.append(el("span", "stub-kind", label), el("span", "stub-gist", previewOf(box) || T(hi, "Jawab dekho", "See the answer")));
     const go = el("span", "stub-go");
     go.append(el("span", "go-view", T(hi, "Dekho →", "Show solution →")), el("span", "go-on", T(hi, "Dikh raha hai", "Showing solution →")));
     content.append(go);

@@ -74,3 +74,43 @@ def test_the_chat_marker_says_what_the_answer_did_in_plain_words():
     assert out[2] == ["Fixed 1 mistake, improved 3 more", False]
     assert out[3][1] is True and out[3][0].startswith("Excel Report")
     assert all(not g.endswith(":") for g, _w in out)
+
+
+def test_premium_preview_keeps_actionable_summary_and_readable_details():
+    """The richer card preview should keep the original summary without copying SQL code."""
+    import json
+    import re
+    import subprocess
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "app" / "static" / "app.js").read_text(encoding="utf-8")
+    src = re.search(r"  function sayOf\(box\) \{.*?\n  function stubFor\(", js, re.S).group(0)[:-len("  function stubFor(")]
+    prog = r"""
+const lastLang = "en";
+""" + src + r"""
+const item = (textContent, kind = "p", children = []) => ({
+    textContent, children, classList: { contains: (name) => name === kind },
+    matches: (name) => name === kind
+});
+const box = (children, busy = false) => ({
+    getAttribute: (name) => name === "aria-busy" && busy ? "true" : null,
+    querySelector: () => ({ children, textContent: children.map(n => n.textContent).join("\n") })
+});
+const out = [
+    previewOf(box([item("Here's what I'll do: SQL Query Checker. I just need one thing: the SQL query.")])),
+    previewOf(box([item("1 to check:"), item("WHERE cancels the LEFT JOIN")])),
+    previewOf(box([item("Fixed 1 mistake:"), item("", "ul", [item("untied join")]),
+        item("Also improved:"), item("", "ul", [item("YEAR() on a column"), item("SELECT *")]),
+        item("SELECT secret", "code")])),
+    previewOf(box([item("A detailed explanation ".repeat(40))])),
+    previewOf(box([], true))
+];
+process.stdout.write(JSON.stringify(out));
+"""
+    out = json.loads(subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True, timeout=30).stdout)
+    assert out[0] == "SQL query needed"
+    assert out[1] == "1 thing to check\nWHERE cancels the LEFT JOIN"
+    assert out[2].startswith("Fixed 1 mistake, improved 2 more\n• untied join")
+    assert "Code in workspace" in out[2] and "SELECT secret" not in out[2]
+    assert len(out[3]) <= 360 and out[3].endswith("…")
+    assert out[4] == "Understanding · Checking · Solving"

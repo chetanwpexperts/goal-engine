@@ -2902,6 +2902,17 @@
   function accField(label, input, hint) {
     const l = el("label", "f"); l.append(el("span", null, label), input);
     if (hint) l.append(el("small", "hint", hint));
+    const fieldIcons = {
+      full_name: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"],
+      email: ["M3 5h18v14H3z", "m3 5 9 7 9-7"],
+      password: ["M5 10h14v11H5z", "M8 10V7a4 4 0 0 1 8 0v3", "M12 14v3"]
+    };
+    const kind = input.name === "family_name" ? "full_name" : input.name === "login" ? "email" : input.name;
+    if (Object.hasOwn(fieldIcons, kind)) {
+      l.classList.add("has-field-icon");
+      const glyph = el("span", "auth-field-icon"); glyph.setAttribute("aria-hidden", "true"); glyph.append(icon(fieldIcons[kind]));
+      l.append(glyph);
+    }
     return l;
   }
   function accInput(type, auto, name, max) {

@@ -123,3 +123,24 @@ def test_real_classification_not_fake(client, ml_mode, monkeypatch):
         m = db.scalar(select(Message).where(Message.role == "user").order_by(Message.id.desc()).limit(1))
         assert m.intent and m.confidence is not None
         assert c == {"label": m.intent.replace("_"," "), "confidence": m.confidence}
+
+
+def test_solution_workspace_reuses_the_existing_chat_and_agent_controls(client, mail):
+    for signed_in in (False, True):
+        if signed_in:
+            assert signup(client, n=89).status_code == 200
+        page = BeautifulSoup(client.get("/").text, "html.parser")
+        assert page.select_one('.stage[data-pane="conversation"]')
+        assert page.select_one("#conversation-panel #thread")
+        assert page.select_one("#conversation-panel #conversation-dock")
+        assert [b["data-workspace-view"] for b in page.select("[data-workspace-view]")] == [
+            "solution", "logic", "actions"
+        ]
+        assert page.select_one('#machine[data-view="solution"] #answers')
+        assert page.select_one("#machine #agents")
+        assert page.select_one("#machine #workspace-logic").has_attr("hidden")
+        assert len(page.select("#composer")) == len(page.select("#options")) == 1
+        assert {b["aria-controls"] for b in page.select("[data-pane-button]")} == {
+            "conversation-panel", "machine"
+        }
+        assert bool(page.select_one(".h-works")) != signed_in

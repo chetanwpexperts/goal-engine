@@ -77,7 +77,7 @@
   function agentTitle(a) {
     const h = el("h2");
     const who = AGENT_NAMES[a.recipe];
-    if (who) h.append(el("span", "agent-tag", who));
+    if (who) h.append(el("span", "agent-tag" + (who === "Sheetu" ? " sheetu-tag" : ""), who));
     h.append(document.createTextNode(a.name || ""));
     return h;
   }
@@ -108,7 +108,7 @@
 
   function typeExamples() {
     clearTimeout(typer);
-    if (body.dataset.state !== "idle") { ghost.textContent = input.value ? "" : (lastLang === "en" ? "Anything else? Type or speak" : "Aur kuch? Likho ya bolo"); return; }
+    if (body.dataset.state !== "idle") { ghost.textContent = input.value ? "" : (lastLang === "en" ? "Ask a follow-up…" : "Aur kuch? Likho ya bolo"); return; }
     if (member) { ghost.textContent = input.value ? "" : "Describe a database problem, paste SQL, or upload a file…"; return; }
     if (reduceMotion) { ghost.textContent = input.value ? "" : EXAMPLES[0]; return; }
     let i = 0, n = 0, deleting = false;
@@ -165,10 +165,11 @@
 
   function setActive() {
     try { localStorage.setItem("ge_chat", "1"); } catch (_) { /* private mode: just no early chat view */ }
-    if (body.dataset.state === "active" && composerEl.parentNode !== slot) return;
+    if (body.dataset.state === "active" && composerEl.parentNode === $("#conversation-dock")) return;
     body.dataset.state = "active";
     placeVoice();
-    document.body.insertBefore(composerEl, document.getElementById("options"));
+    $("#conversation-dock").append(optionsEl, composerEl);
+    setPane("conversation");
     clearTimeout(typer);
     typeExamples();
   }
@@ -178,6 +179,7 @@
     body.dataset.state = "idle";
     placeVoice();
     if (slot) slot.appendChild(composerEl);
+    document.body.insertBefore(optionsEl, $("#fineprint"));
     clearTimeout(typer);
     typeExamples();
   }
@@ -211,7 +213,7 @@
     // the tap row floats above the input box: keep that much room under the conversation, so it never covers the last answer
     const room = optionsEl.hidden ? 0 : optionsEl.offsetHeight + 16;
     document.documentElement.style.setProperty("--opts", `${room}px`);
-    if (room) window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+    if (room && body.dataset.state === "active") thread.scrollTop = thread.scrollHeight;
   }
 
   // ---------------------------------------------------------------- thread
@@ -321,7 +323,7 @@
     const t = [];
     const c = data.classification;
     if (c && typeof c.confidence === "number" && c.confidence >= 0 && c.confidence <= 1 && c.label) {
-      t.push(`${c.label} · ${Math.round(c.confidence * 100)}%`);
+      t.push(`Intent: ${c.label} · ${Math.round(c.confidence * 100)}%`);
     }
     if (data.goal) {
       t.push(hi ? `${data.goal.detected_language || "Hinglish"} samjha` : `Understood (${data.goal.detected_language || "English"})`);
@@ -338,6 +340,7 @@
   function renderUnderstood(goal) {
     const box = $("#understood");
     box.replaceChildren();
+    $("#conversation-title").textContent = goal?.title || "Your problem-solving session";
     if (!goal) { box.hidden = true; return; }
     box.hidden = false;
     box.append(el("span", "fact goal", goal.title));
@@ -381,6 +384,12 @@
     return " · " + (hi ? f.confidence.label_hi : f.confidence.label_en) + (f.confidence.verified ? " ✓" : "");
   }
 
+  function findingPart(cls, title, value) {
+    const part = el("div", cls);
+    part.append(el("strong", "finding-label", title), el("div", null, value));
+    return part;
+  }
+
   function checkResult(run, w, hi) {
     const wrap = el("div", "result");
     const r = run.result || {};
@@ -399,17 +408,18 @@
         const fix = hi ? f.fix_hi : f.fix_en;
         if (corr) {                                   // one line each; the why opens on a tap
           const d = el("details");
+          d.open = true;
           d.append(el("summary", "t", (hi ? f.title_hi : f.title_en) + confLabel(f, hi)));
-          if (fix) d.append(el("div", "f", fix));
+          if (fix) d.append(findingPart("f", T(hi, "Sudhaar", "Suggested fix"), fix));
           if (f.basis) d.append(el("div", "e", T(hi, "Buniyaad: ", "Fundamental: ") + (hi ? f.basis.hi : f.basis.en)));
-          if (f.confidence) d.append(el("div", "e", hi ? f.confidence.why_hi : f.confidence.why_en));
-          if (f.evidence) d.append(el("div", "e", f.evidence));
+          if (f.confidence && (hi ? f.confidence.why_hi : f.confidence.why_en)) d.append(findingPart("e", T(hi, "Saboot", "Evidence"), hi ? f.confidence.why_hi : f.confidence.why_en));
+          if (f.evidence) d.append(findingPart("e", T(hi, "Saboot", "Evidence"), f.evidence));
           li.append(d);
         } else {
           li.append(el("div", "t", (hi ? f.title_hi : f.title_en) + confLabel(f, hi)));
-          if (fix) li.append(el("div", "f", fix));
+          if (fix) li.append(findingPart("f", T(hi, "Sudhaar", "Suggested fix"), fix));
           if (f.basis) li.append(el("div", "e", T(hi, "Buniyaad: ", "Fundamental: ") + (hi ? f.basis.hi : f.basis.en)));
-          if (f.evidence) li.append(el("div", "e", f.evidence));
+          if (f.evidence) li.append(findingPart("e", T(hi, "Saboot", "Evidence"), f.evidence));
         }
         ul.append(li);
       }
@@ -2002,6 +2012,8 @@
   let viewing = null;                               // the answer whose agents the panel shows, when picked by scrolling
   function renderAgents(agents, fromScroll = false) {
     if (!fromScroll) {
+      const pending = [...thread.children].reverse().find(n => n.classList.contains("turn-machine") && n.querySelector(".say") && !n.classList.contains("error"));
+      if (pending) { liveBox = pending; viewing = null; }
       if (liveBox) liveBox._agents = agents;
       if (viewing && viewing !== liveBox && viewing.isConnected) return;
       viewing = null;
@@ -2027,6 +2039,7 @@
     }
     if (agents && agents[0]) lastLang = agents[0].lang;
     dropRepeats();
+    refreshWorkspace();
   }
 
   // ---------------------------------------------------------------- a concept answer: the explanation in the chat, the worked
@@ -2036,8 +2049,8 @@
     const answer = /\(1\)[\s\S]*\(2\)/.test(c.answer) ? c.answer.replace(/\s*\((\d{1,2})\)\s+/g, "\n- ") : c.answer;
     return [c.title, answer, c.mistake ? `${c.labels.mistake}: ${c.mistake}` : ""].filter(Boolean).join("\n\n");
   }
-  // side by side only where there is room for two columns; on a phone the whole answer stays in the chat
-  const sideBySide = () => window.matchMedia("(min-width: 900px)").matches;
+  // The same selected answer and agent card are used in both desktop panes and mobile views.
+  const sideBySide = () => true; // the workspace is available in both desktop and mobile layouts
 
   // every concept answer keeps its own examples: the panel shows the answer that is being read (the latest one, the one
   // scrolled to, or the one whose "Example" button was tapped)
@@ -2055,10 +2068,8 @@
   let quietUntil = 0;                               // a new answer is being scrolled into view: don't switch while it moves
   // as the chat scrolls, the panel follows: it shows the examples of the question being read (the last question whose
   // top has passed 45% of the screen). An answer without examples (a diagnosis, a plan) shows the agents instead.
-  // Wide screens: the person's messages stay on the left and each answer is shown on the right, with that answer's own
-  // cards (a query check, a report) under it. The answer itself moves to the right panel (#answers) and a small marker
-  // stays in its place on the left; scrolling the left shows the answer of the message being read. Narrow screens keep
-  // one column, answers in the conversation.
+  // The conversation keeps a readable answer preview; the full answer and its own cards live in the workspace.
+  // Desktop scrolling follows the selected answer. On mobile the person explicitly opens the workspace.
   const answersBox = $("#answers");
   const wide = window.matchMedia("(min-width: 900px)");
   let pinnedY = null;                               // an answer picked by a tap stays shown until the page really scrolls
@@ -2089,23 +2100,13 @@
     return ((say ? say.textContent : box.textContent) || "").trim();
   }
   function gistOf(box) {
-    const text = sayOf(box);
-    let first = text.split("\n", 1)[0].trim();
-    let m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(?:I just need one thing|Bas ek cheez chahiye): (.+?)\.?$/);
-    if (m) return m[2].replace(/^(the|your)\s+/i, "").replace(/^./, (c) => c.toUpperCase()) +
-      (lastLang !== "en" ? " chahiye" : " needed");
-    m = first.match(/^(?:Here's what I'll do|Main ye karunga): ([^.]+)\.\s*(.*)$/);
-    if (m) first = `${m[1]}${m[2] ? `. ${m[2]}` : ""}`;
-    first = first.replace(/:\s*$/, "");
-    m = first.match(/^(\d+) to check$/);
-    if (m) first = lastLang !== "en" ? `${m[1]} cheez check karni hai` : `${m[1]} ${m[1] === "1" ? "thing" : "things"} to check`;
-    const more = text.split("\n").filter((l) => /^\s*-\s/.test(l)).length;
-    if (/^Fixed \d+ mistakes?$/.test(first) && /\nAlso improved:/.test(text)) {
-      const after = text.split(/\nAlso improved:\n/)[1] || "";
-      const n = (after.split(/\n(?!\s*-\s)/)[0].match(/^\s*-\s/gm) || []).length;
-      if (n) first += lastLang !== "en" ? `, aur ${n} sudhaar` : `, improved ${n} more`;
-    } else if (!more && first.length < 3) first = "";
-    return first.length > 64 ? `${first.slice(0, 62).replace(/\s+\S*$/, "")}\u2026` : first;
+    if (box.getAttribute("aria-busy") === "true") return "Understanding · Checking · Solving";
+    const say = box.querySelector(".say");
+    const text = say ? [...say.children].map(n =>
+      n.classList.contains("code") ? "Code in workspace" :
+      n.matches("ul") ? [...n.children].map(li => "• " + li.textContent.trim()).join("\n") :
+      n.textContent.trim()).filter(Boolean).join("\n") : sayOf(box);
+    return text.length > 360 ? text.slice(0, 357).replace(/\s+\S*$/, "") + "…" : text;
   }
   // an answer waits on the person when it asks for something (a missing input, a question at its end)
   function waitsOnYou(box) {
@@ -2118,15 +2119,23 @@
     s._box = box; box._stub = s;
     const hi = lastLang !== "en";
     const wait = waitsOnYou(box);
+    const busy = box.getAttribute("aria-busy") === "true";
+    const who = AGENT_NAMES[box._agents?.[0]?.recipe] || "Qerycel";
     if (wait) s.classList.add("wait");
-    const body = el("span", "stub-body");
-    body.append(el("span", "stub-kind", wait ? T(hi, "Aapka jawab chahiye", "Needs your reply") : T(hi, "Jawab", "Answer")),
-      el("span", "stub-gist", gistOf(box) || T(hi, "Jawab dekho", "See the answer")));
+    if (who === "Sheetu") s.classList.add("sheetu");
+    const content = el("span", "stub-body");
+    const label = busy ? T(hi, "Kaam jaari hai", "Working…") : box.classList.contains("error") ? "Qerycel · Error" : who + (wait ? " · " + T(hi, "Aapka jawab chahiye", "Needs your reply") : "");
+    content.append(el("span", "stub-kind", label), el("span", "stub-gist", gistOf(box) || T(hi, "Jawab dekho", "See the answer")));
     const go = el("span", "stub-go");
-    go.append(el("span", "go-view", T(hi, "Dekho \u203a", "View \u203a")), el("span", "go-on", T(hi, "Daayein dikh raha \u2192", "Showing \u2192")));
-    s.append(el("span", "stub-dot"), body, go);
-    s.setAttribute("aria-label", T(hi, "Jawab daayein dikhao", "Show this answer on the right"));
-    s.addEventListener("click", () => { pinnedY = window.scrollY; showAnswer(box, true); });
+    go.append(el("span", "go-view", T(hi, "Dekho →", "Show solution →")), el("span", "go-on", T(hi, "Dikh raha hai", "Showing solution →")));
+    content.append(go);
+    const avatar = el("span", "stub-avatar");
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.append(icon(who === "Sheetu" ? ["M3 4h18v16H3zM3 9h18M3 14h18M9 9v11M15 9v11"] : who === "DBaba" ? ["M3 6c0-4 18-4 18 0s-18 4-18 0zM3 6v12c0 4 18 4 18 0V6M3 12c0 4 18 4 18 0"] : ICONS.think));
+    s.append(avatar, content);
+    s.setAttribute("aria-controls", "machine");
+    s.setAttribute("aria-pressed", "false");
+    s.addEventListener("click", () => { pinnedY = thread.scrollTop; showAnswer(box, true); });
     return s;
   }
   function place(box) {
@@ -2135,18 +2144,79 @@
     box.replaceWith(s);
     answersBox.append(box);
   }
-  function unplaceAll() {
-    for (const s of [...thread.querySelectorAll(".turn-stub")]) {
-      const b = s._box;
-      s._box = null;
-      if (b) { b._stub = null; b.classList.remove("on"); s.replaceWith(b); } else s.remove();
-    }
+  function setPane(pane) {
+    $(".stage").dataset.pane = pane;
+    for (const b of document.querySelectorAll("[data-pane-button]")) b.setAttribute("aria-pressed", String(b.dataset.paneButton === pane));
   }
+  function setWorkspaceView(view) {
+    $("#machine").dataset.view = view;
+    for (const b of document.querySelectorAll("[data-workspace-view]")) b.setAttribute("aria-pressed", String(b.dataset.workspaceView === view));
+    refreshWorkspace();
+    $("#machine").scrollTop = 0;
+  }
+  function refreshWorkspace() {
+    const panel = $("#machine");
+    const pick = answersBox.querySelector(".turn-machine.on");
+    const agents = $("#agents");
+    const logic = $("#workspace-logic");
+    const busy = pick?.getAttribute("aria-busy") === "true";
+    const tag = pick?._agents?.[0];
+    $("#workspace-context").textContent = busy ? "Working on your request…" : tag?.name || (pick ? "Selected answer" : "Your answers and tools");
+    $("#workspace-context").classList.toggle("has-agent", !!tag && !busy);
+    if (tag && !busy && AGENT_NAMES[tag.recipe]) $("#workspace-context").textContent = AGENT_NAMES[tag.recipe] + " · " + tag.name;
+    const activeCards = [...agents.querySelectorAll(":scope > .agent:not(.concept-card)")];
+    const agentState = activeCards.length === 1 ? activeCards[0].querySelector(".agent-name .state") : null;
+    const status = $("#workspace-status");
+    status.hidden = busy || !pick || !tag || !agentState;
+    status.textContent = status.hidden ? "" : agentState.textContent;
+    status.className = "workspace-status" + (!status.hidden && agentState.matches(".done,.active") ? " success" : "");
+
+    panel.classList.toggle("workspace-busy", !!busy);
+    const action = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks,.saved-note") || [...agents.children].some(n => n.querySelector("button:not(.code button), input, textarea, select, a[href]") || n.matches("button,a[href]"));
+    $("#workspace-empty").hidden = !!pick || agents.children.length > 0;
+    if (panel.dataset.view === "actions") {
+      $("#workspace-empty").textContent = busy ? "Actions will appear when the answer is ready." : "No additional actions for this answer.";
+      $("#workspace-empty").hidden = !!action && !busy;
+    } else $("#workspace-empty").textContent = "Ask a question to see your solution here.";
+    logic.hidden = panel.dataset.view !== "logic";
+    if (logic.hidden) return;
+    logic.replaceChildren();
+    const add = (title, nodes) => {
+      if (!nodes.length) return;
+      const section = el("section", "logic-section");
+      section.append(el("h3", null, title));
+      for (const node of nodes) {
+        const clone = node.cloneNode(true);
+        clone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+        clone.removeAttribute("id");
+        if (clone.matches("details")) clone.open = true;
+        section.append(clone);
+      }
+      logic.append(section);
+    };
+    add(busy ? "Working" : "What Qerycel understood", pick ? [...pick.querySelectorAll(".trace")] : []);
+    if (!busy) {
+      add("Agent plan", [...agents.querySelectorAll(".agent > .line, .agent > .brain-seen, .agent > .access")]);
+      add("Evidence and checks", [...agents.querySelectorAll(".reading")]);
+      if (pick === liveBox && !$("#understood").hidden) add("Problem context", [...$("#understood").children]);
+    }
+    if (!logic.children.length) logic.append(el("p", "workspace-empty", "No additional logic was recorded for this answer."));
+  }
+  for (const b of document.querySelectorAll("[data-workspace-view]")) b.addEventListener("click", () => setWorkspaceView(b.dataset.workspaceView));
+  for (const b of document.querySelectorAll("[data-pane-button]")) b.addEventListener("click", () => setPane(b.dataset.paneButton));
+
   function showAnswer(pick, byTap = false) {
     if (!pick) return;
     for (const b of answersBox.children) b.classList.toggle("on", b === pick);
-    for (const s of thread.querySelectorAll(".turn-stub")) s.classList.toggle("on", s._box === pick);
-    if (pick._keep) return;                         // 'Understanding…' or an error: the cards stay as they are
+    for (const s of thread.querySelectorAll(".turn-stub")) {
+      s.classList.toggle("on", s._box === pick);
+      s.setAttribute("aria-pressed", String(s._box === pick));
+    }
+    if (byTap) {
+      setPane("workspace"); setWorkspaceView("solution");
+      if (!wide.matches) $("#workspace-heading").focus({ preventScroll: true });
+    }
+    if (pick._keep) { refreshWorkspace(); return; }                         // 'Understanding…' or an error: the cards stay as they are
     let redrawn = false;
     if (pick !== (viewing || liveBox)) {
       viewing = pick === liveBox ? null : pick;
@@ -2160,39 +2230,43 @@
       else hideConcept();
     }
     dropRepeats();
+    $("#machine").classList.toggle("historical-answer", pick !== liveBox);
+    refreshWorkspace();
     const side = $("#machine");
     if (side && (redrawn || byTap)) side.scrollTop = 0;
   }
   // as the chat scrolls, the right side follows: the answer to the message being read (the last message whose top has
   // passed 45% of the screen; at the very end of the page, the newest one)
   function followScroll() {
-    if (Date.now() < quietUntil || !sideBySide()) return;
-    if (pinnedY !== null) { if (Math.abs(window.scrollY - pinnedY) < 80) return; pinnedY = null; }
+    if (Date.now() < quietUntil || !wide.matches) return;
+    if (pinnedY !== null) { if (Math.abs(thread.scrollTop - pinnedY) < 80) return; pinnedY = null; }
     const stubs = [...thread.querySelectorAll(".turn-stub")];
     if (!stubs.length) return;
-    const line = window.innerHeight * 0.45;
-    const atEnd = window.innerHeight + window.scrollY >= document.scrollingElement.scrollHeight - 4;
+    const line = thread.getBoundingClientRect().top + thread.clientHeight * 0.45;
+    const atEnd = thread.clientHeight + thread.scrollTop >= thread.scrollHeight - 4;
     let pick = stubs[0];
     if (atEnd) pick = stubs[stubs.length - 1];
     else for (const s of stubs) if ((questionOf(s) || s).getBoundingClientRect().top <= line) pick = s;
     if (pick._box && !pick._box.classList.contains("on")) showAnswer(pick._box);
   }
   new MutationObserver((changes) => {
-    if (!wide.matches) return;
     let newest = null;
     for (const ch of changes) {
       for (const n of ch.removedNodes) if (n._box && n.classList && n.classList.contains("turn-stub")) { const b = n._box; n._box = null; b._stub = null; b.remove(); }
       for (const n of ch.addedNodes) {
         if (!(n instanceof HTMLElement) || !n.classList.contains("turn-machine")) continue;
-        if (!n._agents && (n.classList.contains("error") || n.querySelector(".trace li.live"))) n._keep = true;
+        if (!n.querySelector(".say") && n.getAttribute("aria-busy") !== "true") continue;
+        if (!n._agents && n.getAttribute("aria-busy") === "true") n._keep = true;
         place(n);
         newest = n;
       }
     }
-    if (newest && newest._stub && !newest._stub.nextElementSibling) {
+    if (newest && newest._stub && !newest._stub.nextElementSibling?.classList.contains("turn-user")) {
       pinnedY = null;
+      quietUntil = Date.now() + 800;
+      setWorkspaceView("solution");
       showAnswer(newest);
-      newest._stub.scrollIntoView({ block: "end", behavior: reduceMotion ? "auto" : "smooth" });
+      ( $("#guest-limit-card") || newest._stub ).scrollIntoView({ block: "end", behavior: reduceMotion ? "auto" : "smooth" });
     }
   }).observe(thread, { childList: true });
   // an answer removed on the right ('Understanding…' replaced by the reply) takes its marker with it
@@ -2205,14 +2279,7 @@
     if (!u || !wide.matches) return;
     let n = u.nextElementSibling;
     while (n && !n.classList.contains("turn-stub") && !n.classList.contains("turn-user")) n = n.nextElementSibling;
-    if (n && n._box) { pinnedY = window.scrollY; showAnswer(n._box, true); }
-  });
-  wide.addEventListener("change", () => {
-    if (wide.matches) {
-      for (const b of [...thread.querySelectorAll(":scope > .turn-machine")]) place(b);
-      const stubs = thread.querySelectorAll(".turn-stub");
-      if (stubs.length) showAnswer(stubs[stubs.length - 1]._box);
-    } else unplaceAll();
+    if (n && n._box) { pinnedY = thread.scrollTop; showAnswer(n._box, true); }
   });
   // an earlier answer of a chat opened again: the agents as they stood when that answer was given (the ones made later
   // left out, each one's runs up to that moment), so scrolling back shows that answer's check, not the newest one
@@ -2230,7 +2297,7 @@
     shownCard = null;
   }
   let scrollTick = 0;
-  window.addEventListener("scroll", () => {
+  thread.addEventListener("scroll", () => {
     if (scrollTick) return;
     scrollTick = requestAnimationFrame(() => { scrollTick = 0; followScroll(); });
   }, { passive: true });
@@ -2428,7 +2495,8 @@
         renderAgents(data.agents || []);
       }
       const box = concept ? addConceptAnswer(data.reply, traceFor(data)) : addMachine(data.reply, traceFor(data));
-      if (data.goal) { box._agents = data.agents || []; liveBox = box; }
+      box._agents = data.agents || []; liveBox = box;
+      if (!data.goal) renderAgents(box._agents);
       if (box._card) {
         quietUntil = Date.now() + 1500;             // the new answer scrolls into view: it stays the one shown
         renderConcept(box._card, box);
@@ -2444,6 +2512,7 @@
       showOptions(data.options || []);
       wordTarget = data.ask_words || 0;
       updateWordcount();
+      showGuestLimit(data.guest_remaining);
     } catch (err) {
       wait.remove();
       queuedAttachment = null;
@@ -3234,6 +3303,7 @@
     savedShown.add(id);
     setActive();
     thread.replaceChildren();
+    liveBox = null; viewing = null;
     rememberCards(data.goal);
     let last = null;
     for (const m of data.messages) {
@@ -3388,6 +3458,7 @@
         rememberCards(state.current);
         let last = null;
         const goalNow = state.current && state.current.id;
+        currentGoalId = goalNow;
         for (const m of state.messages) {
           if (m.role === "user") thread.append(el("p", "turn-user", m.text));
           else {

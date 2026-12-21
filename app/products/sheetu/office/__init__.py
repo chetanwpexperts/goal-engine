@@ -273,6 +273,7 @@ def scan(path: str) -> dict:
         col_cells = defaultdict(list)
         col_types = defaultdict(Counter)
         seen_rows = {}
+        look = _Look()                                         # blanks and invalid emails: shown, never changed
         for r_i, row in enumerate(rows, start=1):
             if row is None:
                 continue
@@ -281,6 +282,7 @@ def scan(path: str) -> dict:
             if r_i == 1:
                 info["header"] = [str(v) if v is not None else "" for v in row]
             elif any(v not in (None, "") for v in row):
+                look.row(info["header"], r_i, row)
                 h = hash(row_key(info["header"], row))
                 if h in seen_rows:
                     info["duplicate_rows"] += 1
@@ -356,6 +358,7 @@ def scan(path: str) -> dict:
                         info["case_cells"].append(_addr(c_i, r_i))
                     if len(info["samples"]["fix_case"]) < 4:
                         info["samples"]["fix_case"].append([_addr(c_i, r_i), w, m])
+        info.update(look.result())
         for c_i in sorted(col_types):
             t = col_types[c_i]
             head = info["header"][c_i - 1] if c_i - 1 < len(info["header"]) else ""
@@ -379,6 +382,49 @@ def scan(path: str) -> dict:
     return report
 
 
+EMAIL_HEAD = re.compile(r"e[\s_-]?mail", re.I)
+EMAIL_SHAPE = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$")
+
+
+class _Look:
+    """Things only the person can settle, found while the rows stream past: an empty cell in a column that is otherwise
+    filled in (a missing value) and a value in an email column that can't be an email address. Listed, never changed."""
+
+    def __init__(self):
+        self.rows = 0
+        self.filled = Counter()
+        self.blank = defaultdict(list)                     # column -> [row numbers] (first few kept)
+        self.blank_n = Counter()
+        self.bad = []
+        self.bad_n = 0
+
+    def row(self, header, r_i, row):
+        self.rows += 1
+        for c_i, head in enumerate(header, start=1):
+            if not str(head).strip():
+                continue
+            v = row[c_i - 1] if c_i - 1 < len(row) else None
+            if v is None or (isinstance(v, str) and not v.strip()):
+                self.blank_n[c_i] += 1
+                if len(self.blank[c_i]) < MAX_LISTED:
+                    self.blank[c_i].append(r_i)
+                continue
+            self.filled[c_i] += 1
+            if EMAIL_HEAD.search(str(head)) and isinstance(v, str) and not v.startswith("=") and not EMAIL_SHAPE.match(v.strip()):
+                self.bad_n += 1
+                if len(self.bad) < MAX_LISTED:
+                    self.bad.append([_addr(c_i, r_i), v[:80]])
+
+    def result(self) -> dict:
+        missing, n = [], 0
+        if self.rows >= 3:
+            for c_i, count in sorted(self.blank_n.items()):
+                if self.filled[c_i] >= 0.7 * self.rows:      # a mostly filled column: its gaps are missing values
+                    n += count
+                    missing += [_addr(c_i, r) for r in self.blank[c_i]]
+        return {"missing_count": n, "missing_cells": missing[:MAX_LISTED], "bad_email_count": self.bad_n, "bad_emails": self.bad}
+
+
 def _summary(report: dict) -> dict:
     s = Counter()
     for sh in report["sheets"]:
@@ -391,6 +437,8 @@ def _summary(report: dict) -> dict:
         s["spaces"] += sh["spaces"]
         s["duplicate_rows"] += sh["duplicate_rows"]
         s["case_mixed"] += sh.get("case_mixed", 0)
+        s["missing_values"] += sh.get("missing_count", 0)
+        s["bad_emails"] += sh.get("bad_email_count", 0)
     s["sheets"] = len(report["sheets"])
     return dict(s)
 

@@ -157,3 +157,26 @@ def test_one_big_file_at_a_time_across_processes():
     _big_lane.release()
     p.join(10)
     assert waited >= 0.5, waited
+
+
+def test_blank_cells_and_bad_emails_are_listed_not_changed(tmp_path):
+    wb = Workbook(); ws = wb.active; ws.title = "Customers"
+    ws.append(["Customer ID", "Name", "Email", "City", "Amount", "Notes"])
+    ws.append(["C001", "Ava", "ava@example.com", "Pune", 1200, None])
+    ws.append(["C002", "Liam", "liam@example.com", "Delhi", None, None])
+    ws.append(["C003", "Noah", None, "Mumbai", 900, "call back"])
+    ws.append(["C004", "Emma", "emma@example.com", None, 450, None])
+    ws.append(["C005", "Ravi", "ravi.das@example", "Chennai", 300, None])
+    p = tmp_path / "c.xlsx"; wb.save(p)
+    rep = office.scan(str(p))
+    sh = rep["sheets"][0]
+    assert rep["summary"]["missing_values"] == 3                 # Amount, Email, City gaps; a mostly empty Notes column is not 'missing'
+    assert sorted(sh["missing_cells"]) == ["C4", "D5", "E3"]
+    assert rep["summary"]["bad_emails"] == 1 and sh["bad_emails"] == [["C6", "ravi.das@example"]]
+    assert load_workbook(p).active["E3"].value is None           # the scan never writes
+
+
+def test_a_short_or_sparse_sheet_has_no_missing_values(tmp_path):
+    p = tmp_path / "s.csv"
+    p.write_text("name,phone\nA,\nB,\n")
+    assert office.scan(str(p))["summary"].get("missing_values", 0) == 0

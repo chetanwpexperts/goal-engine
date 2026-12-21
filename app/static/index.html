@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/static/solution-workspace.css">
   <link rel="stylesheet" href="/static/qerycel.css">
   <script src="/static/nav.js" defer></script>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 </head>
 <body data-state="idle" data-account="guest" data-auth-view="" data-next="/" data-resume-goal="">
   <script>try { if (!document.body.dataset.authView && localStorage.getItem("ge_chat") === "1") document.body.dataset.state = "active"; } catch (e) {}</script>
@@ -47,11 +48,11 @@
       <div id="user-menu" hidden>
       <button type="button" id="profile-link">My profile</button>
       <button id="open-goals" type="button" class="tool" aria-label="Your goals" title="Your goals">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
         <span class="tool-label">Goals &amp; chats</span>
       </button>
       <button id="my-agents" type="button" class="tool" aria-label="Your agents" title="Your agents">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M10 10h4v4h-4zM9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>
         <span class="tool-label">My agents</span>
         <span id="agent-count" class="count" hidden></span>
       </button>
@@ -81,9 +82,9 @@
     <aside id="machine" class="machine" aria-labelledby="workspace-heading" data-view="solution">
       <header class="solution-heading">
         <div class="solution-title"><div class="workspace-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M10 9v11"/></svg></div><div><h2 id="workspace-heading" tabindex="-1">Workspace</h2><p id="workspace-context">Your answers and tools</p></div><span id="workspace-status" class="workspace-status" hidden></span></div>
-        <nav class="solution-tabs" aria-label="Answer views">
-          <button type="button" data-workspace-view="solution" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l3 3 7-7M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10"/></svg> Solution</button>
-          <button type="button" data-workspace-view="logic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10M8 5h4a6 6 0 0 1 6 5"/></svg> Logic</button>
+        <nav class="solution-tabs" role="tablist" aria-label="Answer views">
+          <button type="button" id="view-solution" role="tab" aria-selected="true" aria-controls="machine" data-workspace-view="solution" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l3 3 7-7M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10"/></svg> Solution</button>
+          <button type="button" id="view-logic" role="tab" aria-selected="false" aria-controls="machine" tabindex="-1" data-workspace-view="logic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10M8 5h4a6 6 0 0 1 6 5"/></svg> Logic</button>
         </nav>
       </header>
       <div class="solution-content">

@@ -65,6 +65,35 @@ def _no_scalar_minmax(t: str) -> str:
     return out
 
 
+def _from_like(word: str) -> bool:
+    """One typing slip away from FROM (a letter missing, extra, wrong, or two swapped): form, fom, frm, frmo, fromm, fron."""
+    w, t = word.lower(), "from"
+    if w == t or not (3 <= len(w) <= 5) or not w.isalpha():
+        return False
+    if len(w) == len(t):
+        diff = [i for i in range(4) if w[i] != t[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1 and w[diff[0]] == t[diff[1]] and w[diff[1]] == t[diff[0]])
+    short, long_ = (w, t) if len(w) < len(t) else (t, w)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def from_slip(sql: str):
+    """(start, end, typed word) of a misspelt FROM in a SELECT that has no FROM at all: 'SELECT * FORM employee',
+    'select id, name frm users where ...'. Never when a real FROM is there ('SELECT form FROM forms' keeps its column),
+    and only where a table name follows. Strings and comments are masked, so 'FORM' in them is never touched."""
+    s = _mask(sql)
+    s = re.sub(r"(\$[A-Za-z_]*\$)[\s\S]*?\1", lambda m: " " * len(m.group(0)), s)   # PostgreSQL $$...$$ text, same length
+    if not re.match(r"\s*select\b", s, re.I) or re.search(r"\bfrom\b", s, re.I) or re.search(r"/\*[!+]|/\*M!", sql):
+        return None
+    for m in re.finditer(r"(?<=[\s*)])([A-Za-z]{3,5})(?=\s+([`\"]?[A-Za-z_][\w$]*[`\"]?(?:\.[`\"]?[A-Za-z_][\w$]*[`\"]?)?))", s):
+        typed, table = m.group(1), m.group(2).strip('`"').split(".")[-1]
+        before = s[:m.start()]
+        if _from_like(typed) and table.lower() not in KW and re.search(r"\bselect\s+\S", before, re.I) \
+                and before.count("(") == before.count(")"):
+            return m.start(1), m.end(1), typed
+    return None
+
+
 def _mask(sql: str) -> str:
     """Same length as the query: strings keep their quotes but their insides become x, comments become spaces."""
     out, i, n = list(sql), 0, len(sql)
@@ -1485,18 +1514,15 @@ def _check_once(sql: str, _again: bool = False, intent: str = "") -> dict:
         fixed = sqlschema.apply(sql, edits) if edits else None
         return {"findings": [f.as_dict() for f, _e in found], "corrected": fixed if fixed != sql else None, "guesses": []}
     s = _mask(sql)
-    # FORM is a legal name. Only repair the unambiguous position after a
-    # wildcard in a simple SELECT with one unquoted source and no other clause.
-    # Masking keeps offsets stable, including comments between these tokens.
-    typo = re.fullmatch(
-        r"\s*select\s+(?:distinct\s+)?(?:[a-z_]\w*\.)?\*\s+(form)\s+"
-        r"([a-z_]\w*)(?:\.[a-z_]\w*)?\s*;?\s*", s, re.I)
-    if typo and typo[2].lower() not in KW and not re.search(r"/\*[!+]|/\*M!|#", sql, re.I):
-        start, end = typo.span(1)
-        word = "from" if typo[1].islower() else "FROM"
-        finding = Finding("error", "from_typo", "Expected FROM instead of FORM",
-                          "FORM ki jagah FROM chahiye", sql[start:typo.end(2)],
-                          "Use FROM to introduce the table after the select list.",
+    slip = from_slip(sql)
+    if slip:                                         # SELECT ... FORM t: the table needs FROM (night: keyword slips)
+        start, end, typed = slip
+        word = "from" if typed.islower() else "FROM"
+        finding = Finding("error", "from_typo", f"Expected FROM instead of {typed}",
+                          f"{typed} ki jagah FROM chahiye", sql[start:end + 40].split("\n")[0].strip(),
+                          f"{typed} isn't a keyword, so the table after it isn't read as a table: every database stops with a "
+                          "syntax error here. Use FROM to name the table after the select list.",
+                          f"{typed} keyword nahi hai, isliye table pehchani nahi jaati aur syntax error aata hai. "
                           "Select list ke baad table ka naam FROM se likho.")
         return {"findings": [finding.as_dict()], "corrected": sql[:start] + word + sql[end:], "guesses": []}
     known = {w.lower() for w in re.findall(r"\b(?:from|join|update|into)\s+[`\"]?([\w$]+)", s, re.I)}

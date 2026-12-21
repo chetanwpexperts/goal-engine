@@ -499,7 +499,7 @@ def test_form_before_source_is_corrected_before_speed_advice(engine):
     "SELECT * FROM form", "SELECT * FROM employee form", "SELECT 'SELECT * FORM employee;'",
     'SELECT "form" FROM employee', "SELECT `form` FROM employee", "SELECT [form] FROM employee",
     "SELECT * /* FORM employee */ FROM users", "SELECT * FROM users -- FORM employee",
-    "SELECT * FORM", "SELECT * FORM FROM employee", "SELECT id FORM employee",
+    "SELECT * FORM", "SELECT * FORM FROM employee",
     "SELECT $$SELECT * FORM employee;$$",
 ])
 def test_form_is_preserved_outside_unambiguous_wildcard(query):
@@ -511,3 +511,33 @@ def test_form_is_preserved_outside_unambiguous_wildcard(query):
 def test_from_typo_preserves_comments_and_case():
     query = "select * /* FORM */ form hr.employee; -- FORM"
     assert sqlcorrect.check(query)["corrected"] == "select * /* FORM */ from hr.employee; -- FORM"
+
+
+# A SELECT with no FROM where a word one slip from FROM is followed by a table is a misspelt FROM, whatever the select
+# list: MariaDB (1064 near 'employee') and PostgreSQL (syntax error at or near "employee") both refuse 'SELECT id FORM employee'.
+@pytest.mark.parametrize("query, fixed", [
+    ("SELECT id FORM employee", "SELECT id FROM employee"),
+    ("select id, name frm users where id = 1", "select id, name from users where id = 1"),
+    ("SELECT a.x FOM hr.staff a", "SELECT a.x FROM hr.staff a"),
+    ("SELECT * FROMM orders o WHERE o.id > 2", "SELECT * FROM orders o WHERE o.id > 2"),
+    ("SELECT COUNT(*) FRMO payments;", "SELECT COUNT(*) FROM payments;"),
+])
+def test_misspelt_from_is_fixed_for_any_select_list(query, fixed):
+    result = sqlcorrect.check(query)
+    assert result["corrected"] == fixed and result["findings"][0]["topic"] == "from_typo"
+
+
+@pytest.mark.parametrize("query", ["SELECT fomr FROM t", "SELECT 1 form", "SELECT 'x' AS form", "SELECT form, frm FROM forms",
+                                   "I want to select data form my table"])
+def test_from_like_words_that_are_not_a_misspelt_from(query):
+    assert not any(f["topic"] == "from_typo" for f in sqlcorrect.check(query)["findings"])
+
+
+def test_misspelt_from_through_the_chat(client, ml_mode):
+    from tests.test_ml import say
+
+    r = say(client, "SELECT * FORM employee;")
+    assert "which database" in r["reply"].lower()
+    r = client.post("/api/message", json={"text": "MySQL", "goal_id": r["goal"]["id"]}).json()
+    assert "Expected FROM instead of FORM" in r["reply"] and "SELECT * FROM employee;" in r["reply"]
+    assert r["reply"].index("FORM") < r["reply"].index("SELECT * FROM employee;")      # the mistake first, then the fix

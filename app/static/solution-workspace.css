@@ -322,3 +322,5 @@ body[data-state="active"] .office.has-file .dropzone {justify-content:flex-end;b
   .workspace-status {font-size:12px;padding:5px 7px}
   body[data-state="active"] .conversation-dock .field-meta .mic-lang {max-width:100px}
 }
+.ans-acts {margin:16px 0 0;gap:10px}
+.ans-acts .btn {min-height:44px;display:inline-flex;align-items:center}

@@ -23,6 +23,11 @@ from app.security.permissions import require
 router = APIRouter()
 
 
+@router.get("/favicon.ico", include_in_schema=False, dependencies=[Depends(require("public"))])
+def favicon() -> Response:
+    return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
+
+
 @router.get("/robots.txt", dependencies=[Depends(require("public"))])
 def robots() -> Response:
     if not _site_open():
@@ -117,7 +122,7 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
         page = re.sub(r"<!-- marketing:start -->.*?<!-- marketing:end -->", "", page, flags=re.S)
         page = page.replace('data-account="guest"', 'data-account="member"')
         page = page.replace('data-resume-goal=""', f'data-resume-goal="{request.query_params.get("chat", "") if request.query_params.get("chat", "").isdigit() else ""}"')
-        page = page.replace('<nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted">Self-hosted</a></nav>', '<nav class="site-links" aria-label="Workspace"><a href="/">Workspace</a></nav>')
+        page = page.replace('<nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted">Self-hosted</a></nav>', '<nav class="site-links" aria-label="Workspace"><a href="/" aria-current="page">My Workspace</a></nav>')
     if auth_view:
         page = page.replace('data-auth-view=""', f'data-auth-view="{auth_view}"')
         page = page.replace('data-next="/"', f'data-next="{safe_next(request.query_params.get("next", "/"))}"')

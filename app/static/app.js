@@ -255,7 +255,10 @@
       const lines = b.split("\n");
       // a query, not a sentence that happens to start with 'Delete' / 'Show' (a title such as 'Delete duplicate rows (keep one)')
       const rest = b.replace(/^\s*\S+/, "");
-      if (CODE_START.test(lines[0]) && (lines.length > 1 || /[;()=]/.test(b)) &&
+      // 'Drop the file on the card and I'll look…', 'Show me your sheet': a sentence that opens with an SQL word is still prose
+      const prose = /^\s*[A-Za-z]+\s+(?:the|a|an|your|my|this|that|it|me|us|them)\b/i.test(b) ||
+        (lines.length === 1 && !/;/.test(b) && /\b(?:I'll|I'm|I can|I'd|you|your|you're)\b/i.test(b));
+      if (!prose && CODE_START.test(lines[0]) && (lines.length > 1 || /[;()=]/.test(b)) &&
           (/[;=*]|\b(from|set|where|into|table|values|join|select|by|on|index|database|begin|commit)\b/i.test(rest) || /^\s*(--|=|\$|<\?php)/.test(b))) {
         code.push(b.replace(/\s+$/, "")); continue;
       }
@@ -298,7 +301,7 @@
     const hi = (data.goal ? data.goal.detected_language !== "English" : lastLang !== "en");
     const t = [];
     const c = data.classification;
-    if (c && typeof c.confidence === "number" && c.confidence >= 0 && c.confidence <= 1 && c.label) {
+    if (c && typeof c.confidence === "number" && c.confidence >= 0.5 && c.confidence <= 1 && c.label) {
       t.push(`Intent: ${c.label} · ${Math.round(c.confidence * 100)}%`);
     }
     if (data.goal) {
@@ -389,7 +392,8 @@
           if (fix) d.append(findingPart("f", T(hi, "Sudhaar", "Suggested fix"), fix));
           if (f.basis) d.append(el("div", "e", T(hi, "Buniyaad: ", "Fundamental: ") + (hi ? f.basis.hi : f.basis.en)));
           if (f.confidence && (hi ? f.confidence.why_hi : f.confidence.why_en)) d.append(findingPart("e", T(hi, "Saboot", "Evidence"), hi ? f.confidence.why_hi : f.confidence.why_en));
-          if (f.evidence) d.append(findingPart("e", T(hi, "Saboot", "Evidence"), f.evidence));
+          if (f.evidence) d.append(findingPart("e", f.confidence && (hi ? f.confidence.why_hi : f.confidence.why_en)
+            ? T(hi, "Query mein jagah", "Where in the query") : T(hi, "Saboot", "Evidence"), f.evidence));
           li.append(d);
         } else {
           li.append(el("div", "t", (hi ? f.title_hi : f.title_en) + confLabel(f, hi)));
@@ -1506,6 +1510,8 @@
     spaces: ["Extra space", "Extra spaces", "trim_spaces"],
     case_mixed: ["Capital/small alag", "Mixed capitals", "fix_case"],
     odd_formulas: ["Alag formula wali rows", "Odd formulas", null],
+    missing_values: ["Khaali cells", "Missing values", null],
+    bad_emails: ["Galat email", "Invalid emails", null],
   };
   const FIXNAME = { fix_broken_refs: ["Formula dobara banaye", "Formulas rebuilt"], remove_duplicates: ["Duplicate hataye", "Duplicates removed"],
     text_to_number: ["Asli number banaye", "Turned into numbers"], trim_spaces: ["Space hataye", "Spaces removed"], fix_case: ["Spelling ek jaisi", "Same spelling"] };
@@ -1559,7 +1565,11 @@
     const overview = el("div", "ans-overview");
     const ic = el("span", "ans-icon"); ic.append(svgIcon(ICON_BRAIN));
     let title = T(hi, "File ki jaanch", "File check");
-    let text = total ? T(hi, `${fmtN(total)} galtiyan hain. Neeche asli cells aur unka theek kiya hua roop dekho.`, `${fmtN(total)} problems. Below are the actual cells and what each fix will make of them.`)
+    const toLook = (now.missing_values || 0) + (now.bad_emails || 0) + (now.errors || 0) + (now.odd_formulas || 0);
+    let text = total ? (toLook
+      ? T(hi, `${fmtN(total)} galtiyan hain: ${fmtN(total - toLook)} main theek kar sakta hoon, ${fmtN(toLook)} aapko dekhni hongi. Neeche asli cells hain.`,
+          `${fmtN(total)} problems: ${fmtN(total - toLook)} I can fix, ${fmtN(toLook)} need your look. Below are the actual cells.`)
+      : T(hi, `${fmtN(total)} galtiyan hain. Neeche asli cells aur unka theek kiya hua roop dekho.`, `${fmtN(total)} problems. Below are the actual cells and what each fix will make of them.`))
       : T(hi, "Is file mein koi galti nahi hai.", "No problems in this file.");
     if (rep.kind === "docx" && r.task !== "ask") {
       title = T(hi, "Document padh liya", "Document read");
@@ -1659,6 +1669,11 @@
             const li = el("li"); li.append(el("span", "where", `${sh.name} row ${row}`), el("span", null, T(hi, `row ${same} jaisi: ${txt}`, `same as row ${same}: ${txt}`))); ul.append(li);
           } else if (op && sh.samples && sh.samples[op]) for (const [cell, from, to] of sh.samples[op]) ul.append(exampleLine(`${sh.name}!${cell}`, from, to));
           else if (k === "errors") for (const [code, e2] of Object.entries(sh.errors || {})) { const li = el("li"); li.append(el("span", "where", sh.name), el("span", null, `${code}: ${e2.cells.slice(0, 5).join(", ")}`)); ul.append(li); }
+          else if (k === "missing_values" && (sh.missing_cells || []).length) {
+            const li = el("li"); li.append(el("span", "where", sh.name), el("span", null, T(hi, `khaali: ${sh.missing_cells.slice(0, 8).join(", ")}`, `empty: ${sh.missing_cells.slice(0, 8).join(", ")}`))); ul.append(li);
+          } else if (k === "bad_emails") for (const [cell, v] of (sh.bad_emails || []).slice(0, 4)) {
+            const li = el("li"); li.append(el("span", "where", `${sh.name}!${cell}`), el("span", "from", JSON.stringify(String(v)))); ul.append(li);
+          }
           else if (k === "odd_formulas" && (sh.odd_formulas || []).length) { const li = el("li"); li.append(el("span", "where", sh.name), el("span", null, sh.odd_formulas.slice(0, 6).join(", "))); ul.append(li); }
         }
         card.append(ul);
@@ -1723,13 +1738,16 @@
       ["duplicate_rows", "remove_duplicates", false, (n) => T(hi, `${n} rows do baar hain (duplicate)`, `${n} repeated rows (duplicates)`)],
       ["errors", null, false, (n) => T(hi, `${n} cells mein error dikh raha hai (#N/A, #DIV/0! …)`, `${n} cells show an error (#N/A, #DIV/0! …)`)],
       ["odd_formulas", null, false, (n) => T(hi, `${n} rows ka formula baaki column se alag hai (galti ho sakti hai)`, `${n} rows have a formula different from the rest of the column (possible mistake)`)],
+      ["missing_values", null, false, (n) => T(hi, `${n} cells khaali hain jahan baaki column bhara hai`, `${n} empty cells in columns that are otherwise filled in`)],
+      ["bad_emails", null, false, (n) => T(hi, `${n} email sahi format mein nahi`, `${n} emails that aren't valid addresses`)],
     ];
 
     const cellsOf = (rep, key) => {
       const list = [];
       for (const sh of rep.sheets) {
         const cells = key === "broken_refs" ? sh.broken_refs : key === "odd_formulas" ? sh.odd_formulas : key === "text_numbers" ? sh.text_number_cells
-          : key === "spaces" ? sh.space_cells : key === "case_mixed" ? sh.case_cells : key === "errors" ? Object.values(sh.errors).flatMap((e) => e.cells) : [];
+          : key === "spaces" ? sh.space_cells : key === "case_mixed" ? sh.case_cells : key === "errors" ? Object.values(sh.errors).flatMap((e) => e.cells)
+          : key === "missing_values" ? sh.missing_cells : key === "bad_emails" ? (sh.bad_emails || []).map((b) => b[0]) : [];
         for (const c of (cells || []).slice(0, 8)) list.push(rep.sheets.length > 1 ? `${sh.name}!${c}` : c);
       }
       return list.join(", ");
@@ -1864,6 +1882,20 @@
         "The file stays open: type the next task in the chat (like \"remove duplicates too\") or pick above. Every change is listed in the file's \"Changes by Qerycel\" sheet. Left alone, it's deleted after an hour.")));
       // The answer, shown visually first; the full details sit in the second tab.
       const view = answerView(f, hi);
+      if (f.download) {
+        // the fixed copy and the way back sit right under the result, not only in Details
+        const quick = el("div", "acts ans-acts");
+        const dl2 = el("a", "btn solid", T(hi, "Theek ki hui file download karo", "Download the fixed file"));
+        dl2.href = `/api/office/files/${f.id}/download`;
+        const undo2 = el("button", "btn", T(hi, "Aakhri badlav wapas lo", "Undo the last change")); undo2.type = "button";
+        undo2.addEventListener("click", async () => {
+          undo2.disabled = true;
+          try { showFile(await api(`/api/office/files/${f.id}/undo`, { method: "POST" })); }
+          catch (ex) { undo2.disabled = false; out.replaceChildren(el("p", "note err", ex.message)); }
+        });
+        quick.append(dl2, undo2);
+        view.visual.append(quick);
+      }
       view.visual.addEventListener("fix", async (ev) => {
         try { showFile(await api(`/api/office/files/${f.id}/fix`, { method: "POST", body: JSON.stringify({ ops: ev.detail }) })); }
         catch (ex) { out.replaceChildren(el("p", "note err", ex.message)); }
@@ -2252,7 +2284,7 @@
     if (box.getAttribute("aria-busy") === "true") return "Understanding · Checking · Solving";
     const say = box.querySelector(".say");
     const text = say ? [...say.children].map(n =>
-      n.classList.contains("code") ? "Code in workspace" :
+      n.classList.contains("code") ? "\u2192 shown in the workspace" :
       n.matches("ul") ? [...n.children].map(li => "• " + li.textContent.trim()).join("\n") :
       n.textContent.trim()).filter(Boolean).join("\n") : sayOf(box);
     // Keep the short, actionable summary when the answer has a known status heading.
@@ -2306,7 +2338,10 @@
   }
   function setWorkspaceView(view) {
     $("#machine").dataset.view = view;
-    for (const b of document.querySelectorAll("[data-workspace-view]")) b.setAttribute("aria-pressed", String(b.dataset.workspaceView === view));
+    for (const b of document.querySelectorAll("[data-workspace-view]")) {
+      const on = b.dataset.workspaceView === view;
+      b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+    }
     refreshWorkspace();
     $("#machine").scrollTop = 0;
   }
@@ -2339,7 +2374,7 @@
       if (!status.hidden && agentState.matches(".done")) status.textContent = T(tag.lang !== "en", "Jaanch poori", "Review complete");
     }
     const detail = $("#answer-details");
-    const hasActions = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks,.saved-note");
+    const hasActions = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks");      // "Saved to Your goals" is a note, not an action
     const fileReview = !busy && !!pick && activeCards.length === 1 && !!agents.querySelector(".office-agent .pane-details");
     panel.classList.toggle("file-review-active", fileReview);
     if (fileReview) {
@@ -2392,7 +2427,17 @@
     }
     if (!logic.children.length) logic.append(el("p", "workspace-empty", "No additional logic was recorded for this answer."));
   }
-  for (const b of document.querySelectorAll("[data-workspace-view]")) b.addEventListener("click", () => setWorkspaceView(b.dataset.workspaceView));
+  for (const b of document.querySelectorAll("[data-workspace-view]")) {
+    b.addEventListener("click", () => setWorkspaceView(b.dataset.workspaceView));
+    b.addEventListener("keydown", (e) => {          // tabs: arrow keys move between Solution and Logic
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const all = [...document.querySelectorAll("[data-workspace-view]")];
+      const i = all.indexOf(b);
+      const next = e.key === "Home" ? all[0] : e.key === "End" ? all[all.length - 1]
+        : all[(i + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length];
+      e.preventDefault(); setWorkspaceView(next.dataset.workspaceView); next.focus();
+    });
+  }
   for (const b of document.querySelectorAll("[data-pane-button]")) b.addEventListener("click", () => setPane(b.dataset.paneButton));
 
   function showAnswer(pick, byTap = false) {
@@ -3429,8 +3474,9 @@
     location.replace("/");
   }
   function verification() {
-    return el("span", me.email_verified ? "verified" : "pending",
-      me.email_verified ? "✓  Email verified" : "Email not verified");
+    const badge = el("span", me.email_verified ? "verified" : "pending", me.email_verified ? "Email verified" : "Email not verified");
+    if (me.email_verified) badge.prepend(icon(["M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18", "M8 12.5l2.7 2.7L16 9.8"]));
+    return badge;
   }
   function identity(user, profile = false) {
     const box = el("div", "user-identity");

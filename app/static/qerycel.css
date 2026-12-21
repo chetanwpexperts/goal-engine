@@ -201,7 +201,8 @@ body[data-account="member"] .bar #account {display:flex;min-width:44px;width:aut
 .profile .user-identity>div {border-left:1px solid var(--rule);padding-left:30px}
 .profile .user-identity strong {font-size:28px;line-height:1.15;letter-spacing:-.03em}
 .profile .avatar {width:100px;font-size:38px}
-.profile .verified,.profile .pending {display:block;font-size:16px;font-weight:600;color:#247236;margin-top:6px}
+.profile .verified svg {width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.profile .verified,.profile .pending {display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:#247236;margin-top:6px}
 .profile .pending,.profile a,.profile button {color:#b03d00}
 .profile-grid {display:grid;grid-template-columns:1.15fr 1fr;gap:18px 24px;margin-top:24px}
 .profile-grid>* {min-width:0;overflow-wrap:anywhere}
@@ -320,3 +321,5 @@ body[data-account="member"][data-state="idle"] .h-hero {background:none}
 #home .sfoot .wrap .brand {font:700 28px var(--display)}
 body[data-account="guest"] #home .hero .pitch {display:block;color:var(--charcoal)}
 body[data-account="guest"] #home .hero .eyeline {display:block;color:#544a44}
+/* a full-screen account view (sign in, sign up, profile) scrolls itself; the page under it stays put */
+html:has(#drawer.account-screen:not([hidden])), body:has(#drawer.account-screen:not([hidden])) {overflow:hidden}

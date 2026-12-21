@@ -87,6 +87,8 @@ def is_request(text: str) -> bool:
         return False
     if ASK_RE.search(t):
         return True
+    if FILE_RE.search(t):                                       # 'fix the problems in this file': a file job, not a table name
+        return False
     norm = _normalize(t)
     # "list the employees whose ...", "employees jinki salary ... dikhao", "how many orders have status 'x'":
     # a request verb + a table-ish noun (not 'queries', 'indexes', 'rows'...) + a condition
@@ -103,6 +105,13 @@ def is_request(text: str) -> bool:
     return bool(asks and nouns and re.search(
         r"\b(?:where|whose|who|with|from|of|in|per|each|top \d+|sorted|ordered|that|have|has|having|no|non-null|null|"
         r"duplicate|oldest|newest|highest|lowest|between|starting|starts|begins?)\b|[<>=]", norm))
+
+
+# The person points at a file of theirs ('this file', 'my spreadsheet', 'the attached sheet'): the words around it are
+# about that file, so they never become table or column names in a written query.
+FILE_RE = re.compile(r"\b(?:this|that|my|the|our|attached|uploaded|in)\s+(?:attached\s+|uploaded\s+|excel\s+|csv\s+|word\s+)?"
+                     r"(?:file|files|spreadsheet|spreadsheets|workbook|sheet|sheets|excel|csv|xlsx|document|doc|docx)\b|"
+                     r"\.(?:xlsx|xlsm|xls|csv|ods|docx)\b|\b(?:is|iss|meri|mere|apni)\s+(?:file|sheet|excel)\b", re.I)
 
 
 SHAPE_RE = re.compile(

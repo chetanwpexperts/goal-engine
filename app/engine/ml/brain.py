@@ -432,6 +432,16 @@ class Brain:
         goal.title = short_title(text)
         _merge(goal, extract_all("general", text))
         turn = _next_step(goal, hi)
+        from app.products.dbaba.sqlwrite import FILE_RE
+        if FILE_RE.search(text):
+            # They talk about a file of theirs but none came with the message: ask for it instead of guessing.
+            turn.reply = ("File is message ke saath nahi aayi. Paperclip se apni Excel, CSV ya Word file jodo; "
+                          "Sheetu use padh ke har problem asli cells ke saath dikhayega." if hi else
+                          "No file came with this message. Attach your Excel, CSV or Word file with the paperclip; "
+                          "Sheetu reads it and shows each problem with the actual cells.")
+            turn.options = []
+            turn.relation = "new_goal"
+            return turn
         lead = ("Is problem ke liye mere paas abhi pakka jawab nahi hai. Ye tareeka shuruaat mein madad karega:" if hi
                 else "I don't have a specific answer for this yet. This will help you start:")
         turn.reply = lead + "\n" + turn.reply.split("\n", 1)[1]

@@ -23,9 +23,12 @@ from __future__ import annotations
 
 import json
 import re
+
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+
+from app.engine.ml.filetalk import FILE_RE   # 'this file', 'my spreadsheet': words about their file, never a table
 
 WORDS_FILE = Path(__file__).resolve().parent / "dbknow" / "core" / "write_words.json"
 
@@ -87,6 +90,8 @@ def is_request(text: str) -> bool:
         return False
     if ASK_RE.search(t):
         return True
+    if FILE_RE.search(t):                                       # 'fix the problems in this file': a file job, not a table name
+        return False
     norm = _normalize(t)
     # "list the employees whose ...", "employees jinki salary ... dikhao", "how many orders have status 'x'":
     # a request verb + a table-ish noun (not 'queries', 'indexes', 'rows'...) + a condition

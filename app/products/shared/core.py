@@ -370,6 +370,11 @@ def query_in(text: str) -> str | None:
         q = _strip_comments(unwrap(rest)).strip()
         if re.match(r"^\(?\s*(select|with|update|delete|insert|replace|create|delimiter|do)\b", q, re.I) and SQL_RE.search(q):
             return None if _notes_about_sql(q) else rest.strip()
+        if re.match(r"^\s*select\b", q, re.I) and len(q) < 20000:
+            from app.products.dbaba.sqlcorrect import from_slip
+
+            if from_slip(q) and not _notes_about_sql(q):   # 'SELECT * FORM employee': a query with a misspelt FROM
+                return rest.strip()
     return None
 
 
@@ -462,6 +467,8 @@ def inputs_from_text(recipe: Recipe, text: str, slots: dict) -> dict:
             m = SQL_RE.search(text)
             if m and query_in(text) is None and _notes_about_sql(text[m.start():]):
                 m = None                           # notes ABOUT a query ('SELECT *: still pulls every column ...'), not a query
+            if m is None and query_in(text):       # a query whose FROM is misspelt ('SELECT * FORM employee') is still the query
+                m = re.search(r"\S", query_in(text)) and re.search(re.escape(query_in(text)[:40]), text)
             if m:                                  # pasted from code: keep the code around it, the checker unwraps it
                 found[inp.key] = (query_in(text) or text[m.start():]).strip()[:20000]
                 found["said"] = text.replace(found[inp.key], " ").strip()[:300]   # 'this is a postgres query:' (rule A)

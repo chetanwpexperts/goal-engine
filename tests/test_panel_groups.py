@@ -111,6 +111,6 @@ process.stdout.write(JSON.stringify(out));
     assert out[0] == "SQL query needed"
     assert out[1] == "1 thing to check\nWHERE cancels the LEFT JOIN"
     assert out[2].startswith("Fixed 1 mistake, improved 2 more\n• untied join")
-    assert "Code in workspace" in out[2] and "SELECT secret" not in out[2]
+    assert "shown in the workspace" in out[2] and "SELECT secret" not in out[2]
     assert len(out[3]) <= 360 and out[3].endswith("…")
     assert out[4] == "Understanding · Checking · Solving"

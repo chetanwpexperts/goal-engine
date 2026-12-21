@@ -23,6 +23,11 @@ from app.security.permissions import require
 router = APIRouter()
 
 
+@router.get("/favicon.ico", include_in_schema=False, dependencies=[Depends(require("public"))])
+def favicon() -> Response:
+    return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
+
+
 @router.get("/robots.txt", dependencies=[Depends(require("public"))])
 def robots() -> Response:
     if not _site_open():
@@ -95,7 +100,7 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
             '<div class="hero workspace-hero" id="hero"><span class="workspace-signal" aria-hidden="true"></span>'
             f'<h1 class="workspace-greeting" id="workspace-greeting" data-first-name="{escape(name, quote=True)}">'
             f'{escape(greeting(user.full_name, datetime.now().hour))}</h1>'
-            '<p class="workspace-question">What should we solve?</p></div>'
+            '<p class="workspace-question">Ask a question, explore an idea, or get work done with your Qerycel agents.</p></div>'
         )
         page = re.sub(r"<!-- hero:start -->.*?<!-- hero:end -->", lambda _: hero, page, flags=re.S)
         goals = all_goals(db, user.visitor_id)[:3]
@@ -117,8 +122,7 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
         page = re.sub(r"<!-- marketing:start -->.*?<!-- marketing:end -->", "", page, flags=re.S)
         page = page.replace('data-account="guest"', 'data-account="member"')
         page = page.replace('data-resume-goal=""', f'data-resume-goal="{request.query_params.get("chat", "") if request.query_params.get("chat", "").isdigit() else ""}"')
-        page = page.replace('for databases</span>', '· Database</span>').replace('for Excel &amp; Word</span>', '· Files</span>')
-        page = page.replace('<nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it works</a><a href="/self-hosted">Self-hosted</a></nav>', '<nav class="site-links" aria-label="Workspace"><a href="/">Workspace</a></nav>')
+        page = page.replace('<nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted">Self-hosted</a></nav>', '<nav class="site-links" aria-label="Workspace"><a href="/" aria-current="page">My Workspace</a></nav>')
     if auth_view:
         page = page.replace('data-auth-view=""', f'data-auth-view="{auth_view}"')
         page = page.replace('data-next="/"', f'data-next="{safe_next(request.query_params.get("next", "/"))}"')

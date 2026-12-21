@@ -56,3 +56,30 @@ def test_reply_says_what_it_needs():
     text, res = sqlwrite.reply("Write a query to list cities that have more than 25 registered customers.")
     assert not res["ok"]
     assert text.startswith("I can't build that one yet") and "'have'" in text and "Here's the query" not in text
+
+
+@pytest.mark.parametrize("text", [
+    "find and fix the problems in this file",
+    "check my spreadsheet for duplicates",
+    "remove duplicate rows from my excel sheet",
+    "clean up customers.xlsx",
+])
+def test_words_about_a_file_never_become_a_table(text):
+    # 'the problems in this file' is about their file: 'problems' is not a table to SELECT from.
+    assert not sqlwrite.is_request(text)
+
+
+@pytest.mark.parametrize("text", [
+    "list the employees whose salary is more than 50000",
+    "show orders where status is open",
+    "write a query to list customers in each city from the orders table",
+])
+def test_ordinary_query_requests_still_written(text):
+    assert sqlwrite.is_request(text)
+
+
+def test_file_talk_without_a_file_asks_for_the_file(client, ml_mode):
+    from tests.test_ml import say
+    r = say(client, "find and fix the problems in this file")
+    assert "FROM problems" not in r["reply"]
+    assert "Attach your Excel, CSV or Word file" in r["reply"]

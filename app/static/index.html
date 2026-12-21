@@ -76,12 +76,14 @@
         <nav class="solution-tabs" aria-label="Answer views">
           <button type="button" data-workspace-view="solution" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l3 3 7-7M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10"/></svg> Solution</button>
           <button type="button" data-workspace-view="logic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10M8 5h4a6 6 0 0 1 6 5"/></svg> Logic</button>
-          <button type="button" data-workspace-view="actions" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg> Actions</button>
         </nav>
       </header>
       <div class="solution-content">
         <p id="workspace-empty" class="workspace-empty">Ask a question to see your solution here.</p>
-        <div id="answers" class="answers"></div>
+        <details id="answer-details" class="answer-details" open>
+          <summary id="answer-details-label" hidden>Full response</summary>
+          <div id="answers" class="answers"></div>
+        </details>
         <div id="agents"></div>
         <div id="understood" class="understood" hidden></div>
         <section id="workspace-logic" class="workspace-logic" aria-label="Recorded logic" hidden></section>

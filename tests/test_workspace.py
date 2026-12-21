@@ -134,9 +134,10 @@ def test_solution_workspace_reuses_the_existing_chat_and_agent_controls(client, 
         assert page.select_one("#conversation-panel #thread")
         assert page.select_one("#conversation-panel #conversation-dock")
         assert [b["data-workspace-view"] for b in page.select("[data-workspace-view]")] == [
-            "solution", "logic", "actions"
+            "solution", "logic"
         ]
-        assert page.select_one('#machine[data-view="solution"] #answers')
+        assert page.select_one('#machine[data-view="solution"] #answer-details #answers')
+        assert page.select_one("#answer-details-label").has_attr("hidden")
         assert page.select_one("#machine #agents")
         assert page.select_one("#machine #workspace-logic").has_attr("hidden")
         assert len(page.select("#composer")) == len(page.select("#options")) == 1

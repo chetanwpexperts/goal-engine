@@ -459,6 +459,92 @@
     return wrap;
   }
 
+  // Rearrange the existing result nodes, retaining every finding, note and working Copy button.
+  // The original query is taken from the saved run, never from the agent's mutable latest input.
+  function guidedCheckResult(run, w, hi) {
+    const r = run.result || {};
+    const result = checkResult(run, w, hi);
+    const guide = el("div", "guided-steps");
+    const step = (title, nodes, collapse = false) => {
+      if (!nodes.length) return;
+      const section = el(collapse ? "details" : "section", "guide-step");
+      const heading = el(collapse ? "summary" : "h3", "guide-step-title");
+      heading.append(el("span", "guide-step-number", String(guide.children.length + 1)), document.createTextNode(title));
+      const content = el("div", "guide-step-content");
+      content.append(...nodes);
+      section.append(heading, content);
+      guide.append(section);
+    };
+    const original = typeof r.reviewed_query === "string" ? r.reviewed_query.trim() : "";
+    const correction = typeof r.rewritten === "string" && r.rewritten.trim() ? [...result.querySelectorAll(":scope > .code")].find(n => n.querySelector("pre")?.textContent === r.rewritten) : null;
+    const list = result.querySelector(":scope > .found");
+    const findings = Array.isArray(r.findings) ? r.findings : [];
+    const primary = el("ul", "found");
+    const other = el("ul", "found");
+    if (list) {
+      [...list.children].forEach((node, i) => {
+        const kind = findings[i]?.kind;
+        (kind === "error" || kind === "wrong" ? primary : other).append(node);
+      });
+      list.remove();
+    }
+    const fix = [];
+    if (original || correction) {
+      const comparison = el("div", "query-comparison");
+      if (original) {
+        const source = el("div", "code original-code");
+        source.append(el("p", "cap", T(hi, "Asli query", "Original SQL")), el("pre", null, original));
+        comparison.append(source);
+      }
+      if (correction) {
+        correction.classList.add("reviewed-correction");
+        comparison.append(correction);
+      }
+      fix.push(comparison);
+    }
+    if (primary.children.length) fix.push(primary);
+    if (fix.length) step(primary.children.length ? T(hi, "Galti theek karo", "Fix correctness") :
+      correction ? T(hi, "Query mein sudhaar", "Review the rewrite") : T(hi, "Asli query", "Reviewed query"), fix);
+    if (other.children.length) step(T(hi, "Baaki points dekho", "Review findings"), [other]);
+    const checks = [...result.children].filter(n => n.classList.contains("reading") ||
+      (r.check_query && n.matches(".code") && n.querySelector("pre")?.textContent === r.check_query));
+    const summary = result.querySelector(":scope > .result-head");
+    if (summary) summary.remove();  // the original full reply and review counts remain available
+    const rest = [...result.children].filter(n => !checks.includes(n));
+    if (rest.length) step(T(hi, "Aur sujhaav", "Additional recommendations"), rest);
+    if (checks.length) step(T(hi, "Jaanch karo", "Verify"), checks, true);
+    if (!guide.children.length) step(T(hi, "Nateeja", "Result"), [el("p", null, run.summary || "")]);
+    return guide;
+  }
+
+  function reviewSidebar(a, run, w, hi, access, acts) {
+    const r = run.result || {};
+    const review = el("aside", "review-sidebar");
+    review.append(el("h3", null, T(hi, "Jaanch ki sthiti", "Review status")));
+    const row = (kind, label, description) => {
+      const item = el("div", "review-row " + kind);
+      const mark = el("span", "review-mark");
+      mark.append(icon(kind === "clear" ? ICONS.check : kind === "info" ? ICONS.read : ["M12 3 2 21h20L12 3z", "M12 9v4M12 17h.01"]));
+      const text = el("div", "review-row-text");
+      text.append(el("strong", null, label));
+      if (description) text.append(el("small", null, description));
+      item.append(mark, text);
+      review.append(item);
+    };
+    if (Array.isArray(r.findings)) {
+      const n = r.findings.length;
+      row(n ? "concern" : "clear", hi ? `${n} point mile` : `${n} ${n === 1 ? "finding" : "findings"}`);
+    }
+    if (Array.isArray(r.indexes)) {
+      const n = r.indexes.length;
+      row("info", hi ? `${n} index sujhaav` : `${n} index ${n === 1 ? "suggestion" : "suggestions"}`);
+    }
+    if (r.query_only?.cant_prove?.length) row("info", T(hi, "Aur jaanch chahiye", "Needs verification"), T(hi, "Sirf query se sabit nahi", "Some facts cannot be confirmed from SQL alone"));
+    if (access) review.append(access);
+    review.append(acts);
+    return review;
+  }
+
   function automationResult(run, w) {
     const wrap = el("div", "result");
     const r = run.result || {};
@@ -599,7 +685,8 @@
     const head = el("div", "agent-name");
     head.append(agentTitle(a), stateBadge(a, w));
     card.append(head, blockLine(a.blocks));
-    card.append(el("p", `access ${a.access}`, a.access === "none" ? w.noAccess : w.connector));
+    const access = el("p", `access ${a.access}`, a.access === "none" ? w.noAccess : w.connector);
+    card.append(access);
     if (!a.available) { card.append(el("p", "note", w.soon)); return card; }
     const run = a.runs && a.runs[0];
     const fields = {};
@@ -643,8 +730,15 @@
       });
       acts.append(go);
     }
-    card.append(acts);
-    if (run) card.append(checkResult(run, w, hi));
+    if (a.recipe === "sql_review" && run?.status === "done" && run.result?.ok !== false && run.result) {
+      card.classList.add("guided-review");
+      const layout = el("div", "guided-layout");
+      layout.append(guidedCheckResult(run, w, hi), reviewSidebar(a, run, w, hi, access, acts));
+      card.append(layout);
+    } else {
+      card.append(acts);
+      if (run) card.append(checkResult(run, w, hi));
+    }
     return card;
   }
 
@@ -2090,7 +2184,8 @@
     }
     for (const c of $("#agents").querySelectorAll(".agent:not(.concept-card) .code")) {
       const pre = c.querySelector("pre");
-      c.classList.toggle("dup", !!pre && seen.has(squash(pre.textContent)));
+      // The comparison deliberately shows the input and rewritten SQL together.
+      c.classList.toggle("dup", !c.closest(".guided-review") && !!pre && seen.has(squash(pre.textContent)));
     }
   }
   // the marker left in the chat for an answer shown on the right: what the answer did, in a few plain words, whether
@@ -2200,12 +2295,26 @@
     status.className = "workspace-status" + (!status.hidden && agentState.matches(".done,.active") ? " success" : "");
 
     panel.classList.toggle("workspace-busy", !!busy);
-    const action = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks,.saved-note") || [...agents.children].some(n => n.querySelector("button:not(.code button), input, textarea, select, a[href]") || n.matches("button,a[href]"));
+    const guided = !busy && !!pick && !!tag && activeCards.length === 1 && activeCards[0].classList.contains("guided-review");
+    panel.classList.toggle("guided-answer", guided);
+    $("#workspace-heading").textContent = guided ? tag.name : "Workspace";
+    if (guided) {
+      const engine = tag.runs?.[0]?.result?.engine_rule?.id;
+      const names = {mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL", sqlserver: "SQL Server", oracle: "Oracle", sqlite: "SQLite"};
+      $("#workspace-context").textContent = "DBaba" + (names[engine] ? " · " + names[engine] : "");
+      $("#workspace-context").classList.remove("has-agent");
+      if (!status.hidden && agentState.matches(".done")) status.textContent = T(tag.lang !== "en", "Jaanch poori", "Review complete");
+    }
+    const detail = $("#answer-details");
+    const hasActions = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks,.saved-note");
+    const canCollapse = guided && !hasActions && !pick.classList.contains("error");
+    $("#answer-details-label").hidden = !canCollapse;
+    if (detail._pick !== pick || detail._canCollapse !== canCollapse) {
+      detail.open = !canCollapse;
+      detail._pick = pick;
+      detail._canCollapse = canCollapse;
+    }
     $("#workspace-empty").hidden = !!pick || agents.children.length > 0;
-    if (panel.dataset.view === "actions") {
-      $("#workspace-empty").textContent = busy ? "Actions will appear when the answer is ready." : "No additional actions for this answer.";
-      $("#workspace-empty").hidden = !!action && !busy;
-    } else $("#workspace-empty").textContent = "Ask a question to see your solution here.";
     logic.hidden = panel.dataset.view !== "logic";
     if (logic.hidden) return;
     logic.replaceChildren();
@@ -2217,14 +2326,14 @@
         const clone = node.cloneNode(true);
         clone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
         clone.removeAttribute("id");
-        if (clone.matches("details")) clone.open = true;
+        if (clone.matches("details")) clone.open = false;
         section.append(clone);
       }
       logic.append(section);
     };
-    add(busy ? "Working" : "What Qerycel understood", pick ? [...pick.querySelectorAll(".trace")] : []);
+    add(busy ? "Working" : "Recorded activity", pick ? [...pick.querySelectorAll(".trace")] : []);
     if (!busy) {
-      add("Agent plan", [...agents.querySelectorAll(".agent > .line, .agent > .brain-seen, .agent > .access")]);
+      add("Agent plan", [...agents.querySelectorAll(".agent > .line, .agent > .brain-seen, .agent .access")]);
       add("Evidence and checks", [...agents.querySelectorAll(".reading")]);
       if (pick === liveBox && !$("#understood").hidden) add("Problem context", [...$("#understood").children]);
     }

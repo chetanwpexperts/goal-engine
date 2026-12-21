@@ -3604,7 +3604,7 @@
       const content = el("div", "auth-content");
       content.append(...drawerBody.childNodes);
       const footer = el("footer", "auth-footer");
-      footer.append(el("p", null, "Own models · Tested knowledge · No outside AI"));
+      footer.append(el("p", null, "Prama model · Tested knowledge · No outside AI"));
       drawerBody.append(top, intro, content, footer);
     }
     const first = drawerBody.querySelector("input:not(.trap)");

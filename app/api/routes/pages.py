@@ -117,7 +117,7 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
                 cards.append(f'<button type="button" class="recent-chat" data-example-prompt="{escape(prompt, quote=True)}"><span class="recent-icon" aria-hidden="true"></span><span class="recent-label">{escape(prompt)}</span></button>')
         recent = (f'<section class="workspace-recent" aria-labelledby="recent-heading"><h2 id="recent-heading">{heading}</h2>'
                   f'<div class="recent-grid">{"".join(cards)}</div></section>'
-                  '<p class="workspace-trust">Own models · Tested knowledge · No outside AI</p>')
+                  '<p class="workspace-trust">Prama model · Tested knowledge · No outside AI</p>')
         page = re.sub(r"<!-- note:start -->.*?<!-- note:end -->", lambda _: recent, page, flags=re.S)
         page = re.sub(r"<!-- marketing:start -->.*?<!-- marketing:end -->", "", page, flags=re.S)
         page = page.replace('data-account="guest"', 'data-account="member"')

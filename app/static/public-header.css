@@ -1,0 +1,67 @@
+/* Guest navigation, including the standalone account pages. */
+.inner-page .site-head .snav {
+  position: relative; background: transparent; border: 0; backdrop-filter: none;
+}
+.inner-page .site-head .snav .wrap,
+body[data-account="guest"][data-state="idle"] .bar {
+  display: flex; align-items: center; justify-content: space-between;
+  width: min(92%, 1460px); margin: auto; height: auto; min-height: 84px;
+  padding: 10px 0; gap: 16px; border-bottom: 1px solid #ded3c9;
+  font: 400 clamp(16px, 1.3vw, 20px)/1.5 var(--s-font); color: #251c16;
+}
+.inner-page .snav .brand, body[data-account="guest"][data-state="idle"] .mark {
+  gap: 9px; color: inherit; min-height: 44px; flex-shrink: 0;
+}
+.inner-page .snav .brand svg, body[data-account="guest"][data-state="idle"] .bar .mark svg {
+  width: clamp(46px, 5vw, 78px); height: auto; fill: none; stroke: #251c16; stroke-width: 1.7;
+}
+.inner-page .snav .brand circle, body[data-account="guest"][data-state="idle"] .mark circle { fill: #251c16; }
+.inner-page .snav .brand circle:first-child, body[data-account="guest"][data-state="idle"] .mark circle:first-child { fill: #d35b10; }
+.inner-page .snav .inner-brand { gap: 3px; line-height: 1.1; }
+.inner-page .snav .inner-brand strong { font: 700 clamp(24px, 2.6vw, 40px)/1 Georgia,serif; letter-spacing: -.035em; }
+.inner-page .snav .inner-brand small { font-size: clamp(11px, 1.05vw, 16px); margin: 0; color: inherit; font-weight: 400; }
+.inner-page .snav-links { margin: auto; gap: clamp(22px, 4.6vw, 76px); }
+.inner-page .snav-links a, .inner-page .public-actions a, body[data-account="guest"] .bar .guest-login {
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  font: inherit; color: inherit; white-space: nowrap; text-decoration: none;
+}
+.inner-page .snav-links a, body[data-account="guest"][data-state="idle"] .bar .site-links a {
+  font-weight: 500; color: #251c16;
+}
+.inner-page .public-actions { display: flex; align-items: center; gap: 2vw; }
+.inner-page .public-actions .guest-start, body[data-account="guest"] .bar .guest-start {
+  padding: 0 24px; border-radius: 12px; font-weight: 650; color: white;
+  background: linear-gradient(110deg,#c94e00,#b74300);
+}
+.inner-page .public-actions .guest-start:hover, body[data-account="guest"] .bar .guest-start:hover { background: #a93e00; }
+.inner-page .snav-links a:hover, .inner-page .guest-login:hover, body[data-account="guest"][data-state="idle"] .bar .site-links a:hover { color: #bf4900; }
+.inner-page .snav-links a[aria-current], body[data-account="guest"] .bar a[aria-current],
+.inner-page .menu-item[aria-current] {
+  text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
+}
+.inner-page .menu-btn, body[data-account="guest"] .bar .menu-btn {
+  min-height: 44px; min-width: 44px; color: #251c16; background: #faf7f3; border-color: #ded3c9;
+}
+.inner-page .menu-item, body[data-account="guest"] .bar .menu-item { min-height: 44px; }
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .drawer-close {
+  top: auto; margin-top: 14px; min-width: 44px; min-height: 44px;
+}
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .auth-top { justify-content: flex-end; }
+@media (max-width: 720px) {
+  .inner-page .site-head .snav .wrap, body[data-account="guest"][data-state="idle"] .bar {
+    min-height: 68px; gap: 6px; font-size: 14px;
+  }
+  .inner-page .snav .brand svg, body[data-account="guest"][data-state="idle"] .bar .mark svg { width: 32px; }
+  .inner-page .snav .inner-brand small, .inner-page .menu-btn span { display: none; }
+  .inner-page .public-actions .guest-start, body[data-account="guest"] .bar .guest-start { padding: 0 12px; }
+  .inner-page .public-actions .menu-btn { width: 44px; padding: 0; justify-content: center; }
+}
+
+/* Keep the guest shell's small text links and icon buttons easy to tap. */
+.inner-page .sfoot a, body[data-account="guest"] #home .sfoot a,
+body[data-account="guest"] #home :is(.specialists h3, #privacy) a {
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+}
+body[data-account="guest"] #home :is(.mic,.attach) { min-width: 44px; }
+.inner-page .pick, .inner-page .consent { min-height: 44px; }
+body[data-account="guest"] .account-screen .bar .menu-group + .menu-group { display: none; }

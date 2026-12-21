@@ -17,6 +17,7 @@ from tests.test_ml import say
 @pytest.mark.parametrize("hour,expected", [(0,"morning"), (11,"morning"), (12,"afternoon"), (16,"afternoon"), (17,"evening"), (23,"evening")])
 def test_greeting(hour, expected):
     assert greeting("  Chetan Sharma ", hour) == f"Good {expected}, Chetan."
+    assert greeting("chetan Sharma", hour) == f"Good {expected}, Chetan."
     assert greeting("", hour) == f"Good {expected}."
     assert greeting(None, hour) == f"Good {expected}."
 
@@ -31,6 +32,9 @@ def test_workspace_only_for_account_and_empty_examples(client, mail):
     assert member.select_one("#workspace-greeting")["data-first-name"] == "Asha"
     assert not member.select_one(".h-works") and not member.select_one(".cta-band")
     assert len(member.select("[data-example-prompt]")) == 3
+    assert member.select_one(".composer-shell #composer")
+    assert member.select_one(".composer-shell #brains")
+    assert member.select_one(".workspace-brand").get_text(strip=True) == "QerycelQuery and cell intelligence"
     assert not member.select("[data-chat-id]")
     with Session(get_engine()) as db:
         u = db.scalar(select(User).where(User.email == "asha81@example.com"))
@@ -85,6 +89,7 @@ def test_recent_chats_are_newest_first_and_own(client, mail, ml_mode):
         ids.append(say(client, prompt)["goal"]["id"])
     page = BeautifulSoup(client.get("/").text, "html.parser")
     assert [int(a["data-chat-id"]) for a in page.select("[data-chat-id]")] == list(reversed(ids[-3:]))
+    assert [a.select_one(".recent-label").get_text(strip=True) for a in page.select("[data-chat-id]")] == ["VLOOKUP shows #N/A for some rows", "What is a LEFT JOIN?", "My Excel total is wrong"]
     client.cookies.clear()
     assert signup(client, n=86).status_code == 200
     assert not BeautifulSoup(client.get("/").text, "html.parser").select("[data-chat-id]")

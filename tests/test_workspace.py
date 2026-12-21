@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.api.routes.pages import greeting, safe_next
 from app.core.config import get_settings
 from app.core.db import get_engine
-from app.domain.models import User
+from app.domain.models import Message, User
 from app.main import app
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -100,6 +100,30 @@ def test_unsafe_next_is_rejected(client, value):
     assert safe_next(value) == "/"
     page = BeautifulSoup(client.get("/login", params={"next": value}).text, "html.parser")
     assert page.body["data-next"] == "/"
+
+
+@pytest.mark.parametrize("path", ["/login", "/signup"])
+def test_auth_page_seeds_only_own_guest_problem(client, path):
+    # Authentication forms no longer need to fetch the full chat state before opening.
+    initial = client.get(path)
+    assert initial.status_code == 200
+    assert BeautifulSoup(initial.text, "html.parser").body["data-guest-problem"] == ""
+    visitor = client.cookies.get("ge_vid")
+    problem = 'Why does the query contain "quotes" and <script> tags?'
+    with Session(get_engine()) as db:
+        db.add_all([Message(visitor_id=visitor, role="user", text=problem),
+                    Message(visitor_id="different-visitor", role="user", text="Private other chat")])
+        db.commit()
+    response = client.get(path, params={"next": "/?resume=1"})
+    page = BeautifulSoup(response.text, "html.parser")
+    assert page.body["data-auth-view"] == path[1:]
+    assert page.body["data-guest-problem"] == problem
+    assert page.body["data-next"] == "/?resume=1"
+    assert page.select_one(".auth-loading[role=status]")
+    assert "Private other chat" not in response.text
+    assert "no-store" in response.headers["cache-control"]
+    with TestClient(app) as other:
+        assert BeautifulSoup(other.get(path).text, "html.parser").body["data-guest-problem"] == ""
 
 
 def test_terms_validation_csrf_and_real_links(client, mail):

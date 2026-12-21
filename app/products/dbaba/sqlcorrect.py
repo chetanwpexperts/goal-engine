@@ -1485,6 +1485,20 @@ def _check_once(sql: str, _again: bool = False, intent: str = "") -> dict:
         fixed = sqlschema.apply(sql, edits) if edits else None
         return {"findings": [f.as_dict() for f, _e in found], "corrected": fixed if fixed != sql else None, "guesses": []}
     s = _mask(sql)
+    # FORM is a legal name. Only repair the unambiguous position after a
+    # wildcard in a simple SELECT with one unquoted source and no other clause.
+    # Masking keeps offsets stable, including comments between these tokens.
+    typo = re.fullmatch(
+        r"\s*select\s+(?:distinct\s+)?(?:[a-z_]\w*\.)?\*\s+(form)\s+"
+        r"([a-z_]\w*)(?:\.[a-z_]\w*)?\s*;?\s*", s, re.I)
+    if typo and typo[2].lower() not in KW and not re.search(r"/\*[!+]|/\*M!|#", sql, re.I):
+        start, end = typo.span(1)
+        word = "from" if typo[1].islower() else "FROM"
+        finding = Finding("error", "from_typo", "Expected FROM instead of FORM",
+                          "FORM ki jagah FROM chahiye", sql[start:typo.end(2)],
+                          "Use FROM to introduce the table after the select list.",
+                          "Select list ke baad table ka naam FROM se likho.")
+        return {"findings": [finding.as_dict()], "corrected": sql[:start] + word + sql[end:], "guesses": []}
     known = {w.lower() for w in re.findall(r"\b(?:from|join|update|into)\s+[`\"]?([\w$]+)", s, re.I)}
     known |= {w.lower() for w in re.findall(r"\b(?:from|join|update)\s+[`\"]?[\w$.]+[`\"]?\s+(?:as\s+)?([A-Za-z_]\w*)", s, re.I)
               if w.lower() not in KW}

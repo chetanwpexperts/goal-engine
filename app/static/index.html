@@ -6,7 +6,7 @@
   <meta name="robots" content="noai, noimageai">
   <title>Qerycel: describe your problem, get a solution</title>
   <meta name="description" content="Describe a database error, a slow SQL query or a spreadsheet problem in English, Hindi or Hinglish. Qerycel's own machine-learning models and tested knowledge find the cause, show the evidence and give the fix. No outside AI service.">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#FAF7F3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/static/home.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/solution-workspace.css">
-  <script src="/static/notice.js" defer></script>
+  <link rel="stylesheet" href="/static/qerycel.css">
   <script src="/static/nav.js" defer></script>
 </head>
 <body data-state="idle" data-account="guest" data-auth-view="" data-next="/" data-resume-goal="">
@@ -25,34 +25,42 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>
       <span class="workspace-brand"><strong>Qerycel</strong><small>Query and cell intelligence</small></span>
     </a>
-    <nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it works</a><a href="/self-hosted">Self-hosted</a></nav>
-    <nav class="tools">
+    <nav class="site-links" aria-label="Site"><a href="/product">Product</a><a href="/how-it-works">How it learns</a><a href="/self-hosted">Self-hosted</a></nav>
+    <nav class="tools" aria-label="Account and conversations">
+      <!-- marketing:start -->
+      <a class="guest-login" href="/login">Sign in</a>
+      <a class="primary guest-start" href="/signup">Try free</a>
+      <!-- marketing:end -->
       <a href="/enquiry?from=header" class="talk" title="Want Qerycel for your work or team? Tell us">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
         <span>Talk to us</span>
       </a>
-      <button id="open-goals" type="button" class="tool" aria-label="Your goals" title="Your goals">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>
-        <span class="tool-label">Goals</span>
-      </button>
-      <button id="my-agents" type="button" class="tool" aria-label="Your agents" title="Your agents">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M10 10h4v4h-4zM9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
-        <span class="tool-label">Agents</span>
-        <span id="agent-count" class="count" hidden></span>
+      <button id="new-chat" type="button" class="tool" aria-label="Start fresh" title="Start fresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="tool-label">New chat</span>
       </button>
       <button id="account" type="button" class="tool" aria-label="Log in or create a free account" title="Account">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg>
         <span class="tool-label">Account</span>
         <span id="account-dot" class="count ok" hidden></span>
       </button>
+      <div id="user-menu" hidden>
+      <button type="button" id="profile-link">My profile</button>
+      <button id="open-goals" type="button" class="tool" aria-label="Your goals" title="Your goals">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>
+        <span class="tool-label">Goals &amp; chats</span>
+      </button>
+      <button id="my-agents" type="button" class="tool" aria-label="Your agents" title="Your agents">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M10 10h4v4h-4zM9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>
+        <span class="tool-label">My agents</span>
+        <span id="agent-count" class="count" hidden></span>
+      </button>
       <a href="/privacy" class="tool" aria-label="Privacy and delete my data" title="Privacy">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-        <span class="tool-label">Privacy</span>
+        <span class="tool-label">Privacy &amp; data</span>
       </a>
-      <button id="new-chat" type="button" class="tool" aria-label="Start fresh" title="Start fresh">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <span class="tool-label">New chat</span>
-      </button>
+      <button type="button" id="sign-out">Sign out</button>
+      </div>
       <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </nav>
   </header>
@@ -97,15 +105,17 @@
     <section class="h-hero"><div class="wrap center">
       <!-- hero:start -->
       <div class="hero" id="hero">
-        <a class="pill" href="/product#report"><b>New</b>The DBaba database health report →</a>
-        <h1 class="h1">Describe your problem.<br><span class="grad-text">Get a solution.</span></h1>
-        <p class="lead">Paste a database error, a slow query, a spreadsheet or a Word file, in English, Hindi or Hinglish. Qerycel finds the cause, shows the evidence and gives you the fix.</p>
+        <p class="eyeline">Machine learning. Tested knowledge.</p>
+        <h1>Turn messy data <br>into <em>clear <br>answers.</em></h1>
+        <p class="pitch">Solve database errors, SQL queries and spreadsheet problems with cause, evidence and a practical fix.</p>
+        <div class="actions"><a class="primary" href="#composer" data-focus-input>Start solving <span>→</span></a>
+          <a class="outline" href="#specialists">Explore agents</a></div>
       </div>
       <!-- hero:end -->
       <div class="composer-shell">
       <div id="composer-slot" class="composer-slot">
         <form id="composer" class="composer">
-          <button type="button" id="attach" class="attach" aria-label="Attach a file" title="Attach a file">+</button>
+          <button type="button" id="attach" class="attach" aria-label="Attach a file" title="Attach a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11 11 21a6 6 0 0 1-8-9l10-10a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
           <input type="file" id="attachment" accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.txt,.docx,.doc" hidden>
           <div class="field">
             <textarea id="input" rows="1" maxlength="10000" aria-label="Say what you need"></textarea>
@@ -126,100 +136,89 @@
       <section class="brains" id="brains" aria-label="Agents">
         <button type="button" class="brain-tile db" data-scope="db" data-example="I get ERROR 1062 Duplicate entry when saving the form, why?">
           <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg>
-          <b>DBaba</b><span class="tile-sub">for databases</span>
+          <b>DBaba</b><span class="tile-sub">· Databases</span>
         </button>
         <button type="button" class="brain-tile xl" data-scope="ms" data-example="My Excel sheet shows #REF! errors, please fix them">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg>
-          <b>Sheetu</b><span class="tile-sub">for Excel &amp; Word</span>
+          <b>Sheetu</b><span class="tile-sub">· Files</span>
         </button>
         <div class="workspace-routing" id="workspace-routing"><span class="route-label">Auto routing</span></div>
       </section>
       </div>
       <div id="scope" class="scope" hidden aria-live="polite"></div>
       <!-- note:start -->
-      <p class="tiny h-note">Free to try · Its own models, no outside AI service</p>
-      <div class="shot-frame h-shot"><img src="/static/img/shot-concept.webp" width="1920" height="1146" alt="Qerycel answering 'what is a left join' with the explanation in the chat and a worked example beside it"></div>
+      <article class="demo">
+        <header><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg></span><h2>SQL review · DBaba</h2><small>Example</small></header>
+        <div class="pair">
+          <div>Original<code><b>SELECT</b> * <b>FROM</b> users<br><b>WHERE</b> email = <b>NULL</b>;</code></div>
+          <span aria-hidden="true">→</span>
+          <div>Corrected<code><b>SELECT</b> * <b>FROM</b> users<br><b>WHERE</b> email <strong>IS NULL</strong>;</code></div>
+        </div>
+        <dl>
+          <div><dt>Cause</dt><dd>In standard SQL, <code>= NULL</code> never evaluates to true.</dd></div>
+          <div><dt>Evidence</dt><dd>NULL represents a missing value. Use <b>IS NULL</b> to find missing emails or <b>IS NOT NULL</b> to exclude them.</dd></div>
+        </dl>
+        <footer><b>ⓘ &nbsp;Needs verification</b><span>Check the table and column names in your database before running this query.</span></footer>
+      </article>
       <!-- note:end -->
     </div></section>
 
     <!-- marketing:start -->
-    <section class="h-works"><div class="wrap center">
-      <p class="tiny">Works with</p>
-      <div class="works-row"><span>MySQL</span><span>MariaDB</span><span>PostgreSQL</span><span>SQLite</span><span>Excel</span><span>Word</span></div>
-    </div></section>
-
-    <section class="band" id="how"><div class="wrap">
-      <div class="center"><p class="kick">How Qerycel works</p><h2 class="h2">From your words to a tested solution.</h2></div>
-      <div class="steps">
-        <ol>
-          <li class="on"><b>Describe</b><span>Write the problem the way you would tell a colleague: an error, a query, a question or a file.</span></li>
-          <li><b>Understand</b><span>Qerycel's own machine-learning model reads English, Hindi and Hinglish, spelling slips included, and works out what kind of problem it is.</span></li>
-          <li><b>Reason</b><span>The matching agent reads the query or file step by step and applies knowledge that was tested on real database engines before it went live.</span></li>
-          <li><b>Solve</b><span>Get the cause, evidence and suggested fix. Sheetu saves changes as new versions, preserving the original.</span></li>
-        </ol>
-        <div class="shot-frame"><img src="/static/img/shot-error.webp" width="1920" height="1146" alt="DBaba explaining a duplicate-entry error with its cause, evidence and fix" loading="lazy"></div>
+    <section class="h-works">
+      <span>Supported technologies</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg> MySQL, MariaDB, PostgreSQL</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg> Excel spreadsheets and CSV</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l5 5v15H5z M15 2v6h5 M9 14l2 2 5-5"/></svg> Word documents (.docx)</span>
+    </section>
+    <section id="specialists" class="landing-block">
+      <h2>Two specialists. <em>One workspace.</em></h2>
+      <p>DBaba reviews your SQL. Sheetu works with spreadsheets and documents.</p>
+      <div class="specialists">
+        <article id="dbaba">
+          <header><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><div><h3><a href="/product#dbaba">DBaba</a></h3><p>Your SQL and database specialist.</p></div></header>
+          <ul><li>Write SQL for a business question.</li><li>Trace a database error to its cause.</li><li>Review slow queries and possible indexes.</li></ul>
+          <figure><figcaption>DBaba &nbsp; │ &nbsp; MySQL<span>Query example</span></figcaption>
+<pre><b>SELECT</b> customer_id, <b>COUNT</b>(*) AS order_count
+<b>FROM</b> orders
+<b>WHERE</b> order_date &gt;= '2025-01-01'
+<b>GROUP BY</b> customer_id
+<b>ORDER BY</b> order_count <b>DESC</b>;</pre></figure>
+        </article>
+        <article id="sheetu">
+          <header><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg><div><h3><a href="/product#sheetu">Sheetu</a></h3><p>Your spreadsheet and Word specialist.</p></div></header>
+          <ul><li>Find duplicates, blanks and broken formulas.</li><li>Clean labels and highlight inconsistent values.</li><li>Save a new version and keep the original.</li></ul>
+          <figure><figcaption>Sheetu &nbsp; │ &nbsp; Customers.xlsx<span>Duplicate row</span></figcaption>
+          <table aria-label="Customer sheet with a repeated row"><thead><tr><th>#</th><th>Customer ID</th><th>Name</th><th>Email</th></tr></thead>
+          <tbody><tr><td>1</td><td>C001</td><td>Ava Chen</td><td>ava.chen@example.com</td></tr><tr><td>2</td><td>C002</td><td>Liam Park</td><td>liam.park@example.com</td></tr><tr><td>3</td><td>C001</td><td>Ava Chen</td><td>ava.chen@example.com</td></tr><tr><td>4</td><td>C003</td><td>Noah Kim</td><td>noah.kim@example.com</td></tr><tr><td>5</td><td>C004</td><td>Emma Li</td><td>emma.li@example.com</td></tr></tbody></table></figure>
+        </article>
       </div>
-    </div></section>
-
-    <section class="band soft" id="dbaba"><div class="wrap center">
-      <p class="kick">DBaba · databases</p>
-      <h2 class="h2">For MySQL, MariaDB and PostgreSQL.</h2>
-      <div class="cards">
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg></span><h3>Errors explained</h3><p>Paste an error such as 1062, a deadlock or "access denied". DBaba names the cause, where it comes from and the fix for your engine.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Slow and wrong queries</h3><p>It reads the query step by step, finds what keeps an index from being used or why rows go missing, and gives the corrected query.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg></span><h3>SQL from plain words</h3><p>Ask for a report in your own words. Joins, groups, top N per group and running totals, written for your database.</p></article>
-      </div>
-      <a class="more" href="/product#dbaba">More about DBaba →</a>
-    </div></section>
-
-    <section class="band" id="sheetu"><div class="wrap center">
-      <p class="kick">Sheetu · spreadsheets and Word documents</p>
-      <h2 class="h2">For Excel, CSV and Word files.</h2>
-      <div class="cards">
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9.5 4v16M14 13l4 4M18 13l-4 4"/></svg></span><h3>Broken formulas</h3><p>#REF!, #N/A and formulas that point at the wrong cells: which ones, and why they broke.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 15h17M9.5 4v16"/></svg></span><h3>Messy data</h3><p>Duplicate rows, totals that don't match and numbers stored as text, found cell by cell and fixed with Undo.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><h3>Word documents</h3><p>Upload a .docx and ask about its text and tables, or change it. You get a new version and the original stays as it was.</p></article>
-      </div>
-      <a class="more" href="/product#sheetu">More about Sheetu →</a>
-    </div></section>
-
-    <section class="band soft" id="evidence"><div class="wrap">
-      <div class="split2">
-        <div>
-          <p class="kick">Evidence-based reasoning</p>
-          <h2 class="h2">Tested knowledge, not guesses.</h2>
-          <ul class="list-check">
-            <li>Every database rule is reproduced on a real database engine in our lab before it goes live.</li>
-            <li>Thousands of generated test cases help check for incorrect answers. Learned rules are reviewed before activation.</li>
-            <li>Diagnostic answers explain the cause, relevant evidence and suggested fix.</li>
-            <li>The knowledge grows from official documentation and real problems, and candidates are reviewed before they are activated.</li>
-          </ul>
-        </div>
-<pre class="code-s"><span class="d"># you type</span>
-"mera query bahut slow chal rha"
-
-<span class="d"># it understands</span>
-slow query   <span class="g">0.91</span>
-lock wait    0.06
-error        0.03
-
-<span class="d"># then: read the query, apply tested rules</span></pre>
-      </div>
-    </div></section>
-
-    <section class="band" id="privacy"><div class="wrap center">
-      <p class="kick">Privacy and security</p>
-      <h2 class="h2">Your data stays yours.</h2>
-      <div class="cards">
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>No outside AI service</h3><p>Typed questions and uploaded files are analysed on Qerycel's own servers. Voice input uses your browser's speech service.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><h3>Files are deleted</h3><p>An uploaded file is deleted an hour after you finish with it, and never kept longer than eight hours.</p></article>
-        <article class="card"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><h3>Delete everything</h3><p>One button removes all your data at once. Visitors inactive for 90 days are removed automatically.</p></article>
-      </div>
-      <a class="more" href="/privacy">Privacy and delete my data →</a>
-    </div></section>
-
-    <section class="band soft" id="faq"><div class="wrap">
-      <div class="center"><p class="kick">FAQ</p><h2 class="h2">Questions people ask</h2></div>
+    </section>
+    <section id="how" class="landing-block">
+      <h2>From problem to <em>practical fix.</em></h2>
+      <p>Start with a question, a query or a file. Here’s how Qerycel works.</p>
+      <ol class="journey">
+        <li><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19l-6 3 1-6a9 9 0 1 1 5 3 M8 11h.1 M12 11h.1 M16 11h.1"/></svg></span><h3>Understand</h3>Describe the problem in English, Hindi or Hinglish.</li>
+        <li><span class="glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg></span><h3>Route</h3>Qerycel selects DBaba or Sheetu for the task.</li>
+        <li><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l2 2 4-5 M11 6h11 M2 17l2 2 4-5 M11 17h11"/></svg></span><h3>Check</h3>The agent checks SQL syntax or looks for issues in your file.</li>
+        <li><span class="glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg></span><h3>Solve</h3>Review the fix, download a revised file or follow the next steps.</li>
+      </ol>
+    </section>
+    <section id="evidence" class="landing-block">
+      <div><h2>Tested knowledge.<br>Not guesses.</h2>
+      <p>Our own machine-learning models identify the problem. Specialist agents apply tested knowledge and show the evidence.</p>
+      <p>Check the suggested fix against your data and environment.</p>
+      <a href="/how-it-works">See how it learns →</a></div>
+      <ol class="pipeline">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19l-6 3 1-6a9 9 0 1 1 5 3 M8 11h.1 M12 11h.1 M16 11h.1"/></svg>Your<br>question</li><li><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Our own<br>model</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg>DBaba or <strong>Sheetu</strong></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l5 5v15H5z M15 2v6h5 M9 14l2 2 5-5"/></svg>Evidence<br>&amp; fix</li>
+      </ol>
+    </section>
+    <section id="privacy" class="landing-block">
+      <h2>Your data stays yours.</h2>
+      <div><article><h3>No outside AI service</h3>Qerycel uses its own models for typed questions and uploaded files.</article>
+      <article><h3>File expiry</h3>Uploaded files are deleted within hours. Download any new version you want to keep.</article>
+      <article><h3>Manage or delete data</h3>Review how your data is used and <a href="/privacy">delete your data</a> at any time.</article></div>
+    </section>
+    <section id="faq" class="landing-block">
+      <div><h2>Questions people ask</h2><p>How Qerycel works, what you can share and how to get started.</p></div>
       <div class="faq">
         <details><summary>Does Qerycel use a third-party AI?</summary><p>For typed questions and uploaded-file analysis, no. When you ask a question, Qerycel uses its own machine-learning models and its own tested knowledge, running on its own servers. No outside AI model is called.</p></details>
         <details><summary>How does it know the answer is right?</summary><p>Database knowledge is tested on real engines before it goes live. Automated tests help check answers, and diagnostics explain their evidence.</p></details>
@@ -228,22 +227,21 @@ error        0.03
         <details><summary>Do I need an account?</summary><p>You can start solving right away as a guest. Create a free workspace to keep solving and save your history.</p></details>
         <details><summary>What happens to my files and messages?</summary><p>Uploaded files are deleted within hours. You can delete all your data at any time from the Privacy page.</p></details>
       </div>
-    </div></section>
+    </section>
 
-    <section class="cta-band"><div class="wrap">
-      <h2 class="h2">Start with your own problem.</h2>
-      <p class="lead">Free to try, no sign-up. For your team or your servers, talk to us.</p>
-      <div class="row"><a class="btn-s pri" href="#hero" data-focus-input>Start solving</a><a class="btn-s sec" href="/enquiry?from=home-card">Talk to us</a></div>
-    </div></section>
+    <section class="cta-band">
+      <h2>Start with your own problem.</h2>
+      <div class="actions"><a class="primary" href="#composer" data-focus-input>Start free →</a><a class="outline" href="/enquiry?from=home-card">Talk to us</a></div>
+    </section>
 
     <footer class="sfoot"><div class="wrap">
       <div class="cols">
         <div><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="16" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="24" cy="24" r="4"/><path d="M12 16h4l4-6M16 16l4 6"/></svg>Qerycel</a><p class="blurb">Machine-learning and knowledge-based problem solving for databases, spreadsheets and documents. No outside AI service.</p></div>
         <div><h4>Product</h4><ul><li><a href="/product#dbaba">DBaba</a></li><li><a href="/product#sheetu">Sheetu</a></li><li><a href="/product#report">Health report</a></li></ul></div>
         <div><h4>Learn</h4><ul><li><a href="/how-it-works">How it works</a></li><li><a href="/how-it-works#model">The model</a></li><li><a href="/self-hosted">Self-hosted</a></li></ul></div>
-        <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy &amp; delete my data</a></li></ul></div>
+        <div><h4>Company</h4><ul><li><a href="/enquiry?from=footer">Contact</a></li><li><a href="/privacy">Privacy &amp; delete my data</a></li><li><a href="/terms">Terms</a></li></ul></div>
       </div>
-      <div class="base"><span>© 2026 Qerycel</span><span>Please don't type passwords or card numbers into the chat.</span></div>
+      <div class="base"><span>© 2026 Qerycel · Open beta · <a href="/enquiry?from=beta-notice">Share feedback</a></span><span>Please don't type passwords or card numbers into the chat.</span></div>
     </div></footer>
     <!-- marketing:end -->
   </main>

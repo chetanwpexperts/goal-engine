@@ -266,3 +266,59 @@ body[data-state="active"] .machine .agent:not(.guided-review) > .acts { margin-l
   .query-comparison { grid-template-columns: minmax(0,1fr); }
   .guide-step, .review-sidebar { padding: 12px; }
 }
+
+/* Both specialists use the same review proportions and compact controls. */
+@media(min-width:901px) {
+  body[data-state="active"] .stage {grid-template-columns:minmax(260px,26%) minmax(0,1fr)}
+  .guided-layout {grid-template-columns:minmax(0,1fr) clamp(176px,16vw,258px)}
+  .review-sidebar {position:sticky;top:132px}
+}
+body[data-state="active"] .conversation-dock .composer {
+  display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px
+}
+body[data-state="active"] .conversation-dock .field {grid-row:1;grid-column:1/-1}
+body[data-state="active"] .conversation-dock .send {grid-column:3;grid-row:2;justify-self:end;border-radius:11px}
+body[data-state="active"] .conversation-dock .mic-lang {min-height:44px}
+body[data-state="active"] .conversation-dock .field-meta:has(.mic-lang:not([hidden])) {position:absolute;right:48px;bottom:-50px;margin:0}
+body[data-state="active"] .conversation-dock .field-meta .mic-lang {max-width:104px;white-space:normal;font-size:11px}
+body[data-state="active"] .conversation-dock .attach {display:grid;place-items:center;padding:4px}
+body[data-state="active"] .query-comparison mark {border-radius:4px;color:#7d261c;background:#ffd6cd;box-shadow:0 0 0 2px #ffd6cd}
+body[data-state="active"] .reviewed-correction mark {color:#c1ffbf;background:#275632;box-shadow:0 0 0 2px #275632}
+body[data-state="active"] .machine .code pre {white-space:pre-wrap;overflow-wrap:anywhere}
+body[data-state="active"] .guided-review .guide-step p:not(.cap) {margin:6px 0}
+body[data-state="active"] .guided-review .guide-step .found .e {font-size:14px}
+body[data-state="active"] .machine .logic-section {margin:0 0 10px;border:1px solid var(--line);border-radius:14px;padding:10px 18px;background:#fff}
+.logic-section>summary {font-weight:650}
+.logic-section h3 {margin:6px 0 10px}
+.logic-line {margin:6px 0;line-height:1.5;font-size:15px}
+.logic-section .reading-body {max-height:40vh;overflow-y:auto}
+body[data-state="active"] .machine .logic-section .code {margin:10px 0}
+body[data-state="active"] .machine .logic-section .code button {top:0}
+body[data-state="active"] .file-review-active .office-agent>.agent-name {display:none}
+body[data-state="active"] .file-review-active #agents {order:-1}
+body[data-state="active"] .machine .office-agent {padding:12px}
+body[data-state="active"] .office-agent .office {margin:0;min-width:0}
+body[data-state="active"] .office.has-file .dropzone {justify-content:flex-end;background:none;border:0;padding:0;margin:0 0 12px;flex-wrap:wrap}
+.file-steps,.office-out,.office-agent .ans-visual,.office-agent .ans-card {min-width:0}
+.file-review .ans-rail {display:grid;gap:10px;margin:0;counter-reset:file-step}
+.file-review .ans-rail li {display:flex;border:0;background:none;padding:4px 0;line-height:1.45;counter-increment:file-step}
+.file-review .ans-rail .dot {display:grid;place-items:center;width:24px;height:24px;flex:none;box-shadow:none;color:white;background:#65615b;border:0}
+.file-review .ans-rail .dot:before {content:counter(file-step)}
+.file-review .ans-rail li.done .dot,.office .ans-tab[aria-selected=true] {background:#396b3a;color:white}
+.office .ans-icon {background:#edf4e8;color:#396b3a}
+.office :is(.ans-tab,.btn,.findings label) {min-height:44px}
+.office .findings label {display:inline-flex;align-items:center}
+.office .ans-card .examples li :is(.from,.to) {white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1200px) {
+  .guided-layout {gap:10px}
+  .guide-step,.review-sidebar {padding:12px}
+  body[data-state="active"] .conversation-dock {padding:8px}
+  body[data-state="active"] .conversation-dock .field-meta .mic-lang {max-width:83px}
+}
+@media(max-width:540px) {
+  .solution-title {flex-wrap:wrap}
+  .solution-title>div:nth-child(2) {flex:1}
+  .solution-title h2 {font-size:17px;overflow-wrap:anywhere}
+  .workspace-status {font-size:12px;padding:5px 7px}
+  body[data-state="active"] .conversation-dock .field-meta .mic-lang {max-width:100px}
+}

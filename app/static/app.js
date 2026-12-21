@@ -94,35 +94,12 @@
   }
 
   // ---------------------------------------------------------------- composer
-  const EXAMPLES = [
-    "Tell it what's wrong with your Excel file or database…",
-    "My Excel total is wrong",
-    "VLOOKUP shows #N/A for some rows",
-    "ERROR 1062 Duplicate entry when saving the form",
-    "Net Sales 1 lakh se zyada wale rows green karo",
-    "Deadlock found when trying to get lock, why?",
-    "Find duplicate entries in my sheet",
-  ];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let typer = null;
 
   function typeExamples() {
-    clearTimeout(typer);
     if (body.dataset.state !== "idle") { ghost.textContent = input.value ? "" : (lastLang === "en" ? "Ask a follow-up…" : "Aur kuch? Likho ya bolo"); return; }
     if (member) { ghost.textContent = input.value ? "" : "Describe a database problem, paste SQL, or upload a file…"; return; }
-    if (reduceMotion) { ghost.textContent = input.value ? "" : EXAMPLES[0]; return; }
-    let i = 0, n = 0, deleting = false;
-    const step = () => {
-      if (input.value || body.dataset.state !== "idle") { ghost.textContent = ""; typer = setTimeout(step, 600); return; }
-      const text = EXAMPLES[i];
-      n += deleting ? -2 : 1;
-      ghost.textContent = text.slice(0, Math.max(0, n));
-      let wait = deleting ? 18 : 45;
-      if (!deleting && n >= text.length) { deleting = true; wait = 2200; }
-      if (deleting && n <= 0) { deleting = false; i = (i + 1) % EXAMPLES.length; wait = 350; }
-      typer = setTimeout(step, wait);
-    };
-    step();
+    ghost.textContent = input.value ? "" : "Describe a problem or attach a file…";
   }
 
   function autosize() {
@@ -170,7 +147,6 @@
     placeVoice();
     $("#conversation-dock").append(optionsEl, composerEl);
     setPane("conversation");
-    clearTimeout(typer);
     typeExamples();
   }
   function setIdle() {
@@ -180,7 +156,6 @@
     placeVoice();
     if (slot) slot.appendChild(composerEl);
     document.body.insertBefore(optionsEl, $("#fineprint"));
-    clearTimeout(typer);
     typeExamples();
   }
   // opened straight into the chat view (the page remembered a conversation): dock the input box there too
@@ -235,6 +210,7 @@
       });
       box.append(ul);
     }
+    box._reply = text;
     box.append(richSay(text));
     const ans = /"(Answer \d+ - [^"]{1,30})"/.exec(text || "");
     if (ans && currentGoalId) {
@@ -459,6 +435,43 @@
     return wrap;
   }
 
+  // Align SQL tokens without interpreting them as markup. Bound memory for long
+  // scripts by marking the changed span between their shared prefix and suffix.
+  function markChanges(before, after) {
+    const tokens = node => node.textContent.match(/[\p{L}\p{N}_$]+|\s+|./gu) || [];
+    const a = tokens(before), b = tokens(after);
+    const unchanged = [new Set(), new Set()];
+    const same = (i, j) => { unchanged[0].add(i); unchanged[1].add(j); };
+    if (a.length * b.length <= 250000) {
+      const lengths = Array.from({length:a.length + 1}, () => new Uint32Array(b.length + 1));
+      for (let i = a.length - 1; i >= 0; i--) {
+        for (let j = b.length - 1; j >= 0; j--) {
+          lengths[i][j] = a[i] === b[j] ? 1 + lengths[i+1][j+1] : Math.max(lengths[i+1][j], lengths[i][j+1]);
+        }
+      }
+      let i = 0, j = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) same(i++, j++);
+        else if (lengths[i+1][j] > lengths[i][j+1]) i++;
+        else j++;
+      }
+    } else {
+      let start = 0, i = a.length - 1, j = b.length - 1;
+      while (start <= Math.min(i,j) && a[start] === b[start]) { same(start, start); start++; }
+      while (i >= start && j >= start && a[i] === b[j]) same(i--, j--);
+    }
+    [a,b].forEach((parts, side) => {
+      const panel = side ? after : before;
+      panel.replaceChildren();
+      for (let i = 0; i < parts.length;) {
+        const start = i, keep = unchanged[side].has(i);
+        while (i < parts.length && unchanged[side].has(i) === keep) i++;
+        const chunk = parts.slice(start, i).join("");
+        panel.append(keep ? chunk : el("mark", null, chunk));
+      }
+    });
+  }
+
   // Rearrange the existing result nodes, retaining every finding, note and working Copy button.
   // The original query is taken from the saved run, never from the agent's mutable latest input.
   function guidedCheckResult(run, w, hi) {
@@ -481,10 +494,18 @@
     const findings = Array.isArray(r.findings) ? r.findings : [];
     const primary = el("ul", "found");
     const other = el("ul", "found");
+    const performance = el("ul", "found");
+    for (const f of r.speed_later?.findings || []) {
+      const li = el("li");
+      li.append(el("strong", null, hi ? f.title_hi : f.title_en),
+        el("p", null, hi ? f.fix_hi : f.fix_en));
+      performance.append(li);
+    }
     if (list) {
       [...list.children].forEach((node, i) => {
         const kind = findings[i]?.kind;
-        (kind === "error" || kind === "wrong" ? primary : other).append(node);
+        const group = kind === "error" || kind === "wrong" ? primary : kind ? other : performance;
+        group.append(node);
       });
       list.remove();
     }
@@ -499,20 +520,25 @@
       if (correction) {
         correction.classList.add("reviewed-correction");
         comparison.append(correction);
+        if (original) markChanges(comparison.querySelector("pre"), correction.querySelector("pre"));
       }
       fix.push(comparison);
     }
-    if (primary.children.length) fix.push(primary);
-    if (fix.length) step(primary.children.length ? T(hi, "Galti theek karo", "Fix correctness") :
+    if (primary.children.length) step(T(hi, "Galti samjho", "Correctness issues"), [primary]);
+    if (fix.length) step(primary.children.length && correction ? T(hi, "Galti theek karo", "Compare the fix") :
       correction ? T(hi, "Query mein sudhaar", "Review the rewrite") : T(hi, "Asli query", "Reviewed query"), fix);
     if (other.children.length) step(T(hi, "Baaki points dekho", "Review findings"), [other]);
+    if (performance.children.length) step(T(hi, "Raftaar ke sujhaav", "Performance suggestions"), [performance]);
     const checks = [...result.children].filter(n => n.classList.contains("reading") ||
       (r.check_query && n.matches(".code") && n.querySelector("pre")?.textContent === r.check_query));
     const summary = result.querySelector(":scope > .result-head");
     if (summary) summary.remove();  // the original full reply and review counts remain available
     const rest = [...result.children].filter(n => !checks.includes(n));
     if (rest.length) step(T(hi, "Aur sujhaav", "Additional recommendations"), rest);
-    if (checks.length) step(T(hi, "Jaanch karo", "Verify"), checks, true);
+    if (original) {
+      checks.unshift(el("p", "verify-note", T(hi, "Apne database mein jaanch karo.", "Confirm the table and column names against your schema before running any SQL.")));
+    }
+    if (checks.length) step(T(hi, "Jaanch karo", "Verification"), checks, true);
     if (!guide.children.length) step(T(hi, "Nateeja", "Result"), [el("p", null, run.summary || "")]);
     return guide;
   }
@@ -535,11 +561,11 @@
       const n = r.findings.length;
       row(n ? "concern" : "clear", hi ? `${n} point mile` : `${n} ${n === 1 ? "finding" : "findings"}`);
     }
-    if (Array.isArray(r.indexes)) {
+    if (r.indexes?.length) {
       const n = r.indexes.length;
       row("info", hi ? `${n} index sujhaav` : `${n} index ${n === 1 ? "suggestion" : "suggestions"}`);
     }
-    if (r.query_only?.cant_prove?.length) row("info", T(hi, "Aur jaanch chahiye", "Needs verification"), T(hi, "Sirf query se sabit nahi", "Some facts cannot be confirmed from SQL alone"));
+    if (r.query_only?.cant_prove?.length || r.reviewed_query) row("info", T(hi, "Aur jaanch chahiye", "Needs verification"), T(hi, "Sirf query se sabit nahi", "Some facts cannot be confirmed from SQL alone"));
     if (access) review.append(access);
     review.append(acts);
     return review;
@@ -1853,7 +1879,14 @@
       });
       btns[0].setAttribute("aria-selected", "true"); details.hidden = true;
       tabs.append(...btns);
-      out.replaceChildren(view.rail, view.overview, tabs, ...panes);
+      const review = el("aside", "review-sidebar file-review");
+      review.append(el("h3", null, T(hi, "Jaanch ki sthiti", "Review status")), view.rail);
+      const content = el("div", "file-steps");
+      content.append(view.overview, tabs, ...panes);
+      const layout = el("div", "guided-layout");
+      layout.append(content, review);
+      out.replaceChildren(layout);
+      if (box.isConnected) refreshWorkspace();
     };
 
     box.append(drop, out);
@@ -2307,7 +2340,13 @@
     }
     const detail = $("#answer-details");
     const hasActions = !!pick?.querySelector(".ans-view,.acc-cta,.next-asks,.saved-note");
-    const canCollapse = guided && !hasActions && !pick.classList.contains("error");
+    const fileReview = !busy && !!pick && activeCards.length === 1 && !!agents.querySelector(".office-agent .pane-details");
+    panel.classList.toggle("file-review-active", fileReview);
+    if (fileReview) {
+      $("#workspace-heading").textContent = tag?.name || "File review";
+      $("#workspace-context").textContent = "Sheetu";
+    }
+    const canCollapse = (guided || fileReview) && !hasActions && !pick.classList.contains("error");
     $("#answer-details-label").hidden = !canCollapse;
     if (detail._pick !== pick || detail._canCollapse !== canCollapse) {
       detail.open = !canCollapse;
@@ -2318,24 +2357,38 @@
     logic.hidden = panel.dataset.view !== "logic";
     if (logic.hidden) return;
     logic.replaceChildren();
-    const add = (title, nodes) => {
+    const add = (title, nodes, folded = false) => {
       if (!nodes.length) return;
-      const section = el("section", "logic-section");
-      section.append(el("h3", null, title));
-      for (const node of nodes) {
-        const clone = node.cloneNode(true);
-        clone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
-        clone.removeAttribute("id");
-        if (clone.matches("details")) clone.open = false;
-        section.append(clone);
-      }
+      const section = el(folded ? "details" : "section", "logic-section");
+      section.append(el(folded ? "summary" : "h3", null, title), ...nodes);
       logic.append(section);
     };
-    add(busy ? "Working" : "Recorded activity", pick ? [...pick.querySelectorAll(".trace")] : []);
+    const lines = (root, selector) => [...root.querySelectorAll(selector)]
+      .map(n => el("p", "logic-line", n.textContent.trim())).filter(n => n.textContent);
+    add(busy ? "Working" : "Recorded activity", pick ? lines(pick, ".trace li") : []);
     if (!busy) {
-      add("Agent plan", [...agents.querySelectorAll(".agent > .line, .agent > .brain-seen, .agent .access")]);
-      add("Evidence and checks", [...agents.querySelectorAll(".reading")]);
-      if (pick === liveBox && !$("#understood").hidden) add("Problem context", [...$("#understood").children]);
+      add("Agent plan", lines(agents, ".agent > .line p, .agent > .brain-seen, .agent .access"));
+      add("File activity", lines(agents, ".office-agent .ans-rail li"));
+      const findings = lines(agents, ".found .t, .office-agent .findings li, .office-agent .answer");
+      add("Findings", findings, findings.length > 3);
+      const evidence = lines(agents, ".found .e, .office-agent .formula .fine, .office-agent .examples li, .office-agent .pane-details .cap:first-child");
+      const query = tag?.runs?.[0]?.result;
+      if (query?.reviewed_query) {
+        evidence.push(codeBox("Original SQL", query.reviewed_query, W(tag.lang)));
+        if (query.rewritten) evidence.push(codeBox("Corrected SQL", query.rewritten, W(tag.lang)));
+      }
+      add("Evidence", evidence, true);
+      const checks = [...agents.querySelectorAll(".reading")].map(n => {
+        const copy = n.cloneNode(true);
+        copy.open = false;
+        return copy;
+      });
+      checks.push(...lines(agents, ".office-agent .pane-details .note"));
+      if (query?.check_query) checks.push(codeBox("Check query", query.check_query, W(tag.lang)));
+      if (query?.reviewed_query) checks.unshift(el("p", "logic-line", "This is a static review. Verify the query against your schema and database dialect."));
+      add("Verification requirements", checks, true);
+      if (pick === liveBox && !$("#understood").hidden) add("Problem context", lines($("#understood"), ".fact"), true);
+      if (pick?._reply) add("Full response", [richSay(pick._reply)], true);
     }
     if (!logic.children.length) logic.append(el("p", "workspace-empty", "No additional logic was recorded for this answer."));
   }
@@ -2713,6 +2766,9 @@
   };
   function showScope(tile) {
     const box = $("#scope");
+    if (tile.getAttribute("aria-pressed") === "true") {
+      tile.setAttribute("aria-pressed", "false"); box.hidden = true; return;
+    }
     const sc = SCOPE[tile.dataset.scope];
     if (!box || !sc) return;
     const hi = lastLang !== "en";
@@ -2743,7 +2799,7 @@
   // "Try it free" on the home page: back to the input box at the top
   for (const a of document.querySelectorAll("[data-focus-input]")) a.addEventListener("click", (e) => {
     e.preventDefault();
-    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    input.scrollIntoView({block:"center", behavior: reduceMotion ? "auto" : "smooth"});
     input.focus({ preventScroll: true });
   });
   const syncTyping = () => body.classList.toggle("typing", !!input.value.trim() && !$("#options").hidden);
@@ -3094,6 +3150,15 @@
     accountDot.textContent = user ? "✓" : "";
     accountBtn.setAttribute("aria-label", user ? `Your account (${user.username})` : "Log in or create a free account");
     accountBtn.title = user ? user.username : "Account";
+    if (member && user) {
+      accountBtn.setAttribute("aria-expanded", "false");
+      accountBtn.setAttribute("aria-controls", "user-menu");
+      accountBtn.replaceChildren(el("span", "avatar", initials(user)),
+        el("span", "first-name", (user.full_name || user.username).trim().split(/\s+/)[0]),
+        icon(["M5 9l7 7 7-7"]));
+      userMenu.querySelector(".user-identity")?.remove();
+      userMenu.prepend(identity(user));
+    }
     document.dispatchEvent(new CustomEvent("ge:account", { detail: user }));
   }
   window.GE_meReady = api("/api/account/me").then((d) => { window.GE_dbSoon = d.db_connect === false; showMe(d.user); }).catch(() => {});
@@ -3319,6 +3384,7 @@
   function forgotView() {
     const form = accForm();
     const email = accInput("email", "email", "email", 190);
+    if (me) email.value = me.email;
     const go = el("button", "btn go", "Send me a code"); go.type = "submit";
     const err = el("p", "note err"); err.hidden = true; err.setAttribute("role", "alert");
     form.append(accField("Your account's email", email), err, go);
@@ -3351,33 +3417,112 @@
             el("p", "acc-sub", `If ${opts.email} has an account, a code is on its way. It works for 10 minutes.`), form];
   }
 
-  function meView(opts) {
-    const first = (me.full_name || "").trim().split(/\s+/)[0];
-    const name = first ? first[0].toUpperCase() + first.slice(1) : "";
-    const out = [el("h2", "acc-h", opts && opts.welcome ? "You're all set" : name ? `Hi, ${name}` : "Your account")];
-    if (!me.email_verified) {
-      const b = el("button", "btn solid", "Confirm your email"); b.type = "button";
-      b.addEventListener("click", () => openAccount("verify"));
-      out.push(el("p", "acc-sub", "Confirm your email to connect a database."), b);
-    } else {
-      out.push(el("p", "acc-sub", "Your chats are saved to your account and show on every device you log in on."));
-    }
-    const dl = el("dl", "acc-me");
-    for (const [k, label] of [["username", "Username"], ["email", "Email"], ["phone", "Phone"], ["location", "City"]]) {
-      dl.append(el("dt", null, label), el("dd", null, me[k] || ""));
-    }
-    const out2 = el("button", "btn", "Log out"); out2.type = "button";
-    out2.addEventListener("click", async () => { await api("/api/account/logout", { method: "POST" }); try { localStorage.removeItem("ge_chat"); } catch (_) {} location.href = "/"; });
-    out.push(dl, out2);
-    return out;
+  const userMenu = $("#user-menu");
+  const initials = user => {
+    const parts = (user.full_name || user.username).trim().split(/\s+/);
+    return (parts[0].slice(0, 1) + (parts.length > 1 ? parts.at(-1).slice(0, 1) : "")).toUpperCase();
+  };
+  const signOutIcon = () => icon(["M10 3H4v18h6", "M9 12h12m-5-5 5 5-5 5"]);
+  async function signOut() {
+    await api("/api/account/logout", { method: "POST" });
+    try { localStorage.removeItem("ge_chat"); } catch (_) {}
+    location.replace("/");
   }
-
+  function verification() {
+    return el("span", me.email_verified ? "verified" : "pending",
+      me.email_verified ? "✓  Email verified" : "Email not verified");
+  }
+  function identity(user, profile = false) {
+    const box = el("div", "user-identity");
+    const info = el("div");
+    info.append(el("strong", null, user.full_name || user.username), el("span", null, user.email));
+    if (profile) info.append(verification());
+    box.append(el("span", "avatar", initials(user)), info);
+    return box;
+  }
+  function meView() {
+    const top = el("header", "profile-header");
+    const brand = el("div", "profile-brand", "Qerycel");
+    brand.prepend($(".bar .mark svg").cloneNode(true));
+    const back = el("button", null, "←  Back to workspace");
+    back.type = "button";
+    back.addEventListener("click", () => {
+      if (!member) { location.assign("/"); return; }
+      drawer.hidden = true;
+      accountBtn.focus();
+    });
+    top.append(brand, back);
+    const profile = el("section", "profile");
+    const heading = el("h2", null, "Your profile");
+    heading.id = "profile-title";
+    profile.append(heading, el("p", null, "Your account details, security and privacy settings."), identity(me, true));
+    const grid = el("div", "profile-grid");
+    const panel = (title, text) => {
+      const section = el("section");
+      section.append(el("h3", null, title), el("p", null, text));
+      return section;
+    };
+    const details = panel("Personal details", "Your basic account information.");
+    const dl = el("dl");
+    for (const [key, label] of [["full_name","Full name"],["username","Username"],["email","Email"],["phone","Phone"],["location","City"]]) {
+      dl.append(el("dt", null, label), el("dd", null, me[key] || "Not provided"));
+    }
+    details.append(dl);
+    const security = panel("Security", "Keep your account secure.");
+    security.append(verification());
+    const action = (label, view) => {
+      const button = el("button", null, label);
+      button.type = "button";
+      button.addEventListener("click", () => openAccount(view));
+      security.append(button);
+    };
+    if (!me.email_verified) action("Confirm your email", "verify");
+    action("Reset password", "forgot");
+    const privacy = panel("Privacy & data", "Manage how your data is used in Qerycel.");
+    const link = el("a", null, "Manage privacy and data  →");
+    link.href = "/privacy";
+    privacy.append(link);
+    const exit = el("button", "profile-exit", "Sign out");
+    exit.prepend(signOutIcon());
+    exit.addEventListener("click", signOut);
+    grid.append(details, security, privacy, exit);
+    profile.append(grid);
+    return [top, profile];
+  }
+  function toggleMenu(open) {
+    userMenu.hidden = !open;
+    accountBtn.setAttribute("aria-expanded", String(open));
+    if (open) $("#profile-link").focus();
+  }
+  $("#profile-link").prepend(icon(["M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8", "M4 21v-2a8 6 0 0 1 16 0v2"]));
+  $("#profile-link").addEventListener("click", () => openAccount("me"));
+  $("#sign-out").prepend(signOutIcon());
+  $("#sign-out").addEventListener("click", signOut);
+  userMenu.addEventListener("click", e => { if (e.target.closest("button,a")) toggleMenu(false); });
+  function closeOutside(e) {
+    if (!userMenu.hidden && !userMenu.contains(e.target) && !accountBtn.contains(e.target)) toggleMenu(false);
+  }
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !userMenu.hidden) { toggleMenu(false); accountBtn.focus(); }
+  });
   const ACC_VIEWS = { signup: signupView, login: loginView, verify: verifyView, ready: readyView, forgot: forgotView, reset: resetView, me: meView };
   function openAccount(view, opts) {
     if (!view) view = me ? "me" : "signup";
     if (view === "me" && !me) view = "login";
     if (!Object.hasOwn(ACC_VIEWS, view)) return;
     openDrawer(ACC_VIEWS[view](opts || {}));
+    if (view === "me") {
+      drawer.classList.add("account-screen");
+      drawer.dataset.view = view;
+      drawer.setAttribute("role", "dialog");
+      drawer.setAttribute("aria-modal", "true");
+      drawer.setAttribute("aria-labelledby", "profile-title");
+      drawer.scrollTop = 0;
+      $(".profile-header button").focus({preventScroll:true});
+      return;
+    }
     if (["signup", "login", "verify", "ready", "forgot", "reset"].includes(view)) {
       drawer.classList.add("account-screen");
       drawer.dataset.view = view;
@@ -3420,7 +3565,11 @@
     if (first && view !== "verify") { const heading = drawerBody.querySelector("h2"); if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); } }
   }
   window.GE_openAccount = openAccount;
-  accountBtn.addEventListener("click", () => openAccount());
+  accountBtn.addEventListener("click", async () => {
+    await window.GE_meReady;
+    if (member && me) toggleMenu(userMenu.hidden);
+    else openAccount();
+  });
   // long messages are folded to a few lines in the chat; a tap opens or closes them
   const markFolded = () => { for (const u of document.querySelectorAll(".turn-user:not(.open)")) u.classList.toggle("folded", u.scrollHeight > u.clientHeight + 2); };
   new MutationObserver(markFolded).observe(thread, { childList: true });

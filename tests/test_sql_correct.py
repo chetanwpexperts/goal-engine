@@ -482,3 +482,32 @@ def test_a_wrong_answer_is_kept_to_learn_from_with_values_hidden(client, ml_mode
         feed = learning.feed(db)
         item = next(x for x in feed if x.get("kind") == "said_wrong")
         assert item["brain"] == "database" and item["detail"] == d and item["asked"] == 2
+
+
+@pytest.mark.parametrize("engine", ["MySQL", "MariaDB", "PostgreSQL", "SQLite", "SQL Server", "Oracle"])
+def test_form_before_source_is_corrected_before_speed_advice(engine):
+    result = analyze_sql("SELECT * FORM employee;", engine=engine)
+    assert result["rewritten"] == "SELECT * FROM employee;"
+    assert result["findings"][0]["kind"] == "error"
+    assert result["findings"][0]["topic"] == "from_typo"
+    assert not result["correct"]["guesses"]
+    assert any("SELECT *" in f["title_en"] for f in result["speed_later"]["findings"])
+
+
+@pytest.mark.parametrize("query", [
+    "SELECT form FROM employee", "SELECT id form FROM employee", "SELECT id AS form FROM employee",
+    "SELECT * FROM form", "SELECT * FROM employee form", "SELECT 'SELECT * FORM employee;'",
+    'SELECT "form" FROM employee', "SELECT `form` FROM employee", "SELECT [form] FROM employee",
+    "SELECT * /* FORM employee */ FROM users", "SELECT * FROM users -- FORM employee",
+    "SELECT * FORM", "SELECT * FORM FROM employee", "SELECT id FORM employee",
+    "SELECT $$SELECT * FORM employee;$$",
+])
+def test_form_is_preserved_outside_unambiguous_wildcard(query):
+    result = sqlcorrect.check(query)
+    assert not any(f["topic"] == "from_typo" for f in result["findings"])
+    assert not result["corrected"]
+
+
+def test_from_typo_preserves_comments_and_case():
+    query = "select * /* FORM */ form hr.employee; -- FORM"
+    assert sqlcorrect.check(query)["corrected"] == "select * /* FORM */ from hr.employee; -- FORM"

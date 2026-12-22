@@ -121,3 +121,72 @@ def test_word_check_finds_repeated_words_and_common_slips(tmp_path):
     d.save(tmp_path / "a.docx")
     s = scan(str(tmp_path / "a.docx"))["summary"]
     assert (s["repeated_words"], s["misspellings"]) == (1, 2)
+
+
+# ------------------------------------------------------------------ found by the hard testing before the public launch
+@pytest.mark.parametrize("q", [
+    "SELECT status s, COUNT(*) FROM orders GROUP BY status",
+    "SELECT `status` `s`, COUNT(*) FROM orders GROUP BY status",
+    'SELECT status "Order Status", COUNT(*) FROM orders GROUP BY status',
+    "SELECT CASE WHEN amount > 1 THEN 1 ELSE 0 END big, COUNT(*) FROM orders GROUP BY CASE WHEN amount > 1 THEN 1 ELSE 0 END",
+    "select c.id, l.amount\nfrom customers c\nleft join lateral (\nselect amount from orders o\nwhere o.customer_id = c.id\n"
+    "order by id limit 1) l\non true",
+])
+def test_valid_sql_is_not_called_broken(q):
+    from app.products.dbaba import sqlcorrect
+
+    assert not [f for f in sqlcorrect.check(q)["findings"] if f["kind"] == "error" or f["topic"] == "syntax_slip"]
+
+
+@pytest.mark.parametrize("q", [
+    "SELECT * FROM customers WHERE", "SELECT * FROM customers WHERE city = 'Pune' AND", "SELECT * FROM orders ORDER BY",
+    "SELECT first_name,, last_name FROM customers", "SELECT * FROM orders WHERE amount BETWEEN 500 ADN 1000",
+    "SELECT status, COUNT(*) FROM orders GROUP BY status HAVNIG COUNT(*) > 1", "DELETE FFROM returns WHERE id = 3",
+    "INSERT INO departments (id) VALUES (1)", "SELECT * FROM customers c, orders o WHEER c.id = o.customer_id",
+])
+def test_mistyped_sql_is_reported_and_no_unreadable_fix_is_offered(q):
+    from app.products.dbaba import sqlcorrect
+    from app.products.dbaba.sqlsyntax import parse_error
+
+    out = sqlcorrect.check(q)
+    assert any(f["topic"] == "syntax_slip" for f in out["findings"])
+    assert not out["corrected"] or parse_error(out["corrected"]) is None
+
+
+def test_sql_of_other_databases_is_not_a_syntax_error():
+    from app.products.dbaba.sqlsyntax import parse_error
+
+    for q in ("SELECT TOP 10 * FROM t WITH (NOLOCK)", "SELECT * FROM e START WITH m IS NULL CONNECT BY PRIOR id = m",
+              "SELECT * FROM t WHERE a = %(a)s AND b = :b AND c = ?", "SELECT * FROM t WHERE MATCH(a) AGAINST ('x' IN BOOLEAN MODE)",
+              "DELETE FROM t WHERE id = 1 RETURNING *", "SELECT j->>'$.a' FROM t LOCK IN SHARE MODE"):
+        assert parse_error(q) is None, q
+
+
+def test_cleanup_never_damages_codes_or_words(tmp_path):
+    import openpyxl
+
+    from app.products.sheetu import office
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Item", "Code", "Qty", "Total", "Active"])
+    rows = [("a", "001", "10", "=C2*2", True), ("b", "0012", "1,000", "=C3*2", False), ("c", "12345678901234567890", "12", "=C4*2", True),
+            ("d", "002", "13", "waived", False)]
+    for r in rows:
+        ws.append(list(r))
+    src, out = str(tmp_path / "a.xlsx"), str(tmp_path / "b.xlsx")
+    wb.save(src)
+    office.scan(src)                                              # TRUE/FALSE cells are read, not crashed on
+    office.fix(src, out, ["data_quality", "text_to_number", "trim_spaces"])
+    got = openpyxl.load_workbook(out).worksheets[0]
+    assert [got.cell(i, 2).value for i in range(2, 6)] == ["001", "0012", "12345678901234567890", "002"]
+    assert got["D5"].value == "waived"
+
+
+def test_excel_unicode_text_csv_is_read(tmp_path):
+    from app.products.sheetu import office
+
+    src, out = tmp_path / "u.csv", tmp_path / "o.csv"
+    src.write_text("Name\tCity\n Asha \tनमस्ते\n", encoding="utf-16")
+    office.fix(str(src), str(out), ["trim_spaces"])
+    assert out.read_text(encoding="utf-8-sig").splitlines() == ["Name,City", "Asha,नमस्ते"]

@@ -12,6 +12,7 @@ SQLite file on disk, never through memory.
 Supported: .xlsx / .xlsm (openpyxl, MIT) and .csv. Files are deleted by the privacy clean-up after 1 hour.
 """
 
+import codecs
 import csv
 import io
 import json
@@ -110,12 +111,16 @@ def convert_to_xlsx(path: str) -> tuple[str, dict]:
 
 
 def _csv_rows(path: str):
-    raw = open(path, "rb").read(65536)
+    with open(path, "rb") as f:
+        raw = f.read(65536)
     enc = "utf-8-sig"
-    try:
-        raw.decode(enc)
-    except UnicodeDecodeError:
-        enc = "cp1252"
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        enc = "utf-16"                                      # Excel's "Unicode Text" export
+    else:
+        try:
+            codecs.getincrementaldecoder(enc)().decode(raw)  # the last character may be cut at 64 KB
+        except UnicodeDecodeError:
+            enc = "cp1252"
     sample = raw.decode(enc, errors="replace")
     try:
         dialect = csv.Sniffer().sniff(sample.split("\n", 20)[-1] if False else sample[:20000], delimiters=",;\t|")
@@ -324,6 +329,9 @@ def scan(path: str) -> dict:
                     col_types[c_i]["number"] += 1          # CSV is all text: a plain 450 or 12.5 is just a number there
                 elif isinstance(v, (datetime, date)):
                     col_types[c_i]["date"] += 1
+                elif not isinstance(v, str):
+                    col_types[c_i]["text"] += 1            # TRUE/FALSE, a time of day: a value, with nothing to clean
+                    continue
                 elif text_number(v) is not None:
                     col_types[c_i]["text_number"] += 1
                     info["text_numbers"] += 1

@@ -1346,6 +1346,11 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
                     CHOSEN.reset(etok)
             if alts:
                 out["alternatives"] = alts
+            from app.products.dbaba.sqlsyntax import parse_error
+
+            for key in ("corrected", "repaired"):          # an answer of ours that no database could read is not offered
+                if out.get(key) and out[key] != sql and parse_error(out[key]) is not None:
+                    out[key] = None
             return out
         finally:
             _ALTS.reset(tok)
@@ -2139,10 +2144,14 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
                 continue
             if re.search(r"\bover\s*\(", i["text"], re.I):
                 continue                                 # a window: judged with its own rule (app/agents/sqlaggs.py, window_agg)
-            for q, c, _p in _qrefs(i["text"]):
+            # the column's own new name (`status s`, with or without AS) is not a column of the table
+            body = re.sub(rf"(?:\s+as)?(?<![.\w])\s*[`\"]?(?<![\w]){re.escape(i['alias'])}[`\"]?\s*$", "", i["text"],
+                          flags=re.I) if i.get("alias") else i["text"]
+            body = body if body.strip() else i["text"]
+            for q, c, _p in _qrefs(body):
                 if (alias_of(q), c.lower()) not in gref and alias_of(q) not in single:
                     loose.append(f"{q}.{c}")
-            for w in _bare(i["text"], set()):
+            for w in _bare(body, set()):
                 if w.lower() not in gbare and not any(w.lower() == c for _q, c in gref):
                     loose.append(w)
         loose = list(dict.fromkeys(loose))

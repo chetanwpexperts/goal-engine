@@ -545,7 +545,9 @@ def _uncovered(r: "Reader", sql: str) -> list:
         if not any(f.replace(" ", "_") in q for f in tb.forms()):   # 'each department': department_id is enough
             out.append(tb.name)
     filtered = re.search(r"\b(?:where|having|not exists|is null|is not null|except)\b", q)
-    if not out and not filtered and re.search(r"\b(?:never|not|without|no)\b|n't\b|\bnahi\b", r.low):   # 'who never ...': never every row
+    # 'including those without a manager' asks to KEEP them: a LEFT JOIN answers that, no filter wanted
+    keeps = re.search(r"\bleft join\b", q) and re.search(r"\b(?:including|include|even|also|keep|with or without|whether or not|bhi)\b", r.low)
+    if not out and not filtered and not keeps and re.search(r"\b(?:never|not|without|no)\b|n't\b|\bnahi\b", r.low):   # 'who never ...': never every row
         out.append("name:never / not")
     return list(dict.fromkeys(out))
 

@@ -89,6 +89,15 @@ def as_number(v):
     return int(n) if n.is_integer() and "." not in s else n
 
 
+def _is_code(v) -> bool:
+    """Digits kept as text on purpose: a leading zero, 12 or more digits, or a bare run of 8 or more."""
+    if not isinstance(v, str):
+        return False
+    s = MONEY_JUNK.sub("", v.strip()).replace(",", "").strip().rstrip("%").lstrip("+-")
+    whole = s.split(".")[0]
+    return (len(whole) > 1 and whole.startswith("0")) or len(whole) >= 12 or (s.isdigit() and len(s) >= 8)
+
+
 def as_rate(v):
     """A rate as a fraction or None: '10%' -> 0.1, 0.1 -> 0.1, '0.10' -> 0.1; plain 5 is returned as 5 (scale decided by the column)."""
     if isinstance(v, str) and v.strip().endswith("%"):
@@ -308,6 +317,8 @@ def check_sheet(ws, log, fix=True) -> dict:
                 if p is None:
                     log.add("flag_not_number", sheet, x.coordinate, v, name)
                     continue
+                if _is_code(v):                           # 0012, a 20-digit order number, a phone: a number would lose digits
+                    continue
                 new = p
                 if kind == "rate" and fraction_scale and 1 < p <= 100:
                     new = p / 100                         # '5' in a column of 0.05s and 10%s means 5%
@@ -391,6 +402,10 @@ def _formula_column(ws, c, rows, cells, name, log, fix):
     main, n = shapes.most_common(1)[0]
     if n < 3 or n / sum(shapes.values()) < 0.6:
         return
+    sample = next(x.value for x in cells if isinstance(x.value, str) and x.value.startswith("=")
+                  and formula_shape(x.value, x.row, x.column) == main)
+    if "|" in sample or not re.search(r"\$?[A-Z]{1,3}\$?\d", sample):   # reads no cell (or is a DDE call): not a rule
+        return
     for x in cells:
         v = x.value
         if isinstance(v, str) and v.startswith("="):
@@ -403,6 +418,8 @@ def _formula_column(ws, c, rows, cells, name, log, fix):
                 continue
             what = "fix_missing_formula"
         else:
+            if as_number(v) is None or _is_code(v):
+                continue                                  # words ('waived', 'N/A') are the person's: never written over
             what = "fix_typed_total"
         new = formula_from_shape(main, x.row, x.column)
         if fix:

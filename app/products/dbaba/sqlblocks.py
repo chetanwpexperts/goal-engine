@@ -484,7 +484,7 @@ def with_block_findings(sql: str, out: dict) -> dict:
             continue                                       # a derived table inside a CTE: that CTE's own check reads it
         if blk["kind"] == "branch" and parent and parent["kind"] != "main":
             continue
-        if re.search(r"\blateral\s*$", s[max(0, blk["start"] - 20):blk["start"] - 1], re.I):
+        if re.search(r"\blateral\s*\(?\s*$", s[max(0, blk["start"] - 40):blk["start"]].rstrip(), re.I):
             continue
         text = sql[blk["start"]:blk["end"]]
         if not re.match(r"\s*(select|with)\b", C._mask(text), re.I):

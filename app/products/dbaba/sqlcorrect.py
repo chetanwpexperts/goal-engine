@@ -1346,8 +1346,11 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
                     CHOSEN.reset(etok)
             if alts:
                 out["alternatives"] = alts
-            from app.products.dbaba.sqlsyntax import parse_error
+            from app.products.dbaba.sqlsyntax import parse_error, unread
 
+            stop = unread(sql, Finding)                    # no database can read it, and no mistake above says why
+            if stop and not any(f.get("kind") == "error" for f in out.get("findings") or []):
+                return {"findings": [stop.as_dict()], "corrected": None, "guesses": []}
             for key in ("corrected", "repaired"):          # an answer of ours that no database could read is not offered
                 if out.get(key) and out[key] != sql and parse_error(out[key]) is not None:
                     out[key] = None

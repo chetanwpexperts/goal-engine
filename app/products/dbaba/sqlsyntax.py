@@ -50,6 +50,22 @@ def parse_error(sql: str):
     return where or (0, "")
 
 
+def unread(sql: str, finding_cls):
+    """The plain answer for a statement no database can read, when nothing more exact was found; None when it reads."""
+    stop = parse_error(sql)
+    if stop is None:
+        return None
+    at, word = stop
+    line = sql.count("\n", 0, at) + 1
+    near = f"{word!r} on line {line}" if word else f"line {line}"
+    return finding_cls(
+        "error", "syntax_slip", f"Syntax error near {near}", f"Line {line} par syntax error" + (f" ({word!r} ke paas)" if word else ""),
+        re.sub(r"\s+", " ", sql[max(0, at - 20):at + 30]).strip(),
+        "A database stops here and runs nothing. Look at this spot and just before it for a missing comma, bracket, quote "
+        "or keyword, then paste it again.",
+        "Database yahin ruk jaata hai. Is jagah aur thoda pehle comma, bracket, quote ya keyword check karo, phir dobara paste karo.")
+
+
 def keyword_slips(sql: str, masked: str) -> list[tuple[int, int, str, str]]:
     """(start, end, typed, meant) for words that are one typing slip from a keyword and, put right, let the statement
     be read."""
@@ -256,24 +272,16 @@ def check(sql: str, finding_cls) -> tuple[list, str | None] | None:
         return found, None
 
     if not found:
-        stop = parse_error(sql)
-        if stop is None:
+        if parse_error(sql) is None:
             return None
         slips = keyword_slips(sql, s)
+        if not slips:
+            return None                        # the checker reads it next; `unread` speaks if nothing there names it
         for a, b, typed, kw in slips:
             say(f"Expected {kw.upper()} instead of {typed}", f"{typed} ki jagah {kw.upper()} chahiye", a,
                 f"{typed} isn't a keyword, so the statement can't be read. Write {kw.upper()}.",
                 f"{typed} keyword nahi hai, isliye query padhi nahi jaati. {kw.upper()} likho.")
             edits.append((a, b, _cased(kw, typed)))
-        if not slips:
-            at, word = stop
-            line = sql.count("\n", 0, at) + 1
-            near = f"{word!r} on line {line}" if word else f"line {line}"
-            say(f"Syntax error near {near}", f"Line {line} par syntax error" + (f" ({word!r} ke paas)" if word else ""), at,
-                "A database stops here and runs nothing. Look at this spot and just before it for a missing comma, bracket, "
-                "quote or keyword, then paste it again.",
-                "Database yahin ruk jaata hai. Is jagah aur thoda pehle comma, bracket, quote ya keyword check karo, phir dobara paste karo.")
-            return found, None
 
     out = sql
     for a, b, new in sorted(edits, reverse=True):

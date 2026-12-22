@@ -53,6 +53,11 @@ REPEAT_RE = re.compile(r"\brepeat\b(?!\s+(read|until|loop))(?!able)")
 SKIP_RE = re.compile(r"(pata nahi|nahi pata|maloom nahi|don.?t know|dont know|not sure|\bskip\b|aap decide|you decide|"
                      r"kuch bhi|koi bhi|anything|nahi bata sakta)")
 
+# "who are you / are you chatgpt?": said plainly, never the generic steps
+WHO_RE = re.compile(r"^\W*(?:(?:hi|hello|hey)\W+)?(?:who (?:are|r) (?:you|u)\b|what are you\W*$|are you (?:(?:really|just) )?"
+                    r"(?:chat ?gpt|gpt\b|claude|gemini|copilot|an? (?:ai|bot|robot|human|real person))|(?:tum|aap) kaun ho|kaun ho (?:tum|aap))",
+                    re.I)
+
 
 @dataclass
 class Turn:
@@ -308,6 +313,16 @@ class Brain:
             reply = ("Ye emergency hai: abhi 112 call karo (ambulance 108). Madad aane tak insaan ke saath raho."
                      if hi else "This is an emergency: call 112 now (ambulance 108). Stay with the person until help arrives.")
             return Turn(reply, "safety", None, intent="safety", confidence=1.0)
+
+        if len(text) <= 80 and WHO_RE.search(text):
+            reply = ("Main Qerycel hoon: DBaba (databases aur SQL) aur Sheetu (Excel, CSV, Word) wala assistant. Mere peeche "
+                     "Prama hai, Qerycel ka apna machine-learning model, aur tested knowledge; koi bahar ka AI chatbot nahi. "
+                     "Apni query, error ya file bhejo."
+                     if hi else
+                     "I'm Qerycel: DBaba for databases and SQL, and Sheetu for Excel, CSV and Word files. I run on Prama, "
+                     "Qerycel's own machine-learning model, with tested knowledge, not on an outside AI chatbot. "
+                     "Send me a query, an error or a file.")
+            return Turn(reply, "chit_chat", focus, intent="chit_chat", confidence=1.0, hi=hi)
 
         # 0a. Confused or "same answer again": one simple step, with the others as buttons.
         if CONFUSED_RE.search(normalize(text)) or (len(text or "") <= 80 and REPEAT_RE.search(normalize(text))):

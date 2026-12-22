@@ -22,6 +22,7 @@ class SqlFinding:
     fix_en: str
     fix_hi: str
     topic: str = ""
+    kind: str = ""       # "wrong": a danger to the data, listed with the mistakes; "": a speed tip
 
     def as_dict(self) -> dict:
         return self.__dict__.copy()
@@ -327,6 +328,8 @@ def _analyze_sql(query: str, extra: str = "", lead: str = "") -> dict:
         add(3, "UPDATE/DELETE without WHERE changes every row", "WHERE ke bina UPDATE/DELETE har row badal dega",
             "no WHERE clause", "Add a WHERE condition and test it with SELECT first.",
             "WHERE condition lagao aur pehle SELECT se test karo.")
+        if re.match(r"\s*(update|delete)\b", low):
+            findings[-1].kind = "wrong"       # a danger to the data, not a speed tip: shown with the mistakes
 
     every_where = _all_wheres(sql) or where           # night 15: the filters of every block (a CTE's WHERE too), not only the first
     func = re.findall(r"\b(date|year|month|lower|upper|trim|substring|cast|concat|ifnull|coalesce)\s*\(\s*([`\w.]+)", every_where, re.I)

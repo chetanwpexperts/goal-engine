@@ -21,7 +21,8 @@ from app.domain.schemas.admin import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.services import enquiry, usage
+from app.data import feedback as feedback_store
+from app.services import enquiry, feedback, usage
 from app.core.db import get_db
 from app.security.audit import record
 from app.domain.models import (Agent, DbConnectLog, Enquiry, ExpertRequest, LearnedPhrase, LearnMiss, LearnRequest, Message,
@@ -180,6 +181,26 @@ def enquiry_delete(eid: int, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(404, "Not Found")
     db.delete(e)
     record(db, "admin", "admin_action", f"enquiries:{eid}", request.client.host if request.client else "")
+    db.commit()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- feedback
+@router.get("/feedback")
+def feedback_list(request: Request, db: Session = Depends(get_db)):
+    _admin(request)
+    record(db, "admin", "admin_action", "feedback", request.client.host if request.client else "")
+    db.commit()
+    counts = feedback_store.counts(db)
+    return {"feedback": [feedback.as_dict(f) for f in feedback_store.latest(db)], "counts": counts, "total": sum(counts.values())}
+
+
+@router.delete("/feedback/{fid}")
+def feedback_delete(fid: int, request: Request, db: Session = Depends(get_db)):
+    _admin(request)
+    if not feedback_store.remove(db, fid):
+        raise HTTPException(404, "Not Found")
+    record(db, "admin", "admin_action", f"feedback:{fid}", request.client.host if request.client else "")
     db.commit()
     return {"ok": True}
 

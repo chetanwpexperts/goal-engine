@@ -114,6 +114,7 @@ SHAPE_RE = re.compile(
     r"\b(?:their|his|her|its)\s+(?:direct\s+|immediate\s+)?(?:manager|lead|boss|supervisor|parent|mentor|referrer)\b|"
     r"\bwithout (?:a |any )?(?:manager|lead|boss|supervisor|parent|mentor)\b|\bdirect reports\b|\bpairs? of\b|"
     r"\b(?:\d+(?:st|nd|rd|th)|second|third|fourth|fifth)\s+(?:highest|lowest|largest|smallest|most|least|latest|newest|oldest)\b|"
+    r"\btop \d+\s+[a-z_]+s\s+by\s+(?:(?:total|sum of|number of|count of|average)\b|(?:[a-z_]+\s+){0,2}(?:amount|sales|revenue|salary|price|spend|marks|score)\b)|"
     r"\btop \d+\b.{0,60}\b(?:in each|per|for each|in every)\b|\b(?:in each|per|for each|each)\b.{0,40}\btop \d+\b|"
     r"\baverage\b.{0,40}\b(?:than|above|below)\b.{0,20}\boverall\b|\boverall average\b|"
     r"\bpercent(?:age)?\b.{0,60}\b(?:per|each|of total|in each|by)\b|\b(?:each|per)\b.{0,60}\bpercent(?:age)?\b|"
@@ -450,6 +451,12 @@ def build(text: str, schema: dict | None = None, engine: str | None = None) -> d
         return {"ok": False, "cant": str(exc), "guesses": r.spec.guesses}
     left = _uncovered(r, sql)
     if left:
+        if "name:never / not" in left:
+            return {"ok": False, "cant": "to know which table or column shows the 'never / not' part (for example 'customers "
+                    "without any orders', or 'users where last_login is null')", "guesses": r.spec.guesses}
+        if "name:top by what" in left:
+            return {"ok": False, "cant": "the column that 'top' is measured by (for example 'top 5 products by total_sales')",
+                    "guesses": r.spec.guesses}
         names = [x[5:] for x in left if x.startswith("name:")]
         why = ("the real table and column names (from your words I'd only be guessing: " + ", ".join(f"'{n}'" for n in names[:3]) + ")"
                if names else "more detail on how to use " + ", ".join(left[:3]))
@@ -509,6 +516,8 @@ def _uncovered(r: "Reader", sql: str) -> list:
     funcs = re.findall(r"\b([A-Z][A-Z_]{2,})\s*\(", plain) + re.findall(_SQL_WORDS, plain)
     if funcs and not any(re.search(rf"\b{re.escape(f.lower())}\b", q) for f in funcs):
         out.append(funcs[0])                                  # 'use NTILE(4)': at least one of the SQL it asked for
+    if re.search(r"\btop\s+\d+\b", r.low) and not re.search(r"\border by\b|\brank\(|\brow_number\(|\bcount\s*\(distinct", q):
+        out.append("name:top by what")
     low = r.low
     for words_, proof, what in _CALC:                          # calculations the words ask for
         if re.search(words_, low) and not re.search(proof, q):
@@ -535,6 +544,9 @@ def _uncovered(r: "Reader", sql: str) -> list:
     for _p, tb in _find_tables(r.low, {k: t for k, t in r.schema.items() if not t.guessed}):  # tables named
         if not any(f.replace(" ", "_") in q for f in tb.forms()):   # 'each department': department_id is enough
             out.append(tb.name)
+    filtered = re.search(r"\b(?:where|having|not exists|is null|is not null|except)\b", q)
+    if not out and not filtered and re.search(r"\b(?:never|not|without|no)\b|n't\b|\bnahi\b", r.low):   # 'who never ...': never every row
+        out.append("name:never / not")
     return list(dict.fromkeys(out))
 
 
@@ -690,7 +702,7 @@ def _join(r: Reader, t: Table, kind: str):
 def _anti_join(r: Reader, others) -> Table | None:
     for t in others:
         forms = "|".join(re.escape(f) for f in sorted(t.forms(), key=len, reverse=True))
-        if re.search(rf"\b(?:without(?: any)?|with no|have no|has no|having no|no|never (?:\w+ )?(?:any )?|not having any|zero)\s+"
+        if re.search(rf"\b(?:without(?: any)?|with no|have no|has no|having no|no|never (?:\w+ )?(?:any |a |an )?|(?:not|n't)(?: yet)? (?:placed|made|ordered|bought|created|written|submitted|booked|had) (?:any |a |an )?|not having any|zero)\s+"
                      rf"(?:[a-z]+\s+){{0,2}}(?:{forms})\b", r.low):
             child, cc, parent, pc = _fk_between(r, r.spec.table, t)
             r.spec.steps.append(f"NOT EXISTS: keep a {r.spec.table.name} row only when no {t.name} row points to it "

@@ -71,6 +71,7 @@
   const views = {
     overview: { title: "Overview", load: overview },
     enquiries: { title: "Enquiries", load: enquiries },
+    feedback: { title: "Feedback", load: feedbackView },
     people: { title: "People with accounts", load: people },
     experts: { title: "Expert requests", load: experts },
     dbaba: { title: "DBaba knowledge", load: dbaba },
@@ -180,6 +181,29 @@
       return c;
     });
     box.replaceChildren(chips, share, ...(list.length ? list : [el("p", "empty", "Nothing here yet.")]));
+  }
+
+  // ---------------------------------------------------------------- feedback
+  async function feedbackView(box) {
+    const d = await api("/api/admin/feedback");
+    const c = d.counts;
+    $("sub").textContent = `${d.total} in all · helped: ${c.yes || 0} yes, ${c.partly || 0} partly, ${c.no || 0} no`;
+    const list = d.feedback.map((f) => {
+      const card = el("article", "card");
+      const top = el("div", "top"); top.append(el("b", null, f.rating ? `Helped: ${f.rating}` : "Comment"), el("span", "when", when(f.created_at)));
+      const tags = el("div");
+      for (const x of [f.page && `from ${f.page}`, f.user_id && "has an account"]) if (x) tags.append(el("span", "tag", x));
+      const acts = el("div", "acts");
+      if (f.email) { const mail = el("a", null, f.email); mail.href = `mailto:${f.email}?subject=${encodeURIComponent("Qerycel: your feedback")}`; acts.append(mail); }
+      const del = btn("ghost small", "Delete", async () => {
+        if (!confirm("Delete this feedback for good?")) return;
+        await api(`/api/admin/feedback/${f.id}`, undefined, "DELETE"); toast("Deleted"); feedbackView(box);
+      });
+      acts.append(el("span", "grow"), del);
+      card.append(top, tags); if (f.message) card.append(el("p", "msg", f.message)); card.append(acts);
+      return card;
+    });
+    box.replaceChildren(...(list.length ? list : [el("p", "empty", "Nothing here yet.")]));
   }
 
   // ---------------------------------------------------------------- people

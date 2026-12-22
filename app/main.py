@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.ai.router import AIRouter, AIUnavailable
 from app.engine.ml.brain import Brain
 from app.products.shared import automation
-from app.services import accounts, admin, console, dbarea, enquiry, expert_handoff as expert, privacy_rules as privacy
+from app.services import accounts, admin, console, dbarea, enquiry, feedback, expert_handoff as expert, privacy_rules as privacy
 from app.products.dbaba import database as dbagent
 from app.products.shared import direct as dbagent_direct
 from app.products.shared.core import AgentError, agent_dict, claim_due, goal_agents, run_agent
@@ -83,6 +83,7 @@ app.include_router(accounts.router)
 app.include_router(dbarea.router)
 app.include_router(console.router)
 app.include_router(enquiry.router)
+app.include_router(feedback.router)
 app.include_router(admin.router)
 app.include_router(assets.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -172,7 +173,20 @@ async def visitor_cookie(request: Request, call_next):
                             samesite="lax", secure=get_settings().cookie_secure)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
+
+
+@app.exception_handler(404)
+async def not_found(request: Request, exc: HTTPException):
+    """A person who opens a wrong address gets a page; programs keep the JSON answer."""
+    if request.method == "GET" and not request.url.path.startswith(("/api/", "/static/", "/connector/")) \
+            and "text/html" in request.headers.get("accept", ""):
+        return FileResponse(STATIC / "404.html", status_code=404)
+    return JSONResponse({"detail": exc.detail}, status_code=404, headers=exc.headers)
 
 
 # Register last so blocked requests do not reach visitor or site-mode checks.

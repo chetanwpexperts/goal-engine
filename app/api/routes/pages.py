@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.services import accounts
+from app.services.urls import _public_base
 from app.data.goals import all_goals, first_user_message
 
 from app.core.config import get_settings
@@ -23,17 +24,50 @@ from app.security.permissions import require
 router = APIRouter()
 
 
+SOCIAL_TITLE = "Qerycel: check SQL, fix spreadsheets"
+SOCIAL_TEXT = ("DBaba finds what is wrong in a SQL query or database error. Sheetu checks Excel, CSV and Word files. "
+               "Runs on Qerycel's own model and tested knowledge.")
+
+
+def social_meta(page: str, request: Request) -> str:
+    """The preview a shared link shows (Open Graph / Twitter), with this site's own public address."""
+    base = escape(_public_base(request), quote=True)
+    tags = (("property", "og:type", "website"), ("property", "og:site_name", "Qerycel"), ("property", "og:title", SOCIAL_TITLE),
+            ("property", "og:description", SOCIAL_TEXT), ("property", "og:url", base + escape(request.url.path, quote=True)),
+            ("property", "og:image", base + "/static/img/social.png"), ("property", "og:image:width", "1200"),
+            ("property", "og:image:height", "630"), ("name", "twitter:card", "summary_large_image"))
+    meta = "".join(f'  <meta {kind}="{key}" content="{value if key in ("og:url", "og:image") else escape(value, quote=True)}">\n'
+                   for kind, key, value in tags)
+    return page.replace("</head>", meta + "</head>", 1)
+
+
+def public_page(name: str, request: Request, headers: dict | None = None) -> HTMLResponse:
+    return HTMLResponse(social_meta((STATIC / name).read_text(encoding="utf-8"), request), headers=headers)
+
+
+SITE_PAGES = ("/", "/product", "/how-it-works", "/self-hosted", "/privacy", "/terms", "/enquiry")
+
+
+@router.get("/sitemap.xml", include_in_schema=False, dependencies=[Depends(require("public"))])
+def sitemap(request: Request) -> Response:
+    base = escape(_public_base(request))
+    urls = "".join(f"<url><loc>{base}{path}</loc></url>" for path in SITE_PAGES)
+    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                    f"{urls}</urlset>", media_type="application/xml")
+
+
 @router.get("/favicon.ico", include_in_schema=False, dependencies=[Depends(require("public"))])
 def favicon() -> Response:
     return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
 
 
 @router.get("/robots.txt", dependencies=[Depends(require("public"))])
-def robots() -> Response:
+def robots(request: Request) -> Response:
     if not _site_open():
         return Response("User-agent: *\nDisallow: /\n", media_type="text/plain")
     rules = "User-agent: *\nAllow: /\n"
     rules += robots_groups()
+    rules += f"\nSitemap: {_public_base(request)}/sitemap.xml\n"
     return Response(rules, media_type="text/plain")
 
 
@@ -53,29 +87,29 @@ def preview(key: str = "") -> Response:
 
 
 @router.get("/privacy", dependencies=[Depends(require("public"))])
-def privacy_page() -> FileResponse:
-    return FileResponse(STATIC / "privacy.html")
+def privacy_page(request: Request) -> HTMLResponse:
+    return public_page("privacy.html", request)
 
 
 @router.get("/product", dependencies=[Depends(require("public"))])
-def product_page() -> FileResponse:
-    return FileResponse(STATIC / "product.html")
+def product_page(request: Request) -> HTMLResponse:
+    return public_page("product.html", request)
 
 
 @router.get("/how-it-works", dependencies=[Depends(require("public"))])
-def how_page() -> FileResponse:
-    return FileResponse(STATIC / "how-it-works.html")
+def how_page(request: Request) -> HTMLResponse:
+    return public_page("how-it-works.html", request)
 
 
 @router.get("/self-hosted", dependencies=[Depends(require("public"))])
-def self_hosted_page() -> FileResponse:
-    return FileResponse(STATIC / "self-hosted.html")
+def self_hosted_page(request: Request) -> HTMLResponse:
+    return public_page("self-hosted.html", request)
 
 
 @router.get("/enquiry", include_in_schema=False, dependencies=[Depends(require("public"))])
-def enquiry_page() -> FileResponse:
+def enquiry_page(request: Request) -> HTMLResponse:
     """Talk to us: the enquiry form (app/services/enquiry.py)."""
-    return FileResponse(STATIC / "enquiry.html", headers={"Content-Security-Policy": ENQUIRY_CSP, "X-Frame-Options": "DENY"})
+    return public_page("enquiry.html", request, {"Content-Security-Policy": ENQUIRY_CSP, "X-Frame-Options": "DENY"})
 
 
 def greeting(name: str | None, hour: int) -> str:
@@ -130,7 +164,7 @@ def _home(request: Request, db: Session, auth_view: str = "") -> HTMLResponse:
         # signup prefill and resume hint without making the form wait for /api/state.
         problem = first_user_message(db, request.state.visitor_id)
         page = page.replace('data-guest-problem=""', f'data-guest-problem="{escape(problem, quote=True)}"', 1)
-    return HTMLResponse(page, headers={"Cache-Control": "no-store", "Vary": "Cookie"})
+    return HTMLResponse(social_meta(page, request), headers={"Cache-Control": "no-store", "Vary": "Cookie"})
 
 
 @router.get("/", dependencies=[Depends(require("public"))])
@@ -153,5 +187,5 @@ def login_page(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/terms", dependencies=[Depends(require("public"))])
-def terms_page() -> FileResponse:
-    return FileResponse(STATIC / "terms.html")
+def terms_page(request: Request) -> HTMLResponse:
+    return public_page("terms.html", request)

@@ -195,6 +195,9 @@ def row_key(header, row):
     skip = {i for i, h in enumerate(header or ()) if isinstance(h, str) and _ROWNO.match(h)}
     return tuple(clean_spaces(v).lower() if isinstance(v, str) else v
                  for i, v in enumerate(row) if i not in skip or not isinstance(v, (int, float)))
+_PLAIN_NUM = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?\Z")
+
+
 def text_number(v):
     """'1,20,000' / '₹ 450' / ' 12.5 ' / '15%' -> number; None if it shouldn't be converted (IDs, phones, PINs)."""
     if not isinstance(v, str):
@@ -259,6 +262,7 @@ def scan(path: str) -> dict:
 
         return word.scan(path)
     report = {"kind": kind_of(path), "size": os.path.getsize(path), "sheets": []}
+    plain_numbers = report["kind"] == "csv"
     shapes: dict = {}
     for name, rows in sheets(path, formulas=True):
         if is_own_sheet(name):
@@ -316,6 +320,8 @@ def scan(path: str) -> dict:
                     continue
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     col_types[c_i]["number"] += 1
+                elif plain_numbers and _PLAIN_NUM.match(v if isinstance(v, str) else ""):
+                    col_types[c_i]["number"] += 1          # CSV is all text: a plain 450 or 12.5 is just a number there
                 elif isinstance(v, (datetime, date)):
                     col_types[c_i]["date"] += 1
                 elif text_number(v) is not None:

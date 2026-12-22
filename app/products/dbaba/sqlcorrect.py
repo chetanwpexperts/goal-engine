@@ -1302,6 +1302,21 @@ def check(sql: str, _again: bool = False, intent: str = "", engine: str | None =
     statement; plain SELECTs are read in depth. engine: the database the answer is for (rule A), when known."""
     from app.products.dbaba.sqlbasics import CHOSEN
 
+    if not _again and not _ALTS.get():                # what stops it from being read at all is said and repaired first
+        from app.products.dbaba import sqlsyntax
+
+        broken = sqlsyntax.check(sql, Finding)
+        if broken:
+            first, fixed = broken
+            said = [f.as_dict() for f in first]
+            if fixed is None or fixed == sql:
+                return {"findings": said, "corrected": None, "guesses": []}
+            out = check(fixed, _again, intent, engine)
+            have = {f["title_en"] for f in said}
+            out["findings"] = said + [f for f in out.get("findings") or [] if f["title_en"] not in have]
+            out["corrected"] = out.get("corrected") or fixed
+            out["repaired"] = out.get("repaired") or fixed
+            return out
     if not _again and not _ALTS.get():                # night X1: every honest repair written out (app/agents/sqlalts.py)
         tok = _ALTS.set(True)
         try:

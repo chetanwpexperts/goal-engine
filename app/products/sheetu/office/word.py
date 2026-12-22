@@ -151,6 +151,33 @@ def _table_titles(path):
 
 
 # ------------------------------------------------------------------ the check on arrival
+# common slips only, each with one right spelling; this is not a full spelling or grammar check
+MISSPELT = dict(pair.split(":") for pair in """teh:the adn:and recieve:receive recieved:received recieves:receives seperate:separate
+seperately:separately definately:definitely occured:occurred untill:until wich:which adress:address becuase:because acheive:achieve
+beleive:believe enviroment:environment goverment:government occassion:occasion publically:publicly succesful:successful
+sucessful:successful tommorow:tomorrow neccessary:necessary accomodate:accommodate wierd:weird thier:their freind:friend
+calender:calendar refered:referred begining:beginning existance:existence independant:independent maintainance:maintenance
+recomend:recommend""".split())
+REPEATED_RE = re.compile(r"\b([A-Za-z]{2,})[ \t]+\1\b", re.I)
+
+
+def _language_slips(texts) -> tuple[list, int, int]:
+    """([where, found, instead], repeated words, misspellings) over the paragraphs."""
+    found, repeated, misspelt = [], 0, 0
+    for no, text in enumerate(texts, start=1):
+        for m in REPEATED_RE.finditer(text):
+            if m.group(1).lower() in ("that", "had"):          # 'that that' and 'had had' can be right
+                continue
+            repeated += 1
+            found.append([no, m.group(0), m.group(1)])
+        for m in re.finditer(r"\b[A-Za-z]+\b", text):
+            right = MISSPELT.get(m.group(0).lower())
+            if right:
+                misspelt += 1
+                found.append([no, m.group(0), right.capitalize() if m.group(0)[0].isupper() else right])
+    return found[:50], repeated, misspelt
+
+
 def scan(path: str) -> dict:
     import os
 
@@ -167,10 +194,12 @@ def scan(path: str) -> dict:
             run = 0
     tbls = tables(path)
     words = d.words()
+    found, repeated, misspelt = _language_slips([t for _, t in d.paras if t.strip()])
     summary = {"sheets": len(tbls), "rows": sum(len(t.rows) for t in tbls), "formulas": 0, "words": words,
                "paragraphs": len(tps), "headings": len(d.headings), "tables": len(d.tables), "images": d.images,
-               "pages": max(1, round(words / 450)) if words else 0, "double_spaces": double, "empty_lines": empties}
-    return {"kind": "docx", "size": os.path.getsize(path), "sheets": [], "summary": summary,
+               "pages": max(1, round(words / 450)) if words else 0, "double_spaces": double, "empty_lines": empties,
+               "repeated_words": repeated, "misspellings": misspelt}
+    return {"kind": "docx", "size": os.path.getsize(path), "sheets": [], "summary": summary, "found": found,
             "outline": [t for _, t in d.headings][:40]}
 
 

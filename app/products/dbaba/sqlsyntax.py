@@ -66,6 +66,25 @@ def unread(sql: str, finding_cls):
         "Database yahin ruk jaata hai. Is jagah aur thoda pehle comma, bracket, quote ya keyword check karo, phir dobara paste karo.")
 
 
+def slip_repair(sql: str, finding_cls):
+    """(findings, repaired statement) for misspelt keywords anywhere in an unreadable statement; None when that isn't it."""
+    if parse_error(sql) is None:
+        return None
+    slips = keyword_slips(sql, _mask(sql))
+    if not slips:
+        return None
+    found, out = [], sql
+    for a, b, typed, kw in slips:
+        found.append(finding_cls(
+            "error", "syntax_slip", f"Expected {kw.upper()} instead of {typed}", f"{typed} ki jagah {kw.upper()} chahiye",
+            re.sub(r"\s+", " ", sql[max(0, a - 20):a + 30]).strip(),
+            f"{typed} isn't a keyword, so the statement can't be read. Write {kw.upper()}.",
+            f"{typed} keyword nahi hai, isliye query padhi nahi jaati. {kw.upper()} likho."))
+    for a, b, typed, kw in sorted(slips, reverse=True):
+        out = out[:a] + _cased(kw, typed) + out[b:]
+    return (found, out) if parse_error(out) is None else None
+
+
 def keyword_slips(sql: str, masked: str) -> list[tuple[int, int, str, str]]:
     """(start, end, typed, meant) for words that are one typing slip from a keyword and, put right, let the statement
     be read."""
@@ -272,16 +291,7 @@ def check(sql: str, finding_cls) -> tuple[list, str | None] | None:
         return found, None
 
     if not found:
-        if parse_error(sql) is None:
-            return None
-        slips = keyword_slips(sql, s)
-        if not slips:
-            return None                        # the checker reads it next; `unread` speaks if nothing there names it
-        for a, b, typed, kw in slips:
-            say(f"Expected {kw.upper()} instead of {typed}", f"{typed} ki jagah {kw.upper()} chahiye", a,
-                f"{typed} isn't a keyword, so the statement can't be read. Write {kw.upper()}.",
-                f"{typed} keyword nahi hai, isliye query padhi nahi jaati. {kw.upper()} likho.")
-            edits.append((a, b, _cased(kw, typed)))
+        return None
 
     out = sql
     for a, b, new in sorted(edits, reverse=True):

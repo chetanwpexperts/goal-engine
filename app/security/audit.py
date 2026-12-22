@@ -19,7 +19,7 @@ ACTIONS = frozenset({
 ACTORS = frozenset({"anonymous", "visitor", "admin", "local_screen", "api_key", "local_setup"})
 TARGETS = frozenset({
     "account", "personal_data", "screen", "database", "api_key", "setup",
-    "settings", "jobs", "enquiries", "learning", "expert_requests", "admin",
+    "settings", "jobs", "enquiries", "feedback", "learning", "expert_requests", "admin",
 })
 
 
@@ -38,7 +38,7 @@ def _record(db, who, action, target, ip, key_material):
     if not isinstance(who, str) or (who not in ACTORS and not re.fullmatch(r"account:[0-9]{1,20}", who)):
         raise ValueError("Invalid audit actor")
     if not isinstance(target, str) or (target not in TARGETS and not re.fullmatch(
-        r"(?:account|enquiries|learning|expert_requests):[0-9]{1,20}", target
+        r"(?:account|enquiries|feedback|learning|expert_requests):[0-9]{1,20}", target
     )):
         raise ValueError("Invalid audit target")
     try:

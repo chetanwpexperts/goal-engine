@@ -1462,6 +1462,10 @@ sqlalchemy==2.1.5 \
     --hash=sha256:f5bc7fb93f1c17efefeb062bc4d2742ad1b71d56c36e6e2898a371ac6a56839a \
     --hash=sha256:fb8dcd5e1cc12fdd4d490819ec7a56e8c02e86ca9087a472e28b422ff932bae0
     # via -r requirements.txt
+sqlglot==30.41.0 \
+    --hash=sha256:82c34854caa8a70e8d7eb0527fed35a093a0625caa88537dee4ef9bee3d82fec \
+    --hash=sha256:fe974bf4560d68a748c2defe14eba2873af6308a16fb43aa482d7539d86ae502
+    # via -r requirements.txt
 starlette==1.10.0 \
     --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4 \
     --hash=sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b

@@ -53,6 +53,9 @@ def delete_visitor(db: Session, visitor_id: str) -> dict:
     from app.domain.models import Enquiry
 
     counts["enquiries"] = db.execute(delete(Enquiry).where(Enquiry.visitor_id == visitor_id)).rowcount
+    from app.domain.models import Feedback
+
+    counts["feedback"] = db.execute(delete(Feedback).where(Feedback.visitor_id == visitor_id)).rowcount
     counts["messages"] = db.execute(delete(Message).where(Message.visitor_id == visitor_id)).rowcount
     counts["goals"] = db.execute(delete(Goal).where(Goal.visitor_id == visitor_id)).rowcount
     from app.data import learning

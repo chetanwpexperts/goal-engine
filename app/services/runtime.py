@@ -5,7 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from app.services import accounts, console, dbarea, enquiry, privacy_rules as privacy
+from app.services import accounts, console, dbarea, enquiry, feedback, privacy_rules as privacy
 from app.ai.router import AIRouter
 from app.engine.ml.brain import Brain
 from app.core.config import get_settings
@@ -47,6 +47,7 @@ def _scheduler(stop: threading.Event) -> None:
                     log.info("Database area: %s", dbarea.maintain(db))
                     log.info("SQL console connections ended: %s", console.maintain(db))
                     log.info("Old enquiries deleted: %s", enquiry.maintain(db))
+                    log.info("Old feedback deleted: %s", feedback.maintain(db))
                     from app.services.limits import prune_bursts
 
                     prune_bursts(db)

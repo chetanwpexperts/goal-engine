@@ -31,6 +31,10 @@ GROUP_RE = r"\b(?:in each|for each|per|in every|for every|of each|of every|withi
 GROUP_BY_RE = GROUP_RE.replace("|every)", "|every|by|grouped by|wise)")
 
 
+def _ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
 def build(r: Reader) -> str | None:
     import copy
 
@@ -437,7 +441,7 @@ def _nth(r: Reader, low: str) -> str | None:
     conds += _extra_where(r, t, "t", [(m.start(), m.end() + 40)])
     which = "highest" if high else "lowest"
     s.steps.append(f"for each row, the subquery counts the distinct {v.name} values {'above' if high else 'below'} it"
-                   + (f" in the same {g.name}" if g else "") + f"; exactly {n - 1} of them means it is the {n}th {which}")
+                   + (f" in the same {g.name}" if g else "") + f"; exactly {n - 1} of them means it is the {_ordinal(n)} {which}")
     s.steps.append("no window functions and no LIMIT/OFFSET, so it runs on every database; ties share the place")
     if rows:
         sel = "t.*"

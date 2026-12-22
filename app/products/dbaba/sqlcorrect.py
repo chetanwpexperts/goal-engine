@@ -1298,10 +1298,61 @@ DATE_UNIT_AT = re.compile(r"(?:\binterval\s+(?:'[^']*'|\([^()]*\)|[\w.+-]+)\s*|\
 
 
 def check(sql: str, _again: bool = False, intent: str = "", engine: str | None = None) -> dict:
+    out = _checked(sql, _again, intent, engine)
+    if _again or _ALTS.get():
+        return out
+    return _readable(sql, out, intent, engine)
+
+
+def _readable(sql: str, out: dict, intent: str, engine: str | None) -> dict:
+    """No answer of ours that a database couldn't read, and a statement it couldn't read is never called fine. The exact
+    mistakes found above come first; misspelt keywords and the plain 'syntax error near' speak only when those don't give
+    a readable statement."""
+    from app.products.dbaba.sqlsyntax import parse_error, slip_repair, unread
+
+    for key in ("corrected", "repaired"):
+        if out.get(key) and out[key] != sql and parse_error(out[key]) is not None:
+            out = {**out, key: None}
+    if parse_error(sql) is None:
+        return out
+    named = any(f.get("kind") == "error" for f in out.get("findings") or [])
+    if named and out.get("corrected") and out["corrected"] != sql:
+        return out
+    slipped = slip_repair(sql, Finding)
+    if slipped:
+        first, fixed = slipped
+        said = [f.as_dict() for f in first]
+        again = check(fixed, False, intent, engine)
+        have = {f["title_en"] for f in said}
+        again["findings"] = said + [f for f in again.get("findings") or [] if f["title_en"] not in have]
+        again["corrected"] = again.get("corrected") or fixed
+        again["repaired"] = again.get("repaired") or fixed
+        return again
+    if named:
+        return out
+    return {"findings": [unread(sql, Finding).as_dict()], "corrected": None, "guesses": []}
+
+
+def _checked(sql: str, _again: bool, intent: str, engine: str | None) -> dict:
     """Returns {'findings': [...], 'corrected': str|None, 'guesses': [...] }. Values without quotes are checked in any
     statement; plain SELECTs are read in depth. engine: the database the answer is for (rule A), when known."""
     from app.products.dbaba.sqlbasics import CHOSEN
 
+    if not _again and not _ALTS.get():                # what stops it from being read at all is said and repaired first
+        from app.products.dbaba import sqlsyntax
+
+        broken = sqlsyntax.check(sql, Finding)
+        if broken:
+            first, fixed = broken
+            said = [f.as_dict() for f in first]
+            if fixed is None or fixed == sql:
+                return {"findings": said, "corrected": None, "guesses": []}
+            out = check(fixed, _again, intent, engine)
+            have = {f["title_en"] for f in said}
+            out["findings"] = said + [f for f in out.get("findings") or [] if f["title_en"] not in have]
+            out["corrected"] = out.get("corrected") or fixed
+            out["repaired"] = out.get("repaired") or fixed
+            return out
     if not _again and not _ALTS.get():                # night X1: every honest repair written out (app/agents/sqlalts.py)
         tok = _ALTS.set(True)
         try:
@@ -2124,10 +2175,14 @@ def _check_select(sql: str, s: str, slip_edits: list, _again: bool, intent: str 
                 continue
             if re.search(r"\bover\s*\(", i["text"], re.I):
                 continue                                 # a window: judged with its own rule (app/agents/sqlaggs.py, window_agg)
-            for q, c, _p in _qrefs(i["text"]):
+            # the column's own new name (`status s`, with or without AS) is not a column of the table
+            body = re.sub(rf"(?:\s+as)?(?<![.\w])\s*[`\"]?(?<![\w]){re.escape(i['alias'])}[`\"]?\s*$", "", i["text"],
+                          flags=re.I) if i.get("alias") else i["text"]
+            body = body if body.strip() else i["text"]
+            for q, c, _p in _qrefs(body):
                 if (alias_of(q), c.lower()) not in gref and alias_of(q) not in single:
                     loose.append(f"{q}.{c}")
-            for w in _bare(i["text"], set()):
+            for w in _bare(body, set()):
                 if w.lower() not in gbare and not any(w.lower() == c for _q, c in gref):
                     loose.append(w)
         loose = list(dict.fromkeys(loose))

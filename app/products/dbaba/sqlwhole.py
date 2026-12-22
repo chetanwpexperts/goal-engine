@@ -746,14 +746,15 @@ def _partial_group(q: str, out: dict, findings: list, assumptions: list, engine:
         if AGG.search(it) and not _scalar_minmax(it):
             aggs += 1
             continue
-        alias = re.search(r"\s(?:as\s+)?([A-Za-z_]\w*)$", raw, re.I)
-        expr = re.sub(r"\s+(?:as\s+)?[A-Za-z_]\w*$", "", raw, flags=re.I) if re.search(r"\s", raw) else raw
+        # the new name, with or without AS, plain or quoted: `status s`, `status` `s`, status "Order Status"
+        alias = re.search(r"(?<![-|+*/=<>,(])\s+(?:as\s+)?(?:`([^`]+)`|\"([^\"]+)\"|([A-Za-z_]\w*))$", raw, re.I)
+        expr = raw[:alias.start()] if alias else raw
         if expr == "*" or expr.endswith(".*"):
             return q
         if re.fullmatch(r"'.*'|\d+(\.\d+)?|null|true|false", expr, re.I):
             continue
         n = re.sub(r"[\s`\"]", "", expr).lower()
-        if n in gnorm or (alias and alias.group(1).lower() in gnorm):
+        if n in gnorm or (alias and re.sub(r"\s", "", next(g for g in alias.groups() if g)).lower() in gnorm):
             continue
         if re.fullmatch(r"[a-z_]\w*", n) and n in gcols:
             continue                                      # a bare name that GROUP BY has with its table in front

@@ -480,6 +480,21 @@ class Enquiry(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
+class Feedback(Base):
+    """What a visitor said in the small feedback form: did it help, and in their own words why. Deleted after a year, or at
+    once with "Delete all my data" (app/services/feedback.py)."""
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rating: Mapped[str] = mapped_column(String(8), default="")          # yes / partly / no / '' (only words)
+    message: Mapped[str] = mapped_column(Text, default="")
+    email: Mapped[str] = mapped_column(String(190), default="")         # only if they want a reply
+    page: Mapped[str] = mapped_column(String(60), default="")
+    visitor_id: Mapped[str] = mapped_column(String(64), default="", index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 

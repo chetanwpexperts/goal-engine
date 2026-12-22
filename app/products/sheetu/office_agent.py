@@ -308,7 +308,9 @@ def start_upload(db: Session, visitor_id: str, agent_id: int | None, name: str, 
     name = os.path.basename(name or "file.xlsx")[:150]
     if not name.lower().endswith(ALLOWED):
         raise OfficeAgentError("Upload an Excel (.xlsx, .xls, .xlsm, .xlsb), OpenDocument (.ods), CSV or Word (.docx) file.")
-    if not 0 < size <= MAX_SIZE or memory_mb(name, size) > memory_budget_mb():
+    if size <= 0:
+        raise OfficeAgentError("This file is empty: there is nothing in it to check. Upload the file with your data.")
+    if size > MAX_SIZE or memory_mb(name, size) > memory_budget_mb():
         ext = os.path.splitext(name)[1].lower()
         kind = "CSV" if ext in (".csv", ".txt") else "Word" if ext in (".docx", ".doc") else "Excel"
         raise OfficeAgentError(f"This file is too big for Qerycel right now: {kind} files up to {max_file_mb(name)} MB. "

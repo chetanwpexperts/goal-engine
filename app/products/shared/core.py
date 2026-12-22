@@ -90,6 +90,11 @@ def _sql_summary_text(result: dict, hi: bool) -> str:
         return (f"Query check nahi ho payi: {result.get('error')}" if hi else f"Couldn't check the query: {result.get('error')}")
     if (result.get("correct") or {}).get("findings"):
         return correctness_text(result, hi)
+    if any(f.get("kind") == "wrong" and f["title_en"].startswith("UPDATE/DELETE without WHERE") for f in result["findings"]):
+        return ("⚠ Khatra: WHERE nahi hai, isliye ye query table ki HAR row badal ya delete kar degi. Chalane se pehle WHERE lagao "
+                "aur backup rakho." if hi else
+                "⚠ Danger: there is no WHERE, so this changes or deletes EVERY row in the table. Add a WHERE condition and have "
+                "a backup before running it.")
     n, idx = len(result["findings"]), len(result.get("indexes", []))
     extra = (" Rewritten query bhi taiyar hai." if hi else " A rewritten query is ready too.") if result.get("rewritten") else ""
     if idx and not result.get("indexes_verified"):
@@ -374,6 +379,11 @@ def query_in(text: str) -> str | None:
             from app.products.dbaba.sqlcorrect import from_slip
 
             if from_slip(q) and not _notes_about_sql(q):   # 'SELECT * FORM employee': a query with a misspelt FROM
+                return rest.strip()
+        if len(q) < 20000:
+            from app.products.dbaba.sqlsyntax import verb_slip
+
+            if verb_slip(q) and not _notes_about_sql(q):   # 'SELCT * FROM users': a query with a misspelt first word
                 return rest.strip()
     return None
 

@@ -1558,6 +1558,11 @@
     if (rep.kind === "docx") step(T(hi, `Document padha: ${fmtN(now.words)} shabd, ${fmtN(now.paragraphs)} paragraphs, ${fmtN(now.tables)} tables`, `Read the document: ${fmtN(now.words)} words, ${fmtN(now.paragraphs)} paragraphs, ${fmtN(now.tables)} tables`), "done");
     else step(T(hi, `File padhi: ${fmtN(now.sheets)} sheets, ${fmtN(now.rows)} rows`, `Read the file: ${fmtN(now.sheets)} sheets, ${fmtN(now.rows)} rows`), "done");
     if (r.task === "ask") step(T(hi, "Sawaal ka jawab nikala", "Answered your question"), "done");
+    else if (rep.kind === "docx") {
+      const n = (now.repeated_words || 0) + (now.misspellings || 0);
+      step(n ? T(hi, `${fmtN(n)} dohraye shabd / spelling galtiyan mili`, `Found ${fmtN(n)} repeated words or misspellings`)
+             : T(hi, "Dohraye shabd ya aam spelling galti nahi mili", "No repeated words or common misspellings found"), "done");
+    }
     else step(totalBefore ? T(hi, `${fmtN(totalBefore)} galtiyan mili`, `Found ${fmtN(totalBefore)} problems`) : T(hi, "Koi galti nahi mili", "No problems found"), "done");
     if (r.task !== "ask" && totalBefore) step(changed ? T(hi, `${fmtN(changed)} cells/rows theek kiye`, `Fixed ${fmtN(changed)} cells/rows`) : T(hi, "Abhi kuch nahi badla", "Nothing changed yet"), changed ? "done" : "wait");
     if (f.status !== "ready") step(T(hi, "Kaam chal raha hai…", "Working…"), "now");
@@ -1689,6 +1694,19 @@
         go.addEventListener("click", () => { visual.dispatchEvent(new CustomEvent("fix", { detail: fixable, bubbles: true })); });
         visual.append(go);
       }
+    } else if (rep.kind === "docx" && r.task !== "ask" && r.task !== "fix") {
+      // Word: what the arrival check really looked at, never a general "no problems"
+      const found = rep.found || [];
+      if (found.length) {
+        const card = el("div", "ans-card"), ul = el("ul");
+        card.append(el("p", "ans-chart-title", T(hi, `Dohraye shabd aur spelling: ${fmtN((now.repeated_words || 0) + (now.misspellings || 0))}`,
+                                                  `Repeated words and spelling: ${fmtN((now.repeated_words || 0) + (now.misspellings || 0))}`)));
+        for (const [no, from, to] of found.slice(0, 8)) ul.append(exampleLine(T(hi, `Paragraph ${no}`, `Paragraph ${no}`), from, to));
+        card.append(ul, el("p", "fine small", T(hi, "Ye main khud nahi badlunga; Word mein theek kar lo.", "I won't change these by myself; correct them in Word.")));
+        visual.append(card);
+      }
+      visual.append(el("p", "fine", T(hi, "Main spacing, dohraye shabd aur aam spelling galtiyan dekhta hoon, poori grammar check nahi. Document ke baare mein kuch bhi poocho.",
+                                        "I check spacing, repeated words and common misspellings, not full grammar. Ask anything about the document.")));
     } else if (!open.length && r.task !== "ask" && !(r.task === "fix")) {
       visual.append(el("p", "fine", T(hi, "Is file mein koi galti nahi hai. Ab koi bhi sawaal poocho: \"region wise total\", \"pending dikhao\"...",
                                         "No problems in this file. Ask anything: \"total by region\", \"show pending rows\"...")));

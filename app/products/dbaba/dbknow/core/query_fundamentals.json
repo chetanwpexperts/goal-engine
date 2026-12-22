@@ -330,7 +330,7 @@
     "varchar_length",
     "text_key",
     "row_too_big",
-    "from_typo"
+    "from_typo", "syntax_slip"
    ],
    "source": "https://www.postgresql.org/docs/current/features.html",
    "proven": [

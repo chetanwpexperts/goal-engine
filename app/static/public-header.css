@@ -43,10 +43,23 @@ body[data-account="guest"][data-state="idle"] .bar {
   min-height: 44px; min-width: 44px; color: #251c16; background: #faf7f3; border-color: #ded3c9;
 }
 .inner-page .menu-item, body[data-account="guest"] .bar .menu-item { min-height: 44px; }
-body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .drawer-close {
-  top: auto; margin-top: 14px; min-width: 44px; min-height: 44px;
+/* Full-page auth uses the homepage header, with one contextual account action. */
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .drawer-close { display: none; }
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .bar .auth-page-switch {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 8px 14px; font-size: 14px; line-height: 1.25;
+  text-align: center; font-weight: 500; white-space: nowrap;
 }
-body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .auth-top { justify-content: flex-end; }
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .auth-page-switch strong { font-weight: 700; }
+@media (min-width: 901px) and (max-width: 1150px) {
+  body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .bar .site-links { gap: 16px; }
+}
+@media (max-width: 720px) {
+  body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .bar .tools { gap: 6px; }
+  body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .bar .auth-page-switch {
+    flex-direction: column; gap: 2px; padding: 6px 10px; font-size: 12px;
+  }
+}
 @media (max-width: 720px) {
   .inner-page .site-head .snav .wrap, body[data-account="guest"][data-state="idle"] .bar {
     min-height: 68px; gap: 6px; font-size: 14px;

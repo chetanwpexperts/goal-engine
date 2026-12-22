@@ -384,3 +384,11 @@ body[data-account="member"][data-state="idle"] .workspace-routing .mic-lang { mi
 .account-screen .auth-field-icon svg { width:20px; height:20px; }
 /* Keep the background decorative, not an outlined enclosing oval. */
 .account-screen::before { border-bottom-color:transparent; border-left-color:transparent; border-right-color:transparent; }
+
+/* Dedicated login/signup pages have no redundant auth bar or intro wordmark. */
+body[data-auth-view]:not([data-auth-view=""]) .auth-loading strong { font-family: Georgia, "Times New Roman", serif; }
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .auth-intro {
+  margin: clamp(24px, 4vh, 36px) auto 20px;
+}
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .auth-intro .acc-h { margin-top: 0; }
+body[data-account="guest"][data-auth-view]:not([data-auth-view=""]) .account-screen .pass-eye { min-width: 44px; }

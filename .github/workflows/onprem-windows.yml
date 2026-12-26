@@ -1,9 +1,6 @@
 name: On-prem Windows
 on:
   pull_request:
-    paths:
-      - 'deploy/onprem/**'
-      - '.github/workflows/onprem-windows.yml'
   workflow_dispatch:
 permissions:
   contents: read

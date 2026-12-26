@@ -1,6 +1,9 @@
 'use strict';
 const tick=String.fromCharCode(96);
-const isSQL=s=>/^\s*(SELECT|WITH|UPDATE|DELETE|INSERT)\b/i.test(s)&&/\b(FROM|SET|INTO|VALUES)\b/i.test(s);
+// Mistyped keywords count only in capitals, so ordinary sentences in code are not picked up.
+const isSQL=s=>(/^\s*(SELECT|WITH|UPDATE|DELETE|INSERT)\b/i.test(s)||/^\s*(SELEC|SELCT|SLECT|SEELCT|UPDTE|UDPATE|DELET|DELTE|INSET|INSRT)\b/.test(s))&&(/\b(FROM|SET|INTO|VALUES)\b/i.test(s)||/\b(FORM|FRM|FOM|INOT|VALEUS)\b/.test(s));
+// Only DBaba's own "no problems" line counts as clean; a reply that is not a check result is never reported as clean.
+function verdict(reply){const r=reply.trimStart();if(/^Checked the query: no problems found/i.test(r))return 'clean';if(/^(⚠|Fixed [1-9]|[1-9]\d* mistakes?\b|Checked the query: [1-9])/i.test(r)||/Corrected query:/i.test(r))return 'problem';return 'unknown';}
 function statements(s){
  const out=[];let a=0,q='';
  function add(b){let x=a,y=b;while(x<y&&/\s/.test(s[x]))x++;while(y>x&&/\s/.test(s[y-1]))y--;if(x<y)out.push({start:x,end:y,text:s.slice(x,y)});}
@@ -41,4 +44,4 @@ function findQueries(s,language){
 function correction(reply){const m=/Corrected query:\s*/i.exec(reply);if(!m)return null;let s=reply.slice(m.index+m[0].length).trimStart();if(s.startsWith(tick.repeat(3))||s.startsWith('~~~')){const fence=s.slice(0,3),nl=s.indexOf('\n');if(nl<0)return null;s=s.slice(nl+1);const e=s.indexOf(fence);if(e>=0)s=s.slice(0,e);}const q=statements(s)[0];return q&&isSQL(q.text)?q.text:null;}
 function change(s){return !/^\s*SELECT\b/i.test(s)||/\b(?:UPDATE|DELETE|INSERT|INTO)\b/i.test(s);}
 function replacement(q,c){if(q.dynamic||change(q.sql)||change(c))return null;if(q.delimiter&&(c.includes('\\')||c.includes(q.delimiter[0])||/[$\x60{}]/.test(c)))return null;if(q.delimiter.length===1&&/[\r\n]/.test(c))return null;const indent=/\n([ \t]+)\S/.exec(q.text)?.[1]||'';return c.replace(/\r?\n/g,'\n'+indent);}
-module.exports={findQueries,correction,replacement,change,placeholders};
+module.exports={verdict,findQueries,correction,replacement,change,placeholders};

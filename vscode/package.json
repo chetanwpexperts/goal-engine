@@ -1,9 +1,9 @@
 {
   "name": "dbaba",
-  "displayName": "DBaba",
-  "description": "Check SQL with your local DBaba service.",
+  "displayName": "DBaba SQL Check by Qerycel",
+  "description": "Check the SQL in your files. No account or API key needed.",
   "version": "0.1.0",
-  "publisher": "dbaba",
+  "publisher": "qerycel",
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -65,7 +65,8 @@
       "properties": {
         "dbaba.url": {
           "type": "string",
-          "default": "http://127.0.0.1:8765",
+          "default": "https://solve.chetanbuilds.com",
+          "description": "Where queries are checked. For your own installed DBaba use http://127.0.0.1:8765 and set an API key.",
           "scope": "application"
         },
         "dbaba.allowRemote": {
@@ -84,5 +85,27 @@
         }
       }
     }
+  },
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chetanwpexperts/goal-engine.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://solve.chetanbuilds.com/self-hosted",
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "sql",
+    "mysql",
+    "mariadb",
+    "postgresql",
+    "database"
+  ],
+  "galleryBanner": {
+    "color": "#f1eee9",
+    "theme": "light"
   }
 }

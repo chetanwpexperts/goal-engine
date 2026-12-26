@@ -61,6 +61,7 @@ from app.services.goals import own_goal
 from app.services.runtime import lifespan, _scheduler
 from app.services.db_reports import _run_db_report, _after_db_job
 from app.services import db_reports as report_service
+from app.api.routes import sql_check as sql_check_routes
 from app.services.visitor_history import PREV_COOKIE, VISITOR_RE, _earlier_ids
 from app.services.chat import _messages
 from app.services.connector import _connector_from
@@ -100,6 +101,7 @@ app.include_router(chat.router)
 app.include_router(connector_routes.router)
 app.include_router(db_jobs.router)
 app.include_router(db_reports.router)
+app.include_router(sql_check_routes.router)
 
 # Compatibility hooks are resolved at call time for existing callers.
 mailer = SmtpMailer

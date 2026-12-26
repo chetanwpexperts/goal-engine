@@ -1,9 +1,9 @@
 {
   "name": "dbaba",
-  "displayName": "DBaba",
-  "description": "Check SQL with your local DBaba service.",
+  "displayName": "DBaba SQL Check by Qerycel",
+  "description": "Check SQL in your files with your own DBaba server.",
   "version": "0.1.0",
-  "publisher": "dbaba",
+  "publisher": "qerycel",
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -84,5 +84,27 @@
         }
       }
     }
+  },
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chetanwpexperts/goal-engine.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://solve.chetanbuilds.com/self-hosted",
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "sql",
+    "mysql",
+    "mariadb",
+    "postgresql",
+    "database"
+  ],
+  "galleryBanner": {
+    "color": "#f1eee9",
+    "theme": "light"
   }
 }

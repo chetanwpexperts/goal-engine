@@ -1,11 +1,27 @@
-# DBaba for VS Code
+# DBaba SQL Check
 
-Open this folder in VS Code and press F5 using an Extension Development Host launch configuration (type `extensionHost`, argument `--extensionDevelopmentPath=${workspaceFolder}`). Run `npm test` here with Node.js 22 or later. No npm dependencies are required.
+Check the SQL in your files with your own DBaba server, for MySQL, MariaDB and PostgreSQL.
 
-Set `dbaba.url` (default `http://127.0.0.1:8765`) and `dbaba.database` in Settings. Use **DBaba: Set API Key** to save your key privately, or **DBaba: Remove API Key** to delete it. Remote connections require `dbaba.allowRemote` and HTTPS. No requests are made until you check SQL or submit a question.
+**You need an installed DBaba.** This extension does not work with the public website. See [self-hosted DBaba](https://solve.chetanbuilds.com/self-hosted).
 
-Place the cursor in SQL and run **DBaba: Check this query**, or run **DBaba: Check all queries in this file**. Use the lightbulb to apply a safe correction, preview a change statement, or copy a correction for dynamic SQL. The question mark placeholders represent your application variables. The extension never executes SQL itself.
+## Set up
 
-Open the DBaba activity bar icon to ask a question. Each request starts a fresh chat.
+1. On the DBaba screen, open **API keys** and choose **Create API key**.
+2. In VS Code, run **DBaba: Set API Key** and paste it.
+3. Set `dbaba.url` if DBaba is not at `http://127.0.0.1:8765`. A server on another machine needs `dbaba.allowRemote` and HTTPS.
+4. Choose your database in `dbaba.database`.
 
-SQL discovery is lexical, not a full host-language parser. Concatenated strings and complex nested expressions may not be recognized. Corrections that could break string syntax are previewed instead of applied. Review all corrections before using them.
+## Use
+
+- **DBaba: Check this query** checks the query at the cursor.
+- **DBaba: Check all queries in this file** checks every query found.
+- Problems are underlined. Use the lightbulb to apply, preview or copy a correction.
+- The DBaba side bar answers a question; each request starts a fresh chat.
+
+## Limits
+
+- It checks queries that begin with SELECT, WITH, UPDATE, DELETE or INSERT, in SQL, PHP, Python, JavaScript, TypeScript and Java files.
+- If DBaba cannot check a query, you are told so. It is not reported as correct.
+- Queries built by joining strings may not be found.
+- A check can miss mistakes. Review every correction before using it.
+- The extension never runs your SQL. Query text is sent to the DBaba server you set.

@@ -1,7 +1,7 @@
 'use strict';
 const vscode=require('vscode');
 const crypto=require('node:crypto');
-const {findQueries,correction,replacement}=require('./sql');
+const {findQueries,correction,replacement,verdict}=require('./sql');
 const api=require('./api');
 function activate(context){
  const diagnostics=vscode.languages.createDiagnosticCollection('DBaba'),records=new Map(),keyName='dbaba.apiKey';
@@ -20,13 +20,14 @@ function activate(context){
  if(!queries.length){vscode.window.showInformationMessage('No SQL query found.');return;}
  const cfg=await config();
  await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:'Checking SQL with DBaba',cancellable:true},async(progress,token)=>{
- let entries=all?[]:(records.get(id)||[]).filter(e=>!queries.some(q=>q.start===e.query.start));
+ let entries=all?[]:(records.get(id)||[]).filter(e=>!queries.some(q=>q.start===e.query.start)),unchecked=0,found=0,checked=0;
  for(const query of queries){
  if(token.isCancellationRequested||doc.version!==version||doc.isClosed)break;
  const reply=await api.check(cfg,query);
  if(token.isCancellationRequested||doc.version!==version||doc.isClosed)break;
- const corrected=correction(reply);
- if(/\bFixed\s+[1-9]\d*\s+mistake/i.test(reply)||corrected){
+ const corrected=correction(reply),result=verdict(reply);checked++;
+ if(result==='unknown')unchecked++;
+ if(result==='problem'){found++;
  const range=new vscode.Range(doc.positionAt(query.start),doc.positionAt(query.end));
  const note=query.dynamic?' The ? placeholders were your app variables.':'';
  const d=new vscode.Diagnostic(range,reply.trim().split(/\r?\n/).slice(0,3).join('\n')+note,vscode.DiagnosticSeverity.Warning);
@@ -35,7 +36,9 @@ function activate(context){
  records.set(id,entries);diagnostics.set(doc.uri,entries.map(e=>e.diagnostic));
  progress.report({increment:100/queries.length});
  }
- if(!entries.length&&!token.isCancellationRequested&&doc.version===version)vscode.window.showInformationMessage('DBaba reported no mistakes.');
+ if(token.isCancellationRequested||doc.version!==version)return;
+ if(unchecked)vscode.window.showWarningMessage('DBaba could not check '+unchecked+' of '+checked+' queries. They are not confirmed as correct.');
+ else if(!found&&checked===queries.length)vscode.window.showInformationMessage('DBaba found no problems.');
  });
  }
  command('check',()=>run(false));command('checkAll',()=>run(true));

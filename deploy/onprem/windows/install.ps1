@@ -63,10 +63,12 @@ try {
 import shutil, sys
 from pathlib import Path
 source, target = map(Path, sys.argv[1:])
-ignore = {".git", ".env", ".venv", "venv", "data", "dbaba.json", "__pycache__", ".pytest_cache", "node_modules"}
-def copy(src, dst):
+ignore = {".git", ".env", ".venv", "venv", "__pycache__", ".pytest_cache", "node_modules"}
+# Saved data lives only at the top. Deeper folders with these names are code (app/data).
+top_only = {"data", "dbaba.json"}
+def copy(src, dst, top=False):
     for item in src.iterdir():
-        if item.name in ignore or item.name.startswith(".env."):
+        if item.name in ignore or item.name.startswith(".env.") or (top and item.name in top_only):
             continue
         if item.is_symlink() or getattr(item.lstat(), "st_file_attributes", 0) & 1024:
             raise SystemExit("Please use a release with regular files and directories.")
@@ -76,7 +78,7 @@ def copy(src, dst):
             copy(item, out)
         elif item.is_file():
             shutil.copyfile(item, out)
-copy(source, target)
+copy(source, target, top=True)
 '@
     if ($next.StartsWith($Source.TrimEnd('\') + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a source outside the installation directory.' }
     $copyFile = Join-Path $next '.copy-release.py'

@@ -12,6 +12,13 @@ function activate(context){
  command('removeKey',async()=>{await context.secrets.delete(keyName);vscode.window.showInformationMessage('DBaba API key removed.');});
  function clear(doc){const id=doc.uri.toString();records.delete(id);diagnostics.delete(doc.uri);}
  context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e=>clear(e.document)),vscode.workspace.onDidCloseTextDocument(clear));
+ // Say where the SQL goes before the first one leaves the machine.
+ async function allowed(cfg){
+ if(!api.isHosted(cfg)||context.globalState.get('dbaba.hostedOk'))return true;
+ const yes=await vscode.window.showInformationMessage('DBaba sends the SQL you check to solve.chetanbuilds.com. The query is not run or saved.',{modal:true},'Continue');
+ if(yes!=='Continue')return false;
+ await context.globalState.update('dbaba.hostedOk',true);return true;
+ }
  async function run(all){
  const editor=vscode.window.activeTextEditor;if(!editor)return;
  const doc=editor.document,version=doc.version,id=doc.uri.toString();
@@ -19,6 +26,7 @@ function activate(context){
  if(!all){const offset=doc.offsetAt(editor.selection.active);queries=queries.filter(q=>q.start<=offset&&offset<=q.end).slice(0,1);}
  if(!queries.length){vscode.window.showInformationMessage('No SQL query found.');return;}
  const cfg=await config();
+ if(!await allowed(cfg))return;
  await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:'Checking SQL with DBaba',cancellable:true},async(progress,token)=>{
  let entries=all?[]:(records.get(id)||[]).filter(e=>!queries.some(q=>q.start===e.query.start)),unchecked=0,found=0,checked=0;
  for(const query of queries){
@@ -59,8 +67,8 @@ function activate(context){
  },{providedCodeActionKinds:[vscode.CodeActionKind.QuickFix]}));
  context.subscriptions.push(vscode.window.registerWebviewViewProvider('dbaba.ask',{resolveWebviewView(view){
  const nonce=crypto.randomBytes(16).toString('hex');view.webview.options={enableScripts:true,localResourceRoots:[]};
- view.webview.html='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-'+nonce+'\'; style-src \'unsafe-inline\'"><style>body{padding:10px}textarea{width:100%;box-sizing:border-box;min-height:100px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}button{margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><label for="question">Ask DBaba</label><textarea id="question" maxlength="10000"></textarea><button id="send">Ask</button><pre id="reply" aria-live="polite"></pre><script nonce="'+nonce+'">const vscode=acquireVsCodeApi(),q=document.getElementById("question"),b=document.getElementById("send"),r=document.getElementById("reply");b.onclick=()=>{if(!q.value.trim())return;b.disabled=true;r.textContent="Checking…";vscode.postMessage({type:"ask",text:q.value});};window.addEventListener("message",e=>{r.textContent=e.data.reply;b.disabled=false;});</script></body></html>';
- let busy=false;const listener=view.webview.onDidReceiveMessage(async msg=>{if(busy||msg.type!=='ask'||typeof msg.text!=='string')return;busy=true;try{const cfg=await config();await view.webview.postMessage({reply:await api.ask(cfg,msg.text)});}catch(e){await view.webview.postMessage({reply:'DBaba: '+e.message});}finally{busy=false;}});view.onDidDispose(()=>listener.dispose());
+ view.webview.html='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-'+nonce+'\'; style-src \'unsafe-inline\'"><style>body{padding:10px}textarea{width:100%;box-sizing:border-box;min-height:100px;background:var(--vscode-input-background);color:var(--vscode-input-foreground)}button{margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><label for="question">Paste your SQL</label><textarea id="question" maxlength="10000"></textarea><button id="send">Check</button><pre id="reply" aria-live="polite"></pre><script nonce="'+nonce+'">const vscode=acquireVsCodeApi(),q=document.getElementById("question"),b=document.getElementById("send"),r=document.getElementById("reply");b.onclick=()=>{if(!q.value.trim())return;b.disabled=true;r.textContent="Checking…";vscode.postMessage({type:"ask",text:q.value});};window.addEventListener("message",e=>{r.textContent=e.data.reply;b.disabled=false;});</script></body></html>';
+ let busy=false;const listener=view.webview.onDidReceiveMessage(async msg=>{if(busy||msg.type!=='ask'||typeof msg.text!=='string')return;busy=true;try{const cfg=await config();await view.webview.postMessage({reply:await allowed(cfg)?await api.ask(cfg,msg.text):'Nothing was sent.'});}catch(e){await view.webview.postMessage({reply:'DBaba: '+e.message});}finally{busy=false;}});view.onDidDispose(()=>listener.dispose());
  }}));
  command('ask',()=>vscode.commands.executeCommand('dbaba.ask.focus'));
 }

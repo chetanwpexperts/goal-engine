@@ -1,7 +1,7 @@
 {
   "name": "dbaba",
   "displayName": "DBaba SQL Check by Qerycel",
-  "description": "Check SQL in your files with your own DBaba server.",
+  "description": "Check the SQL in your files. No account or API key needed.",
   "version": "0.1.0",
   "publisher": "qerycel",
   "engines": {
@@ -65,7 +65,8 @@
       "properties": {
         "dbaba.url": {
           "type": "string",
-          "default": "http://127.0.0.1:8765",
+          "default": "https://solve.chetanbuilds.com",
+          "description": "Where queries are checked. For your own installed DBaba use http://127.0.0.1:8765 and set an API key.",
           "scope": "application"
         },
         "dbaba.allowRemote": {
